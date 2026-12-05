@@ -2,7 +2,56 @@ using Mochi.UI.Core;
 
 namespace Mochi.UI.Controls;
 
-public sealed record Text(string Value, double FontSize = 24) : Widget;
+public enum FontWeight
+{
+    Normal,
+    Bold,
+    Light,
+    Medium,
+    SemiBold,
+    ExtraBold
+}
+
+public enum FontSlant
+{
+    Normal,
+    Italic,
+    Oblique
+}
+
+public enum TextOverflow
+{
+    Clip,
+    Ellipsis,
+    Visible
+}
+
+public sealed record Text(string Value, double FontSize = 24) : Widget
+{
+    public FontWeight Weight { get; init; } = FontWeight.Normal;
+    public FontSlant Slant { get; init; } = FontSlant.Normal;
+    public UiColor? TextColor { get; init; }
+    public TextOverflow Overflow { get; init; } = TextOverflow.Clip;
+    public int? MaxLines { get; init; }
+
+    public Text WithFontSize(double size) =>
+        this with { FontSize = size };
+
+    public Text WithWeight(FontWeight weight) =>
+        this with { Weight = weight };
+
+    public Text WithSlant(FontSlant slant) =>
+        this with { Slant = slant };
+
+    public Text WithTextColor(UiColor color) =>
+        this with { TextColor = color };
+
+    public Text WithOverflow(TextOverflow overflow) =>
+        this with { Overflow = overflow };
+
+    public Text WithMaxLines(int lines) =>
+        this with { MaxLines = lines };
+}
 
 public enum IconKind
 {

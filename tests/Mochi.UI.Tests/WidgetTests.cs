@@ -327,4 +327,45 @@ public sealed class WidgetTests
         Assert.Equal(ButtonVariant.Danger, button.Variant);
         Assert.Equal(200, button.Layout.FixedWidth);
     }
+
+    [Fact]
+    public void Text_defaults_to_normal_style()
+    {
+        var text = Text("Hello");
+
+        Assert.Equal(FontWeight.Normal, text.Weight);
+        Assert.Equal(FontSlant.Normal, text.Slant);
+        Assert.Null(text.TextColor);
+        Assert.Equal(TextOverflow.Clip, text.Overflow);
+        Assert.Null(text.MaxLines);
+    }
+
+    [Fact]
+    public void Text_fluent_methods_work()
+    {
+        var text = Text("Hello")
+            .WithFontSize(28)
+            .WithWeight(FontWeight.Bold)
+            .WithSlant(FontSlant.Italic)
+            .WithTextColor(new UiColor(255, 0, 0))
+            .WithOverflow(TextOverflow.Ellipsis)
+            .WithMaxLines(3);
+
+        Assert.Equal(28, text.FontSize);
+        Assert.Equal(FontWeight.Bold, text.Weight);
+        Assert.Equal(FontSlant.Italic, text.Slant);
+        Assert.Equal(new UiColor(255, 0, 0), text.TextColor);
+        Assert.Equal(TextOverflow.Ellipsis, text.Overflow);
+        Assert.Equal(3, text.MaxLines);
+    }
+
+    [Fact]
+    public void Text_fluent_methods_are_immutable()
+    {
+        var original = Text("Hello");
+        var modified = original.WithWeight(FontWeight.Bold);
+
+        Assert.Equal(FontWeight.Normal, original.Weight);
+        Assert.Equal(FontWeight.Bold, modified.Weight);
+    }
 }

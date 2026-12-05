@@ -10,6 +10,12 @@ using Mochi.UI.Core;
 using Mochi.UI.Layout;
 using Avalonia.Threading;
 using MochiButton = Mochi.UI.Controls.Button;
+using AFontWeight = global::Avalonia.Media.FontWeight;
+using AFontStyle = global::Avalonia.Media.FontStyle;
+using ATextTrimming = global::Avalonia.Media.TextTrimming;
+using MFontWeight = Mochi.UI.Controls.FontWeight;
+using MFontSlant = Mochi.UI.Controls.FontSlant;
+using MTextOverflow = Mochi.UI.Controls.TextOverflow;
 
 namespace Mochi.UI.Hosting.Avalonia;
 
@@ -374,6 +380,35 @@ internal sealed class AvaloniaRenderer
             case Text text when native is AControls.TextBlock textBlock:
                 textBlock.Text = text.Value;
                 textBlock.FontSize = text.FontSize;
+                textBlock.FontWeight = text.Weight switch
+                {
+                    MFontWeight.Bold => AFontWeight.Bold,
+                    MFontWeight.Light => AFontWeight.Light,
+                    MFontWeight.Medium => AFontWeight.Medium,
+                    MFontWeight.SemiBold => AFontWeight.SemiBold,
+                    MFontWeight.ExtraBold => AFontWeight.ExtraBold,
+                    _ => AFontWeight.Normal
+                };
+                textBlock.FontStyle = text.Slant switch
+                {
+                    MFontSlant.Italic => AFontStyle.Italic,
+                    MFontSlant.Oblique => AFontStyle.Oblique,
+                    _ => AFontStyle.Normal
+                };
+                if (text.TextColor is { } color)
+                {
+                    textBlock.Foreground = new SolidColorBrush(
+                        Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
+                }
+                textBlock.TextTrimming = text.Overflow switch
+                {
+                    MTextOverflow.Ellipsis => ATextTrimming.CharacterEllipsis,
+                    _ => ATextTrimming.None
+                };
+                if (text.MaxLines is { } maxLines)
+                {
+                    textBlock.MaxLines = maxLines;
+                }
                 break;
             case Column:
             case Row:
@@ -1024,7 +1059,7 @@ internal sealed class AvaloniaRenderer
         {
             Text = dialog.Title,
             FontSize = 20,
-            FontWeight = FontWeight.Bold,
+            FontWeight = AFontWeight.Bold,
             Foreground = Brush(_theme.Text)
         });
 
