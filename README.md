@@ -1,88 +1,203 @@
-# GG.UI
+# Mochi.UI
 
-Experimental cross-platform declarative UI framework for .NET, inspired by
-Flutter and Jetpack Compose. The goal is to make C# UI feel modern, reactive
-and free from XAML.
+> Cross-platform declarative UI framework for .NET. Build beautiful, reactive
+> and modern applications using nothing but C#.
 
-## MVP
+[![.NET](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-This repository currently validates one vertical slice:
+## Why Mochi?
 
-- declarative `Widget` values (`Column`, `Text`, `Button`);
-- local reactive state with `UseState`;
-- an Avalonia desktop host used as a temporary backend;
-- no XAML.
+Mochi brings the declarative, reactive programming model of Jetpack Compose
+and Flutter to C# — without XAML, without boilerplate, without fighting your
+framework.
 
-Run the sample:
+```csharp
+public sealed class CounterPage : Component
+{
+    public override Widget Build()
+    {
+        var count = UseState(0);
+
+        return Column(
+            Modifier.Empty
+                .FillMaxSize()
+                .Padding(24)
+                .Center(),
+            Text($"Count: {count.Value}", 28),
+            Button("Increment", () => count.Value++));
+    }
+}
+```
+
+## Features
+
+- **Declarative UI** — Describe what you want, not how to draw it.
+- **Reactive State** — `UseState` automatically updates the UI.
+- **Composition** — Build complex UIs from simple widgets.
+- **MVVM** — Optional ViewModel, commands, and validation.
+- **Navigation** — Routes, parameters, guards, transitions, deep links.
+- **Layout Engine** — Own constraint-based layout system.
+- **Theming** — Light and dark themes with design tokens.
+- **Application Shell** — Scaffold, AppBar, FAB, navigation.
+- **CLI** — `mochi` command-line tool for project management.
+- **No XAML** — Everything in pure C#.
+
+## Quick Start
+
+### Install the CLI
+
+```bash
+dotnet tool install --global Mochi.CLI
+```
+
+### Create a project
+
+```bash
+mochi create MyApp --template counter
+cd MyApp
+dotnet run
+```
+
+### Or start from scratch
+
+```bash
+mkdir MyApp && cd MyApp
+dotnet new console -n MyApp
+dotnet add reference ../../src/Mochi.UI.Core
+dotnet add reference ../../src/Mochi.UI.Runtime
+dotnet add reference ../../src/Mochi.UI.Controls
+dotnet add reference ../../src/Mochi.UI.Hosting.Avalonia
+dotnet add package Avalonia.Desktop
+```
+
+## Project Structure
+
+```
+Mochi.UI/
+├── src/
+│   ├── Mochi.UI.Core/              # Widgets, geometry, constraints, themes
+│   ├── Mochi.UI.Runtime/           # State, lifecycle, element tree
+│   ├── Mochi.UI.Controls/          # UI controls and composition
+│   ├── Mochi.UI.Layout/            # Constraint-based layout engine
+│   ├── Mochi.UI.Hosting.Avalonia/  # Temporary Avalonia backend
+│   ├── Mochi.UI.Navigation/        # Routes, stack, guards, transitions
+│   ├── Mochi.UI.MVVM/              # ObservableObject, commands, validation
+│   ├── Mochi.UI.MVVM.Generators/   # Source generators (planned)
+│   └── Mochi.CLI/                  # mochi command-line tool
+├── samples/
+│   ├── HelloWorld/                 # Minimal app
+│   ├── Counter/                    # Reactive state
+│   ├── Layout/                     # Layout widgets
+│   ├── Login/                      # Text fields
+│   ├── LoginMvvm/                  # MVVM with validation
+│   ├── Controls/                   # Control gallery
+│   ├── AdvancedInputs/             # Form controls
+│   ├── AppShell/                   # Scaffold, AppBar, FAB
+│   ├── Navigation/                 # Routes and Pokemon API
+│   ├── Reconciliation/             # Dynamic lists
+│   └── LayoutConstraints/          # Layout engine playground
+├── tests/
+│   └── Mochi.UI.Tests/             # xUnit test suite
+└── docs/                           # Documentation (planned)
+```
+
+## Architecture
+
+Mochi follows a layered architecture:
+
+```
+Application Layer     Components, ViewModels, Themes
+       ↓
+Declarative UI        Widgets, Composition, Modifiers
+       ↓
+State Runtime         UseState, Effects, Lifecycle
+       ↓
+UI Runtime            Widget Tree → Element Tree → Render Tree
+       ↓
+Layout Engine         Constraints, Measure, Arrange
+       ↓
+Rendering             Painter, Text, Images, Shapes
+       ↓
+Platform              Windowing, Input, DPI, Clipboard
+```
+
+### Key Design Decisions
+
+- **Avalonia as temporary backend** — The renderer is isolated and replaceable.
+- **Own layout engine** — Constraints-based, not dependent on Avalonia.
+- **Reactive by default** — `UseState` triggers automatic UI updates.
+- **MVVM optional** — Use it if you want, skip it if you don't.
+- **No XAML** — Everything is C#.
+
+## Samples
+
+| Sample | Demonstrates |
+|--------|-------------|
+| `HelloWorld` | Minimal app |
+| `Counter` | Reactive state with `UseState` |
+| `Layout` | Rows, columns, modifiers |
+| `Login` | Text fields, password |
+| `LoginMvvm` | MVVM, validation, commands |
+| `Controls` | Full control gallery |
+| `AdvancedInputs` | Select, date, time, calendar |
+| `AppShell` | Scaffold, AppBar, FAB, navigation |
+| `Navigation` | Routes, parameters, Pokemon API |
+| `Reconciliation` | Dynamic lists with keys |
+| `LayoutConstraints` | Layout engine calculations |
+
+Run any sample:
 
 ```bash
 dotnet run --project samples/Counter
 ```
 
-The minimal and layout samples demonstrate the first API layers:
-
-```bash
-dotnet run --project samples/HelloWorld
-dotnet run --project samples/Layout
-```
-
-The login sample demonstrates controlled text fields:
-
-```bash
-dotnet run --project samples/Login
-```
-
-The controls sample demonstrates controlled checkboxes and switches:
-
-```bash
-dotnet run --project samples/Controls
-```
-
-The advanced inputs sample demonstrates password, select, date and time
-controls:
-
-```bash
-dotnet run --project samples/AdvancedInputs
-```
-
-Applications can select a theme without knowing about Avalonia:
-
-```csharp
-MochiApplication.Create()
-    .UseTheme(ThemeData.Default)
-    .Run<App>();
-```
-
-The layout engine foundation is based on framework-owned geometry and
-constraints. It is currently being introduced incrementally and does not yet
-replace Avalonia's layout pass.
-
-Try the constraints playground:
-
-```bash
-dotnet run --project samples/LayoutConstraints
-```
-
-For dark mode:
-
-```csharp
-MochiApplication.Create()
-    .UseTheme(ThemeData.Dark)
-    .Run<App>();
-```
-
-The reconciliation sample demonstrates dynamic children and stable keys:
-
-```bash
-dotnet run --project samples/Reconciliation
-```
-
-Run the automated tests:
+## Testing
 
 ```bash
 dotnet test Mochi.slnx
 ```
 
-Avalonia is intentionally isolated in `Mochi.UI.Hosting.Avalonia` and is
-temporary. It will be replaced by GG.UI's own renderer after the runtime API is
-validated. The public name and namespaces remain provisional during the MVP.
+## CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `mochi create <name>` | Create a new project |
+| `mochi run` | Run the current project |
+| `mochi dev` | Run with hot reload |
+| `mochi build` | Build the project |
+| `mochi test` | Run tests |
+| `mochi doctor` | Diagnose environment |
+| `mochi version` | Show version |
+
+## Roadmap
+
+- [x] Phase 0: Fundamentals
+- [x] Phase 1: MVP vertical slice
+- [x] Phase 2: Declarative API and layout
+- [x] Phase 3: Reactive runtime
+- [x] Phase 4: Essential controls
+- [x] Phase 5: Layout engine
+- [x] Phase 6: Application shell
+- [x] Phase 7: Navigation and routing
+- [x] Phase 8: MVVM, validation, binding
+- [ ] Phase 9: Animations and gestures
+- [ ] Phase 10: Accessibility
+- [ ] Phase 11: Advanced hot reload
+- [ ] Phase 12: Own renderer (replace Avalonia)
+- [ ] Phase 13: Multiplatform (macOS, Android, iOS, Web)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Acknowledgments
+
+- [Avalonia](https://avaloniaui.net/) — Temporary rendering backend
+- [Flutter](https://flutter.dev/) — Architectural inspiration
+- [Jetpack Compose](https://developer.android.com/jetpack/compose) — API inspiration
+- [Laranet](https://github.com/ThejavaZ/Laranet) — HTTP client used in samples
