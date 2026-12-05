@@ -1,7 +1,8 @@
-# Mochi UI
+# GG.UI
 
-Experimental declarative UI framework for .NET, inspired by Flutter and Jetpack
-Compose. The goal is to make C# UI feel modern, reactive and free from XAML.
+Experimental cross-platform declarative UI framework for .NET, inspired by
+Flutter and Jetpack Compose. The goal is to make C# UI feel modern, reactive
+and free from XAML.
 
 ## MVP
 
@@ -19,5 +20,5 @@ dotnet run --project samples/Counter
 ```
 
 Avalonia is intentionally isolated in `Mochi.UI.Hosting.Avalonia` and is
-temporary. It will be replaced by Mochi's own renderer after the runtime API is
-validated.
+temporary. It will be replaced by GG.UI's own renderer after the runtime API is
+validated. The public name and namespaces remain provisional during the MVP.
