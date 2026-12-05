@@ -90,6 +90,24 @@ public sealed class RuntimeTests
         Assert.Throws<InvalidOperationException>(update);
     }
 
+    [Fact]
+    public void UpdateScheduler_coalesces_updates_until_the_posted_action_runs()
+    {
+        Action? posted = null;
+        var scheduler = new UpdateScheduler(action => posted = action);
+        var updates = 0;
+
+        scheduler.Schedule(() => updates++);
+        scheduler.Schedule(() => updates += 10);
+
+        Assert.NotNull(posted);
+        Assert.Equal(0, updates);
+
+        posted!();
+
+        Assert.Equal(10, updates);
+    }
+
     private sealed class CounterComponent : Component
     {
         private State<int>? _state;
