@@ -10,8 +10,11 @@ MochiApplication.Create()
 
 public sealed class AppShellPage : Component
 {
-    public override Widget Build() =>
-        Scaffold(
+    public override Widget Build()
+    {
+        var fabClicks = UseState(0);
+
+        return Scaffold(
             appBar: AppBar("Mochi Dashboard"),
             body: Column(
                 Modifier.Empty.Padding(24),
@@ -20,13 +23,15 @@ public sealed class AppShellPage : Component
                 Card(
                     Text("Reusable dashboard surface", 16),
                     Divider(),
-                    Text("Navigation and responsive shell are coming next.", 14))),
+                    Text("Navigation and responsive shell are coming next.", 14)),
+                Text($"FAB clicks: {fabClicks.Value}", 16)),
             floatingActionButton: FloatingActionButton(
-                "＋",
-                () => Console.WriteLine("FAB clicked")),
+                $"＋ {fabClicks.Value}",
+                () => fabClicks.Value++),
             bottomBar: Row(
                 Modifier.Empty.Padding(12),
                 Text("Home"),
                 Spacer(24),
                 Text("Settings")));
+    }
 }
