@@ -78,6 +78,18 @@ public sealed record Switch(
     string Label = "",
     Action<bool>? OnChanged = null) : Widget;
 
+public sealed record RadioButton(
+    bool IsSelected = false,
+    string Label = "",
+    string Group = "default",
+    Action<bool>? OnChanged = null) : Widget;
+
+public sealed record Slider(
+    double Value = 0,
+    double Minimum = 0,
+    double Maximum = 1,
+    Action<double>? OnChanged = null) : Widget;
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -123,4 +135,18 @@ public static class Widgets
         string label = "",
         Action<bool>? onChanged = null) =>
         new(isOn, label, onChanged);
+
+    public static RadioButton RadioButton(
+        bool isSelected = false,
+        string label = "",
+        string group = "default",
+        Action<bool>? onChanged = null) =>
+        new(isSelected, label, group, onChanged);
+
+    public static Slider Slider(
+        double value = 0,
+        double minimum = 0,
+        double maximum = 1,
+        Action<double>? onChanged = null) =>
+        new(value, minimum, maximum, onChanged);
 }

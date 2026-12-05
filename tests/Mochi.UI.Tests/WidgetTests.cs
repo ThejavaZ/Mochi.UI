@@ -53,4 +53,16 @@ public sealed class WidgetTests
         Assert.False(@switch.IsOn);
         Assert.Equal("Notifications", @switch.Label);
     }
+
+    [Fact]
+    public void RadioButton_and_slider_carry_configuration()
+    {
+        var radio = RadioButton(true, "Personal", "account");
+        var slider = Slider(50, 0, 100);
+
+        Assert.True(radio.IsSelected);
+        Assert.Equal("account", radio.Group);
+        Assert.Equal(50, slider.Value);
+        Assert.Equal(100, slider.Maximum);
+    }
 }

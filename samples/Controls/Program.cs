@@ -23,10 +23,23 @@ public sealed class ControlsPage : Component
                 accepted.Value,
                 "Accept terms",
                 value => accepted.Value = value),
-            Switch(
-                notifications.Value,
-                "Notifications",
-                value => notifications.Value = value),
+        Switch(
+            notifications.Value,
+            "Notifications",
+            value => notifications.Value = value),
+            RadioButton(
+                true,
+                "Personal account",
+                "account"),
+            RadioButton(
+                false,
+                "Business account",
+                "account"),
+            Slider(
+                50,
+                0,
+                100,
+                value => { }),
             Text($"Accepted: {accepted.Value}", 16),
             Text($"Notifications: {notifications.Value}", 16));
     }

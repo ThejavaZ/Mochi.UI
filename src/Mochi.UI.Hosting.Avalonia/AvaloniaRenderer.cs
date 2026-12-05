@@ -82,6 +82,24 @@ internal sealed class AvaloniaRenderer
                         currentSwitch.OnChanged?.Invoke(toggleSwitch.IsChecked == true);
                     }
                 }),
+            RadioButton => new AControls.RadioButton().Also(radioButton =>
+                radioButton.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "IsChecked" &&
+                        element.Widget is RadioButton currentRadioButton)
+                    {
+                        currentRadioButton.OnChanged?.Invoke(radioButton.IsChecked == true);
+                    }
+                }),
+            Slider => new AControls.Slider().Also(slider =>
+                slider.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "Value" &&
+                        element.Widget is Slider currentSlider)
+                    {
+                        currentSlider.OnChanged?.Invoke(slider.Value);
+                    }
+                }),
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -143,6 +161,24 @@ internal sealed class AvaloniaRenderer
                 if (toggleSwitch.IsChecked != @switch.IsOn)
                 {
                     toggleSwitch.IsChecked = @switch.IsOn;
+                }
+
+                break;
+            case RadioButton radioButton when native is AControls.RadioButton radio:
+                radio.Content = radioButton.Label;
+                radio.GroupName = radioButton.Group;
+                if (radio.IsChecked != radioButton.IsSelected)
+                {
+                    radio.IsChecked = radioButton.IsSelected;
+                }
+
+                break;
+            case Slider slider when native is AControls.Slider avaloniaSlider:
+                avaloniaSlider.Minimum = slider.Minimum;
+                avaloniaSlider.Maximum = slider.Maximum;
+                if (!double.Equals(avaloniaSlider.Value, slider.Value))
+                {
+                    avaloniaSlider.Value = slider.Value;
                 }
 
                 break;
