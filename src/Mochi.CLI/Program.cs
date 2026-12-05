@@ -130,6 +130,93 @@ runCommand.SetAction(_ =>
 });
 rootCommand.Subcommands.Add(runCommand);
 
+// ── mochi dev ──────────────────────────────────────────────────
+var devCommand = new Command("dev", "Run with hot reload");
+var devProjectOption = new Option<string>(
+    "--project", ["-p"]);
+devCommand.Options.Add(devProjectOption);
+
+devCommand.SetAction(parseResult =>
+{
+    var project = parseResult.GetValue(devProjectOption) ?? FindProject();
+    if (project is null)
+    {
+        Console.Error.WriteLine("  No .csproj found. Run 'mochi create' first.");
+        return;
+    }
+
+    var projectName = Path.GetFileNameWithoutExtension(project);
+
+    Console.WriteLine();
+    Console.ForegroundColor = ConsoleColor.Cyan;
+    Console.WriteLine("  ┌─────────────────────────────────┐");
+    Console.WriteLine("  │  Mochi Dev — Hot Reload         │");
+    Console.WriteLine("  └─────────────────────────────────┘");
+    Console.ResetColor();
+    Console.WriteLine();
+    Console.WriteLine($"  Project:  {projectName}");
+    Console.WriteLine($"  Watching: {Path.GetDirectoryName(project)}");
+    Console.WriteLine();
+    Console.ForegroundColor = ConsoleColor.DarkGray;
+    Console.WriteLine("  Editing files will trigger a rebuild.");
+    Console.WriteLine("  Press Ctrl+C to stop.");
+    Console.ResetColor();
+    Console.WriteLine();
+
+    // Use dotnet watch for file watching + hot reload
+    var psi = new ProcessStartInfo("dotnet", $"watch run --project \"{project}\"")
+    {
+        UseShellExecute = false,
+        RedirectStandardOutput = false,
+        RedirectStandardError = false
+    };
+
+    using var process = Process.Start(psi);
+    if (process is null)
+    {
+        Console.Error.WriteLine("  Failed to start dotnet watch.");
+        return;
+    }
+
+    // Print Mochi-styled output
+    var startTime = DateTime.Now;
+    process.OutputDataReceived += (_, e) =>
+    {
+        if (e.Data is null) return;
+        var elapsed = (DateTime.Now - startTime).TotalSeconds;
+
+        if (e.Data.Contains("Build succeeded") ||
+            e.Data.Contains("Build started"))
+        {
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"  [{elapsed:F1}s] {e.Data.Trim()}");
+            Console.ResetColor();
+        }
+        else if (e.Data.Contains("error") ||
+                 e.Data.Contains("Error"))
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"  [{elapsed:F1}s] {e.Data.Trim()}");
+            Console.ResetColor();
+        }
+        else if (e.Data.Contains("watch") ||
+                 e.Data.Contains("Hot reload") ||
+                 e.Data.Contains("Restarting"))
+        {
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine($"  [{elapsed:F1}s] {e.Data.Trim()}");
+            Console.ResetColor();
+        }
+        else if (!string.IsNullOrWhiteSpace(e.Data))
+        {
+            Console.WriteLine($"  {e.Data}");
+        }
+    };
+
+    process.WaitForExit();
+});
+rootCommand.Subcommands.Add(devCommand);
+
 // ── mochi build ────────────────────────────────────────────────
 var buildCommand = new Command("build", "Build the current Mochi project");
 var buildConfigOption = new Option<string>(
