@@ -79,13 +79,15 @@ internal sealed class AvaloniaRenderer
             TextField => new AControls.TextBox
             {
                 MinWidth = 240,
-                Height = 40,
-                Padding = new Thickness(12, 8),
+                Height = 44,
+                Padding = new Thickness(14, 10),
+                CornerRadius = new CornerRadius(8),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Background = Brush(_theme.Surface),
+                Background = Brush(new UiColor(30, 33, 40)),
                 Foreground = Brush(_theme.Text),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
+                SelectionBrush = Brush(_theme.Primary),
                 Focusable = true,
                 IsTabStop = true,
                 IsEnabled = true,
@@ -244,10 +246,12 @@ internal sealed class AvaloniaRenderer
             Divider => new AControls.Border(),
             Card => new AControls.Border
             {
-                Padding = new Thickness(16),
+                Padding = new Thickness(20),
+                CornerRadius = new CornerRadius(12),
                 Background = Brush(_theme.Surface),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
+                BoxShadow = BoxShadows.Parse("0 2 8 0 rgba(0,0,0,0.1)"),
                 Child = CreatePanel(Orientation.Vertical)
             },
             Image => new AControls.Image
@@ -298,27 +302,42 @@ internal sealed class AvaloniaRenderer
             },
             AppBar => new AControls.Border
             {
-                Padding = new Thickness(16, 12),
+                Padding = new Thickness(20, 16),
                 Background = Brush(_theme.Primary),
+                BoxShadow = BoxShadows.Parse("0 2 8 0 rgba(0,0,0,0.2)"),
                 Child = new AControls.TextBlock
                 {
                     Foreground = Brushes.White,
-                    FontSize = 20
+                    FontSize = 20,
+                    FontWeight = AFontWeight.SemiBold
                 }
             },
-            FloatingActionButton => new AControls.Button
+            FloatingActionButton => new AControls.Border
             {
-                Padding = new Thickness(16, 10),
-                Background = Brush(_theme.Primary),
-                Foreground = Brushes.White
-            }.Also(button =>
-                button.Click += (_, _) =>
+                Width = 56,
+                Height = 56,
+                CornerRadius = new CornerRadius(16),
+                BoxShadow = BoxShadows.Parse("0 4 12 0 rgba(0,0,0,0.3)"),
+                Child = new AControls.Button
                 {
-                    if (element.Widget is FloatingActionButton currentFab)
+                    Width = 56,
+                    Height = 56,
+                    Padding = new Thickness(0),
+                    CornerRadius = new CornerRadius(16),
+                    Background = Brush(_theme.Primary),
+                    Foreground = Brushes.White,
+                    FontSize = 24,
+                    HorizontalContentAlignment = HorizontalAlignment.Center,
+                    VerticalContentAlignment = VerticalAlignment.Center
+                }.Also(button =>
+                    button.Click += (_, _) =>
                     {
-                        currentFab.OnClick();
-                    }
-                }),
+                        if (element.Widget is FloatingActionButton currentFab)
+                        {
+                            currentFab.OnClick();
+                        }
+                    })
+            },
             Scaffold => new AControls.Canvas(),
             NavigationBar => CreateNavigationBar(element, horizontal: true),
             NavigationRail => CreateNavigationBar(element, horizontal: false),
@@ -335,7 +354,13 @@ internal sealed class AvaloniaRenderer
                 BorderThickness = new Thickness(1),
                 Child = CreatePanel(Orientation.Vertical)
             },
-            MochiButton => new AControls.Button().Also(button =>
+            MochiButton => new AControls.Button
+            {
+                Padding = new Thickness(24, 12),
+                CornerRadius = new CornerRadius(8),
+                FontSize = 15,
+                FontWeight = AFontWeight.Medium
+            }.Also(button =>
                 button.Click += (_, _) =>
                 {
                     if (element.Widget is MochiButton currentButton)
