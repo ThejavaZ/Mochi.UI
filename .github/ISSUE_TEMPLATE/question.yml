@@ -1,0 +1,30 @@
+---
+name: ❓ Question
+about: Ask a question about Mochi.UI
+title: "[Question] "
+labels: question
+assignees: ""
+---
+
+## Your question
+
+A clear and concise description of your question.
+
+## What have you tried?
+
+Describe what you've already tried or looked at:
+
+- Documentation: [link]
+- Samples: [link]
+- Previous issues: [link]
+
+## Context
+
+Add any other context about the question here. Code samples, screenshots,
+or links to related resources are helpful.
+
+## Environment
+
+- OS: [e.g. Windows 11, Ubuntu 24.04]
+- .NET version: [e.g. 10.0.404]
+- Mochi.UI version: [e.g. 0.1.0]
