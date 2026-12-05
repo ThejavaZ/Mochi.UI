@@ -1,5 +1,6 @@
 using Avalonia;
 using AControls = global::Avalonia.Controls;
+using Avalonia.Input;
 using APrimitives = global::Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -47,10 +48,14 @@ internal sealed class AvaloniaRenderer
                 BorderThickness = new Thickness(1),
                 Focusable = true,
                 IsTabStop = true,
-                IsEnabled = true
+                IsEnabled = true,
+                IsHitTestVisible = true
             }.Also(textBox =>
                 {
-                    textBox.PointerPressed += (_, _) => textBox.Focus();
+                    textBox.PointerPressed += (_, _) =>
+                        textBox.Focus(NavigationMethod.Pointer);
+                    textBox.PointerReleased += (_, _) =>
+                        textBox.Focus(NavigationMethod.Pointer);
                     textBox.TextChanged += (_, _) =>
                     {
                         if (element.Widget is TextField currentTextField)
