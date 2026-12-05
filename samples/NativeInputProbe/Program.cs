@@ -8,7 +8,9 @@ BuildAvaloniaApp()
 
 static AppBuilder BuildAvaloniaApp() =>
     AppBuilder.Configure<ProbeApp>()
-        .UsePlatformDetect()
+        .UseX11()
+        .UseSkia()
+        .UseHarfBuzz()
         .LogToTrace();
 
 internal sealed class ProbeApp : Application
