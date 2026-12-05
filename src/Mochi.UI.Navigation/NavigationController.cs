@@ -127,6 +127,27 @@ public sealed class NavigationController
     public void ClearSavedStack() =>
         _storage?.Clear();
 
+    /// <summary>
+    /// Resolves a deep link argument to a valid route path.
+    /// Returns null if the path is not registered.
+    /// </summary>
+    public string? ResolveDeepLink(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        // Accept both "/route" and "route" formats.
+        var normalized = path.StartsWith('/')
+            ? path
+            : $"/{path}";
+
+        return FindRoute(normalized) is not null
+            ? normalized
+            : null;
+    }
+
     public bool Start(string path)
     {
         if (!TryResolve(path, out var match))

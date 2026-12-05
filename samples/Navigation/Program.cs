@@ -18,10 +18,19 @@ PokemonApi.Client = services
     .BuildServiceProvider()
     .GetRequiredService<LaranetHttp>();
 
+var deepLink = args.Length > 0 ? args[0] : null;
+
+DeepLink.InitialRoute = deepLink;
+
 MochiApplication.Create()
     .UseTheme(ThemeData.Dark)
     .UseWindow(options => options.Title = "Mochi Navigation")
     .Run<NavigationApp>();
+
+public static class DeepLink
+{
+    public static string? InitialRoute { get; set; }
+}
 
 public static class PokemonApi
 {
@@ -78,6 +87,11 @@ public sealed class NavigationApp : Component
         if (_navigation.CanRestore && _navigation.RestoreStack())
         {
             Console.WriteLine($"Restored navigation to {_navigation.CurrentPath}");
+        }
+        else if (DeepLink.InitialRoute is not null &&
+                 _navigation.Push(DeepLink.InitialRoute))
+        {
+            Console.WriteLine($"Opened deep link: {DeepLink.InitialRoute}");
         }
         else
         {

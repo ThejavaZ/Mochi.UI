@@ -262,4 +262,47 @@ public sealed class NavigationTests
         navigation.ClearSavedStack();
         Assert.False(navigation.CanRestore);
     }
+
+    [Fact]
+    public void Navigation_controller_resolves_deep_link_with_leading_slash()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/dashboard", () => new Text("Dashboard")));
+
+        Assert.Equal("/dashboard", navigation.ResolveDeepLink("/dashboard"));
+    }
+
+    [Fact]
+    public void Navigation_controller_resolves_deep_link_without_leading_slash()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/dashboard", () => new Text("Dashboard")));
+
+        Assert.Equal("/dashboard", navigation.ResolveDeepLink("dashboard"));
+    }
+
+    [Fact]
+    public void Navigation_controller_resolves_deep_link_with_parameters()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/profile/{id}",
+            context => new Text(context.Parameters["id"])));
+
+        Assert.Equal("/profile/42", navigation.ResolveDeepLink("/profile/42"));
+    }
+
+    [Fact]
+    public void Navigation_controller_returns_null_for_unknown_deep_link()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+
+        Assert.Null(navigation.ResolveDeepLink("/unknown"));
+        Assert.Null(navigation.ResolveDeepLink(""));
+        Assert.Null(navigation.ResolveDeepLink(null!));
+    }
 }
