@@ -45,7 +45,7 @@ public abstract class Component
 
         if (index == _states.Count)
         {
-            _states.Add(new State<T>(initialValue, Invalidate));
+            _states.Add(new State<T>(initialValue, RequestRebuild));
         }
 
         if (_states[index] is not State<T> state)
@@ -63,7 +63,7 @@ public abstract class Component
         return Build();
     }
 
-    private void Invalidate()
+    protected void RequestRebuild()
     {
         if (IsMounted)
         {
