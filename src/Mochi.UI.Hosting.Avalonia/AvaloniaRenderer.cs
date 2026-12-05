@@ -18,6 +18,7 @@ internal sealed class AvaloniaRenderer
     private readonly Dictionary<Element, AControls.Control> _controls = [];
     private readonly Dictionary<Element, bool> _passwordVisibility = [];
     private int _updateDepth;
+    private double _viewportWidth = 480;
 
     public AvaloniaRenderer(ThemeData theme) => _theme = theme;
 
@@ -38,6 +39,7 @@ internal sealed class AvaloniaRenderer
 
     public AControls.Control Render(Element element, Mochi.UI.Core.Size viewport)
     {
+        _viewportWidth = viewport.Width;
         var control = Render(element);
         var layout = LayoutEngine.Layout(
             element.Widget,
@@ -291,6 +293,10 @@ internal sealed class AvaloniaRenderer
             Scaffold => new AControls.Canvas(),
             NavigationBar => CreateNavigationBar(element, horizontal: true),
             NavigationRail => CreateNavigationBar(element, horizontal: false),
+            AdaptiveNavigation => new AControls.StackPanel
+            {
+                Background = Brush(_theme.Surface)
+            },
             Drawer => new AControls.Border
             {
                 Padding = new Thickness(16),
@@ -508,6 +514,9 @@ internal sealed class AvaloniaRenderer
             case NavigationRail navigationRail when native is AControls.Panel navigationPanel:
                 UpdateNavigationBar(navigationPanel, navigationRail, horizontal: false);
                 break;
+            case AdaptiveNavigation adaptive when native is AControls.StackPanel adaptivePanel:
+                UpdateAdaptiveNavigation(adaptivePanel, adaptive);
+                break;
             case Drawer drawer when native is AControls.Panel drawerPanel:
                 root.IsVisible = drawer.IsOpen;
                 UpdateDrawer(drawerPanel, element);
@@ -680,6 +689,20 @@ internal sealed class AvaloniaRenderer
             navigationRail.Items,
             navigationRail.SelectedIndex,
             navigationRail.OnChanged);
+
+    private void UpdateAdaptiveNavigation(
+        AControls.StackPanel panel,
+        AdaptiveNavigation navigation)
+    {
+        panel.Orientation = _viewportWidth < navigation.Breakpoint
+            ? Orientation.Horizontal
+            : Orientation.Vertical;
+        UpdateNavigationItems(
+            panel,
+            navigation.Items,
+            navigation.SelectedIndex,
+            navigation.OnChanged);
+    }
 
     private void UpdateNavigationItems(
         AControls.Panel panel,

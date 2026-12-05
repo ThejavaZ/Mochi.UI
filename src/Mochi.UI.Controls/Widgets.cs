@@ -218,6 +218,20 @@ public sealed record NavigationRail(
         this((IReadOnlyList<string>)items, selectedIndex, onChanged) { }
 }
 
+public sealed record AdaptiveNavigation(
+    IReadOnlyList<string> Items,
+    int SelectedIndex = 0,
+    double Breakpoint = 700,
+    Action<int>? OnChanged = null) : Widget
+{
+    public AdaptiveNavigation(
+        int selectedIndex = 0,
+        double breakpoint = 700,
+        Action<int>? onChanged = null,
+        params string[] items) :
+        this((IReadOnlyList<string>)items, selectedIndex, breakpoint, onChanged) { }
+}
+
 public sealed record Drawer(
     bool IsOpen,
     IReadOnlyList<Widget> Children,
@@ -380,6 +394,13 @@ public static class Widgets
         Action<int>? onChanged = null,
         params string[] items) =>
         new(items, selectedIndex, onChanged);
+
+    public static AdaptiveNavigation AdaptiveNavigation(
+        int selectedIndex = 0,
+        double breakpoint = 700,
+        Action<int>? onChanged = null,
+        params string[] items) =>
+        new(items, selectedIndex, breakpoint, onChanged);
 
     public static Drawer Drawer(bool isOpen, params Widget[] children) =>
         new(isOpen, children, null);

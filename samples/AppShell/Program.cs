@@ -41,8 +41,9 @@ public sealed class AppShellPage : Component
             floatingActionButton: FloatingActionButton(
                 $"＋ {fabClicks.Value}",
                 () => fabClicks.Value++),
-            bottomBar: NavigationBar(
+            bottomBar: AdaptiveNavigation(
                 selectedTab.Value,
+                700,
                 value => selectedTab.Value = value,
                 "Home",
                 "Settings",

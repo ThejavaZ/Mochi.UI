@@ -184,6 +184,16 @@ public sealed class WidgetTests
     }
 
     [Fact]
+    public void Adaptive_navigation_preserves_breakpoint()
+    {
+        var navigation = AdaptiveNavigation(1, 800, null, "Home", "Settings");
+
+        Assert.Equal(2, navigation.Items.Count);
+        Assert.Equal(800, navigation.Breakpoint);
+        Assert.Equal(1, navigation.SelectedIndex);
+    }
+
+    [Fact]
     public void Drawer_preserves_visibility_and_children()
     {
         var drawer = Drawer(true, static () => { }, Text("Menu"), Text("Settings"));

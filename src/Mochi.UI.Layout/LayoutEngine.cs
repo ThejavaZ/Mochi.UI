@@ -385,6 +385,7 @@ public static class LayoutEngine
             Slider => new Size(240, 32),
             ProgressBar => new Size(240, 8),
             ProgressRing ring => new Size(ring.Size, ring.Size),
+            AdaptiveNavigation => new Size(240, 56),
             Spacer spacer => new Size(spacer.Width, spacer.Height),
             _ => Size.Zero
         };
