@@ -4,7 +4,8 @@ namespace Mochi.UI.Navigation;
 
 public sealed record RouteContext(
     string Path,
-    IReadOnlyDictionary<string, string> Parameters);
+    IReadOnlyDictionary<string, string> Parameters,
+    IReadOnlyDictionary<string, string> QueryParameters);
 
 public sealed record RouteDefinition(
     string Path,
@@ -29,6 +30,10 @@ public sealed class NavigationController
 
     public IReadOnlyDictionary<string, string> CurrentParameters =>
         FindRoute(CurrentPath)?.Context.Parameters ??
+        new Dictionary<string, string>();
+
+    public IReadOnlyDictionary<string, string> CurrentQueryParameters =>
+        FindRoute(CurrentPath)?.Context.QueryParameters ??
         new Dictionary<string, string>();
 
     public void Register(RouteDefinition route)
@@ -100,10 +105,15 @@ public sealed class NavigationController
 
     private RouteMatch? FindRoute(string path)
     {
+        var pathParts = path.Split('?', 2);
+        var routePath = pathParts[0];
+        var queryParameters = ParseQuery(
+            pathParts.Length > 1 ? pathParts[1] : string.Empty);
+
         foreach (var route in _routes.Values)
         {
             var pattern = route.Path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            var actual = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var actual = routePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
             if (pattern.Length != actual.Length)
             {
                 continue;
@@ -129,11 +139,28 @@ public sealed class NavigationController
             {
                 return new RouteMatch(
                     route,
-                    new RouteContext(path, parameters));
+                    new RouteContext(path, parameters, queryParameters));
             }
         }
 
         return null;
+    }
+
+    private static IReadOnlyDictionary<string, string> ParseQuery(string query)
+    {
+        var result = new Dictionary<string, string>();
+        foreach (var pair in query.Split(
+                     '&',
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split('=', 2);
+            result[Uri.UnescapeDataString(parts[0])] =
+                parts.Length > 1
+                    ? Uri.UnescapeDataString(parts[1])
+                    : string.Empty;
+        }
+
+        return result;
     }
 
     private sealed record RouteMatch(

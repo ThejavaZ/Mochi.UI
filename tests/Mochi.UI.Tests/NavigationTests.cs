@@ -42,4 +42,18 @@ public sealed class NavigationTests
         Assert.Equal("42", navigation.CurrentParameters["id"]);
         Assert.Equal("42", ((Text)navigation.BuildCurrent()).Value);
     }
+
+    [Fact]
+    public void Navigation_controller_resolves_query_parameters()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition(
+            "/search",
+            context => new Text(context.QueryParameters["query"])));
+        navigation.Start("/search?query=mochi&page=2");
+
+        Assert.Equal("mochi", navigation.CurrentQueryParameters["query"]);
+        Assert.Equal("2", navigation.CurrentQueryParameters["page"]);
+        Assert.Equal("mochi", ((Text)navigation.BuildCurrent()).Value);
+    }
 }
