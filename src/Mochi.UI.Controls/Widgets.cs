@@ -318,7 +318,7 @@ public sealed record AppBar(string Title) : Widget
         this with { ShowBackButton = true, OnBack = onBack };
 }
 
-public sealed record FloatingActionButton(string Label, Action OnClick) : Widget;
+public sealed record FloatingActionButton(IconKind Icon, Action OnClick) : Widget;
 
 public sealed record Scaffold(
     Widget Body,
@@ -542,9 +542,9 @@ public static class Widgets
     public static AppBar AppBar(string title) => new(title);
 
     public static FloatingActionButton FloatingActionButton(
-        string label,
+        IconKind icon,
         Action onClick) =>
-        new(label, onClick);
+        new(icon, onClick);
 
     public static Scaffold Scaffold(
         Widget body,

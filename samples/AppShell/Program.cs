@@ -51,7 +51,7 @@ public sealed class AppShellPage : Component
                     sheetOpen.Value ? "Close sheet" : "Open sheet",
                     () => sheetOpen.Value = !sheetOpen.Value)),
             floatingActionButton: FloatingActionButton(
-                $"＋ {fabClicks.Value}",
+                IconKind.Add,
                 () => fabClicks.Value++),
             bottomBar: AdaptiveNavigation(
                 selectedTab.Value,

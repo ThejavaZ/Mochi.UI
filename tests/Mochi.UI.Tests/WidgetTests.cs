@@ -152,12 +152,12 @@ public sealed class WidgetTests
         var scaffold = Scaffold(
             Text("Body"),
             AppBar("Home"),
-            FloatingActionButton("Add", static () => { }),
+            FloatingActionButton(IconKind.Add, static () => { }),
             Text("Bottom"));
 
         Assert.Equal(4, scaffold.GetChildren().Count);
         Assert.Equal("Home", scaffold.TopBar!.Title);
-        Assert.Equal("Add", scaffold.Fab!.Label);
+        Assert.Equal(IconKind.Add, scaffold.Fab!.Icon);
     }
 
     [Fact]

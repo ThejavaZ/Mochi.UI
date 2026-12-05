@@ -1,3 +1,4 @@
+using Mochi.UI.Controls;
 using Mochi.UI.Core;
 using Mochi.UI.Layout;
 using static Mochi.UI.Controls.Widgets;
@@ -98,7 +99,7 @@ public sealed class ModifierTests
             Scaffold(
                 Text("Body"),
                 AppBar("Top"),
-                FloatingActionButton("Add", static () => { }),
+                FloatingActionButton(IconKind.Add, static () => { }),
                 Text("Bottom")),
             new Constraints(0, 480, 0, 320));
 

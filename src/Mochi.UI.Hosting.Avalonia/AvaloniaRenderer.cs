@@ -593,7 +593,7 @@ internal sealed class AvaloniaRenderer
                 UpdateAppBar(appBarBorder, appBar, element);
                 break;
             case FloatingActionButton fab when native is AControls.Button fabButton:
-                fabButton.Content = fab.Label;
+                fabButton.Content = Glyph(fab.Icon);
                 fabButton.Background = Brush(_theme.Primary);
                 fabButton.Foreground = Brushes.White;
                 break;
