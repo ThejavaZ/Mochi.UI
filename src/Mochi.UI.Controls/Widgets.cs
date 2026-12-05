@@ -297,7 +297,26 @@ public sealed record Tooltip(string Message, Widget Child) : Widget
     public override IReadOnlyList<Widget> GetChildren() => [Child];
 }
 
-public sealed record AppBar(string Title) : Widget;
+public sealed record AppBar(string Title) : Widget
+{
+    public Widget? Leading { get; init; }
+    public IReadOnlyList<Widget> Actions { get; init; } = [];
+    public bool CenterTitle { get; init; } = false;
+    public bool ShowBackButton { get; init; } = false;
+    public Action? OnBack { get; init; }
+
+    public AppBar WithLeading(Widget leading) =>
+        this with { Leading = leading };
+
+    public AppBar WithActions(params Widget[] actions) =>
+        this with { Actions = actions };
+
+    public AppBar WithCenterTitle(bool center = true) =>
+        this with { CenterTitle = center };
+
+    public AppBar WithBackButton(Action onBack) =>
+        this with { ShowBackButton = true, OnBack = onBack };
+}
 
 public sealed record FloatingActionButton(string Label, Action OnClick) : Widget;
 

@@ -302,14 +302,12 @@ internal sealed class AvaloniaRenderer
             },
             AppBar => new AControls.Border
             {
-                Padding = new Thickness(20, 16),
+                Height = 56,
                 Background = Brush(_theme.Primary),
                 BoxShadow = BoxShadows.Parse("0 2 8 0 rgba(0,0,0,0.2)"),
-                Child = new AControls.TextBlock
+                Child = new AControls.DockPanel
                 {
-                    Foreground = Brushes.White,
-                    FontSize = 20,
-                    FontWeight = AFontWeight.SemiBold
+                    LastChildFill = true
                 }
             },
             FloatingActionButton => new AControls.Border
@@ -591,9 +589,8 @@ internal sealed class AvaloniaRenderer
                 root.IsVisible = sheet.IsOpen;
                 UpdateCardChildren(sheetPanel, element);
                 break;
-            case AppBar appBar when native is AControls.TextBlock appBarText:
-                appBarText.Text = appBar.Title;
-                appBarText.Foreground = Brushes.White;
+            case AppBar appBar when native is AControls.Border appBarBorder:
+                UpdateAppBar(appBarBorder, appBar, element);
                 break;
             case FloatingActionButton fab when native is AControls.Button fabButton:
                 fabButton.Content = fab.Label;
@@ -737,6 +734,91 @@ internal sealed class AvaloniaRenderer
             AControls.Canvas.SetTop(childControl, childLayout.Bounds.Y);
             ApplyLayout(childElement, childLayout, childControl);
         }
+    }
+
+    private void UpdateAppBar(
+        AControls.Border appBarBorder,
+        AppBar appBar,
+        Element element)
+    {
+        if (appBarBorder.Child is not AControls.DockPanel dockPanel)
+        {
+            return;
+        }
+
+        dockPanel.Children.Clear();
+
+        // Leading (back button)
+        if (appBar.ShowBackButton)
+        {
+            var back = CreateBackButton(appBar);
+            AControls.DockPanel.SetDock(back, AControls.Dock.Left);
+            dockPanel.Children.Add(back);
+        }
+
+        // Title
+        var title = new AControls.TextBlock
+        {
+            Text = appBar.Title,
+            Foreground = Brushes.White,
+            FontSize = 20,
+            FontWeight = AFontWeight.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(16, 0)
+        };
+
+        if (appBar.CenterTitle)
+        {
+            title.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+
+        dockPanel.Children.Add(title);
+
+        // Actions (right side)
+        if (appBar.Actions.Count > 0)
+        {
+            var actionsPanel = new AControls.StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 4,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0)
+            };
+
+            foreach (var action in appBar.Actions)
+            {
+                var actionElement = element.Children.FirstOrDefault(
+                    c => c.Widget == action);
+                if (actionElement is not null)
+                {
+                    actionsPanel.Children.Add(Render(actionElement));
+                }
+            }
+
+            AControls.DockPanel.SetDock(actionsPanel, AControls.Dock.Right);
+            dockPanel.Children.Add(actionsPanel);
+        }
+    }
+
+    private AControls.Button CreateBackButton(AppBar appBar)
+    {
+        var button = new AControls.Button
+        {
+            Content = "←",
+            Background = Brushes.Transparent,
+            Foreground = Brushes.White,
+            Padding = new Thickness(8),
+            FontSize = 20,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+
+        if (appBar.OnBack is not null)
+        {
+            button.Click += (_, _) => appBar.OnBack();
+        }
+
+        return button;
     }
 
     private void UpdateCardChildren(AControls.Panel panel, Element element)
