@@ -29,4 +29,17 @@ public sealed class NavigationTests
 
         Assert.Throws<InvalidOperationException>(() => navigation.Push("/missing"));
     }
+
+    [Fact]
+    public void Navigation_controller_resolves_route_parameters()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition(
+            "/profile/{id}",
+            context => new Text(context.Parameters["id"])));
+        navigation.Start("/profile/42");
+
+        Assert.Equal("42", navigation.CurrentParameters["id"]);
+        Assert.Equal("42", ((Text)navigation.BuildCurrent()).Value);
+    }
 }

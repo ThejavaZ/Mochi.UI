@@ -45,12 +45,6 @@ controls:
 dotnet run --project samples/AdvancedInputs
 ```
 
-The native input probe isolates Avalonia keyboard input from Mochi's runtime:
-
-```bash
-dotnet run --project samples/NativeInputProbe
-```
-
 Applications can select a theme without knowing about Avalonia:
 
 ```csharp
