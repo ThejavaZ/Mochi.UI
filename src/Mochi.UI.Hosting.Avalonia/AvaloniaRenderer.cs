@@ -1,0 +1,196 @@
+using Avalonia;
+using AControls = global::Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Mochi.UI.Controls;
+using Mochi.UI.Core;
+using MochiButton = Mochi.UI.Controls.Button;
+
+namespace Mochi.UI.Hosting.Avalonia;
+
+internal sealed class AvaloniaRenderer
+{
+    private readonly Dictionary<Element, AControls.Control> _controls = [];
+
+    public AControls.Control Render(Element element)
+    {
+        if (!_controls.TryGetValue(element, out var control) ||
+            HasWrapper(control) != NeedsWrapper(element.Widget))
+        {
+            control = Create(element);
+            _controls[element] = control;
+        }
+
+        Update(element, control);
+        return control;
+    }
+
+    private AControls.Control Create(Element element)
+    {
+        AControls.Control native = element.Widget switch
+        {
+            Text => new AControls.TextBlock(),
+            Column => CreatePanel(Orientation.Vertical),
+            Row => CreatePanel(Orientation.Horizontal),
+            Box or Stack => new AControls.Panel(),
+            Spacer => new AControls.Border(),
+            MochiButton => new AControls.Button().Also(button =>
+                button.Click += (_, _) =>
+                {
+                    if (element.Widget is MochiButton currentButton)
+                    {
+                        currentButton.OnClick();
+                    }
+                }),
+            _ => throw new NotSupportedException(
+                $"Widget '{element.Widget.GetType().Name}' is not supported.")
+        };
+
+        return ApplyModifier(native, element.Widget.Layout);
+    }
+
+    private void Update(Element element, AControls.Control root)
+    {
+        var native = GetNativeControl(root);
+
+        switch (element.Widget)
+        {
+            case Text text when native is AControls.TextBlock textBlock:
+                textBlock.Text = text.Value;
+                textBlock.FontSize = text.FontSize;
+                break;
+            case Column:
+            case Row:
+            case Box:
+            case Stack:
+                if (native is AControls.Panel panel)
+                {
+                    UpdateChildren(panel, element);
+                }
+
+                break;
+            case Spacer spacer when native is AControls.Border spacerBorder:
+                spacerBorder.Width = spacer.Width > 0 ? spacer.Width : double.NaN;
+                spacerBorder.Height = spacer.Height > 0 ? spacer.Height : double.NaN;
+                break;
+            case MochiButton button when native is AControls.Button avaloniaButton:
+                avaloniaButton.Content = button.Label;
+                break;
+        }
+
+        UpdateModifier(root, element.Widget.Layout);
+    }
+
+    private void UpdateChildren(AControls.Panel panel, Element element)
+    {
+        for (var index = 0; index < element.Children.Count; index++)
+        {
+            var childControl = Render(element.Children[index]);
+
+            if (index < panel.Children.Count)
+            {
+                if (!ReferenceEquals(panel.Children[index], childControl))
+                {
+                    panel.Children.RemoveAt(index);
+                    panel.Children.Insert(index, childControl);
+                }
+            }
+            else
+            {
+                panel.Children.Add(childControl);
+            }
+        }
+
+        while (panel.Children.Count > element.Children.Count)
+        {
+            panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+    }
+
+    private static AControls.StackPanel CreatePanel(Orientation orientation) =>
+        new()
+        {
+            Orientation = orientation,
+            Spacing = 12
+        };
+
+    private static AControls.Control ApplyModifier(
+        AControls.Control control,
+        Modifier modifier)
+    {
+        ApplyModifierProperties(control, modifier);
+
+        var padding = modifier.Insets;
+        if (padding is { Left: 0, Top: 0, Right: 0, Bottom: 0 })
+        {
+            return control;
+        }
+
+        return new AControls.Border
+        {
+            Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom),
+            Child = control,
+            HorizontalAlignment = control.HorizontalAlignment,
+            VerticalAlignment = control.VerticalAlignment
+        };
+    }
+
+    private static void UpdateModifier(AControls.Control control, Modifier modifier)
+    {
+        ApplyModifierProperties(control, modifier);
+
+        if (control is AControls.Border border)
+        {
+            var padding = modifier.Insets;
+            border.Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom);
+        }
+    }
+
+    private static void ApplyModifierProperties(AControls.Control control, Modifier modifier)
+    {
+        control.HorizontalAlignment = ToHorizontalAlignment(modifier.HorizontalAlignment);
+        control.VerticalAlignment = ToVerticalAlignment(modifier.VerticalAlignment);
+
+        if (modifier.FillMaxWidth)
+        {
+            control.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
+        if (modifier.FillMaxHeight)
+        {
+            control.VerticalAlignment = VerticalAlignment.Stretch;
+        }
+    }
+
+    private static AControls.Control GetNativeControl(AControls.Control control) =>
+        control is AControls.Border { Child: not null } border
+            ? border.Child
+            : control;
+
+    private static bool HasWrapper(AControls.Control control) =>
+        control is AControls.Border { Child: not null };
+
+    private static bool NeedsWrapper(Widget widget)
+    {
+        var padding = widget.Layout.Insets;
+        return padding is not { Left: 0, Top: 0, Right: 0, Bottom: 0 };
+    }
+
+    private static HorizontalAlignment ToHorizontalAlignment(LayoutAlignment alignment) =>
+        alignment switch
+        {
+            LayoutAlignment.Center => HorizontalAlignment.Center,
+            LayoutAlignment.End => HorizontalAlignment.Right,
+            LayoutAlignment.Stretch => HorizontalAlignment.Stretch,
+            _ => HorizontalAlignment.Left
+        };
+
+    private static VerticalAlignment ToVerticalAlignment(LayoutAlignment alignment) =>
+        alignment switch
+        {
+            LayoutAlignment.Center => VerticalAlignment.Center,
+            LayoutAlignment.End => VerticalAlignment.Bottom,
+            LayoutAlignment.Stretch => VerticalAlignment.Stretch,
+            _ => VerticalAlignment.Top
+        };
+}
