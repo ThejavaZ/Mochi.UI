@@ -12,6 +12,7 @@
     <Project Path="samples/Reconciliation/Reconciliation.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Mochi.CLI/Mochi.CLI.csproj" />
     <Project Path="src/Mochi.UI.Controls/Mochi.UI.Controls.csproj" />
     <Project Path="src/Mochi.UI.Core/Mochi.UI.Core.csproj" />
     <Project Path="src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj" />
