@@ -606,6 +606,17 @@ internal sealed class AvaloniaRenderer
             root.Height = layout.Bounds.Height;
         }
 
+        if (element.Widget is AnimatedContent && layout.Children.Count > 0)
+        {
+            var childElement = element.Children[0];
+            var childLayout = layout.Children[0];
+            var childControl = _controls[childElement];
+            childControl.Width = childLayout.Bounds.Width;
+            childControl.Height = childLayout.Bounds.Height;
+            ApplyLayout(childElement, childLayout, childControl);
+            return;
+        }
+
         if (native is not AControls.Panel panel)
         {
             return;
