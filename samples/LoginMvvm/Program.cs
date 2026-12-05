@@ -7,7 +7,7 @@ using static Mochi.UI.Controls.Widgets;
 
 MochiApplication.Create()
     .UseTheme(ThemeData.Dark)
-    .UseWindow(options => options.Title = "Mochi Login — MVVM")
+    .UseWindow(options => options.Title = "Mochi Login — MVVM + Validation")
     .Run<LoginPage>();
 
 public sealed class LoginViewModel : ViewModel
@@ -19,13 +19,25 @@ public sealed class LoginViewModel : ViewModel
     public string Email
     {
         get => _email;
-        set => SetProperty(ref _email, value);
+        set
+        {
+            if (SetProperty(ref _email, value))
+            {
+                ValidateProperty(nameof(Email));
+            }
+        }
     }
 
     public string Password
     {
         get => _password;
-        set => SetProperty(ref _password, value);
+        set
+        {
+            if (SetProperty(ref _password, value))
+            {
+                ValidateProperty(nameof(Password));
+            }
+        }
     }
 
     public bool IsLoggedIn
@@ -33,6 +45,12 @@ public sealed class LoginViewModel : ViewModel
         get => _isLoggedIn;
         private set => SetProperty(ref _isLoggedIn, value);
     }
+
+    protected override Validator? Validator { get; } = new Validator()
+        .Required(nameof(Email))
+        .Email(nameof(Email))
+        .Required(nameof(Password))
+        .MaxLength(nameof(Password), 50);
 
     public bool CanLogin =>
         !IsBusy &&
@@ -47,7 +65,6 @@ public sealed class LoginViewModel : ViewModel
     {
         await ExecuteAsync(async () =>
         {
-            // Simulate authentication
             await Task.Delay(1000);
 
             if (Email == "admin@test.com" && Password == "password")
@@ -68,6 +85,7 @@ public sealed class LoginViewModel : ViewModel
         Email = "";
         Password = "";
         ClearError();
+        ClearValidation();
     }
 }
 
@@ -96,10 +114,16 @@ public sealed class LoginPage : Component
                         _vm.Email,
                         "Email",
                         value => _vm.Email = value),
+                    _vm.GetError(nameof(_vm.Email)) is { } emailError
+                        ? Text(emailError, 12)
+                        : Text("", 12),
                     PasswordField(
                         _vm.Password,
                         "Password",
                         value => _vm.Password = value),
+                    _vm.GetError(nameof(_vm.Password)) is { } passError
+                        ? Text(passError, 12)
+                        : Text("", 12),
                     Button(
                         _vm.IsBusy ? "Signing in..." : "Sign in",
                         () => _vm.LoginCommand.Execute(null)),
