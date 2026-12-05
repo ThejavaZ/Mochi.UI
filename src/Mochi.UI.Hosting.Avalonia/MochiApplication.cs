@@ -14,15 +14,36 @@ namespace Mochi.UI.Hosting.Avalonia;
 
 public static class MochiApplication
 {
+    public static MochiApplicationBuilder Create() => new();
+
     public static void Run<TComponent>() where TComponent : Component, new()
+        => Run<TComponent>(ThemeData.Default);
+
+    internal static void Run<TComponent>(ThemeData theme)
+        where TComponent : Component, new()
     {
-        BuildAvaloniaApp<TComponent>().StartWithClassicDesktopLifetime([]);
+        BuildAvaloniaApp<TComponent>(theme).StartWithClassicDesktopLifetime([]);
     }
 
-    private static AppBuilder BuildAvaloniaApp<TComponent>() where TComponent : Component, new()
-        => AppBuilder.Configure(() => new AvaloniaApp<TComponent>())
+    private static AppBuilder BuildAvaloniaApp<TComponent>(ThemeData theme)
+        where TComponent : Component, new()
+        => AppBuilder.Configure(() => new AvaloniaApp<TComponent>(theme))
             .UsePlatformDetect()
             .LogToTrace();
+}
+
+public sealed class MochiApplicationBuilder
+{
+    private ThemeData _theme = ThemeData.Default;
+
+    public MochiApplicationBuilder UseTheme(ThemeData theme)
+    {
+        _theme = theme ?? throw new ArgumentNullException(nameof(theme));
+        return this;
+    }
+
+    public void Run<TComponent>() where TComponent : Component, new() =>
+        MochiApplication.Run<TComponent>(_theme);
 }
 
 internal sealed class AvaloniaApp<TComponent> : Application
@@ -31,9 +52,14 @@ internal sealed class AvaloniaApp<TComponent> : Application
     private TComponent _component = null!;
     private AControls.Window _window = null!;
     private readonly ElementTree _elementTree = new();
-    private readonly AvaloniaRenderer _renderer = new();
+    private readonly AvaloniaRenderer _renderer;
     private readonly UpdateScheduler _scheduler =
         new(action => Dispatcher.UIThread.Post(action));
+
+    public AvaloniaApp(ThemeData theme)
+    {
+        _renderer = new AvaloniaRenderer(theme);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

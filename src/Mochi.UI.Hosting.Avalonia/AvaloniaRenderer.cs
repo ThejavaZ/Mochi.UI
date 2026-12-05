@@ -13,7 +13,10 @@ namespace Mochi.UI.Hosting.Avalonia;
 
 internal sealed class AvaloniaRenderer
 {
+    private readonly ThemeData _theme;
     private readonly Dictionary<Element, AControls.Control> _controls = [];
+
+    public AvaloniaRenderer(ThemeData theme) => _theme = theme;
 
     public AControls.Control Render(Element element)
     {
@@ -43,9 +46,9 @@ internal sealed class AvaloniaRenderer
                 Height = 40,
                 Padding = new Thickness(12, 8),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Background = Brushes.White,
-                Foreground = Brushes.Black,
-                BorderBrush = Brushes.Gray,
+                Background = Brush(_theme.Surface),
+                Foreground = Brush(_theme.Text),
+                BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
                 Focusable = true,
                 IsTabStop = true,
@@ -115,8 +118,8 @@ internal sealed class AvaloniaRenderer
             Card => new AControls.Border
             {
                 Padding = new Thickness(16),
-                Background = Brushes.White,
-                BorderBrush = Brushes.LightGray,
+                Background = Brush(_theme.Surface),
+                BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
                 Child = CreatePanel(Orientation.Vertical)
             },
@@ -132,8 +135,8 @@ internal sealed class AvaloniaRenderer
             Dialog => new AControls.Border
             {
                 Padding = new Thickness(20),
-                Background = Brushes.White,
-                BorderBrush = Brushes.Gray,
+                Background = Brush(_theme.Surface),
+                BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
                 Child = CreatePanel(Orientation.Vertical)
             },
@@ -149,13 +152,13 @@ internal sealed class AvaloniaRenderer
                 Background = Brushes.DimGray,
                 Child = new AControls.TextBlock
                 {
-                    Foreground = Brushes.White
+                    Foreground = Brush(new UiColor(255, 255, 255))
                 }
             },
             Tooltip => new AControls.Border
             {
                 Padding = new Thickness(8),
-                Background = Brushes.LightGray,
+                Background = Brush(new UiColor(235, 238, 243)),
                 Child = CreatePanel(Orientation.Vertical)
             },
             MochiButton => new AControls.Button().Also(button =>
@@ -257,7 +260,7 @@ internal sealed class AvaloniaRenderer
                 break;
             case Divider divider when native is AControls.Border dividerBorder:
                 dividerBorder.Height = divider.Thickness;
-                dividerBorder.Background = Brushes.Gray;
+                dividerBorder.Background = Brush(_theme.Border);
                 break;
             case Card:
                 if (native is AControls.Panel cardPanel)
@@ -409,6 +412,9 @@ internal sealed class AvaloniaRenderer
             Orientation = orientation,
             Spacing = 12
         };
+
+    private SolidColorBrush Brush(UiColor color) =>
+        new(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
 
     private static Bitmap? LoadBitmap(string source)
     {

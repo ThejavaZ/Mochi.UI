@@ -4,7 +4,9 @@ using Mochi.UI.Hosting.Avalonia;
 using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
-MochiApplication.Run<HelloPage>();
+MochiApplication.Create()
+    .UseTheme(ThemeData.Default)
+    .Run<HelloPage>();
 
 public sealed class HelloPage : Component
 {

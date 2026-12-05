@@ -4,7 +4,9 @@ using Mochi.UI.Hosting.Avalonia;
 using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
-MochiApplication.Run<LoginPage>();
+MochiApplication.Create()
+    .UseTheme(ThemeData.Default)
+    .Run<LoginPage>();
 
 public sealed class LoginPage : Component
 {

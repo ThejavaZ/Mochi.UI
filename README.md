@@ -44,6 +44,14 @@ The native input probe isolates Avalonia keyboard input from Mochi's runtime:
 dotnet run --project samples/NativeInputProbe
 ```
 
+Applications can select a theme without knowing about Avalonia:
+
+```csharp
+MochiApplication.Create()
+    .UseTheme(ThemeData.Default)
+    .Run<App>();
+```
+
 The reconciliation sample demonstrates dynamic children and stable keys:
 
 ```bash

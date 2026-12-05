@@ -7,6 +7,16 @@ namespace Mochi.UI.Tests;
 public sealed class WidgetTests
 {
     [Fact]
+    public void Default_theme_provides_visible_design_tokens()
+    {
+        var theme = ThemeData.Default;
+
+        Assert.NotEqual(theme.Surface, theme.Text);
+        Assert.NotEqual(theme.Background, theme.Surface);
+        Assert.NotEqual(default, theme.Primary);
+    }
+
+    [Fact]
     public void Column_preserves_children_in_declaration_order()
     {
         var first = Text("First");
