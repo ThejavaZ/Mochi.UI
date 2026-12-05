@@ -19,6 +19,13 @@ Run the sample:
 dotnet run --project samples/Counter
 ```
 
+The minimal and layout samples demonstrate the first API layers:
+
+```bash
+dotnet run --project samples/HelloWorld
+dotnet run --project samples/Layout
+```
+
 The reconciliation sample demonstrates dynamic children:
 
 ```bash
