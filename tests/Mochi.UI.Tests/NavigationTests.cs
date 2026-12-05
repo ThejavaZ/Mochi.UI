@@ -92,4 +92,23 @@ public sealed class NavigationTests
         Assert.Equal("/", navigation.CurrentPath);
         Assert.Equal("/admin", cancelled);
     }
+
+    [Fact]
+    public void Navigation_controller_publishes_route_transition()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/details",
+            () => new Text("Details"),
+            transition: NavigationTransition.Slide));
+        NavigationEvent? navigated = null;
+        navigation.Navigated += value => navigated = value;
+        navigation.Start("/");
+        navigation.Push("/details");
+
+        Assert.NotNull(navigated);
+        Assert.Equal("/details", navigated!.To);
+        Assert.Equal(NavigationTransition.Slide, navigated.Transition);
+    }
 }

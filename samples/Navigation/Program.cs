@@ -41,14 +41,18 @@ public sealed class NavigationApp : Component
     public NavigationApp()
     {
         _navigation.Register(new RouteDefinition("/", Home));
-        _navigation.Register(new RouteDefinition("/pokemon/{name}", Pokemon));
+        _navigation.Register(new RouteDefinition(
+            "/pokemon/{name}",
+            (Func<RouteContext, Widget>)(context => Pokemon(context)),
+            null,
+            NavigationTransition.Fade));
         _navigation.Group("/dashboard", dashboard =>
         {
-            dashboard.Map("", Dashboard);
-            dashboard.Map("/settings", Settings);
+            dashboard.Map("", Dashboard, NavigationTransition.Slide);
+            dashboard.Map("/settings", Settings, NavigationTransition.Fade);
             dashboard.Group("/account", account =>
             {
-                account.Map("/profile/{id}", Profile);
+                account.Map("/profile/{id}", Profile, NavigationTransition.Slide);
             });
         });
         _navigation.UseNotFound(path => Text($"404 - Route not found: {path}"));

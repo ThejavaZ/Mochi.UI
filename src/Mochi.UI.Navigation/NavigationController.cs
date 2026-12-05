@@ -7,10 +7,24 @@ public sealed record RouteContext(
     IReadOnlyDictionary<string, string> Parameters,
     IReadOnlyDictionary<string, string> QueryParameters);
 
+public enum NavigationTransition
+{
+    None,
+    Fade,
+    Slide,
+    Scale
+}
+
+public sealed record NavigationEvent(
+    string? From,
+    string To,
+    NavigationTransition Transition);
+
 public sealed record RouteDefinition(
     string Path,
     Func<RouteContext, Widget> Builder,
-    Func<RouteContext, bool>? CanActivate = null)
+    Func<RouteContext, bool>? CanActivate = null,
+    NavigationTransition Transition = NavigationTransition.None)
 {
     public RouteDefinition(string path, Func<Widget> builder) :
         this(path, _ => builder()) { }
@@ -18,8 +32,9 @@ public sealed record RouteDefinition(
     public RouteDefinition(
         string path,
         Func<Widget> builder,
-        Func<RouteContext, bool>? canActivate) :
-        this(path, _ => builder(), canActivate) { }
+        Func<RouteContext, bool>? canActivate = null,
+        NavigationTransition transition = NavigationTransition.None) :
+        this(path, _ => builder(), canActivate, transition) { }
 }
 
 public sealed class NavigationController
@@ -30,11 +45,16 @@ public sealed class NavigationController
 
     public event Action? Changed;
     public event Action<string>? NavigationCancelled;
+    public event Action<NavigationEvent>? Navigated;
 
     public string CurrentPath =>
         _history.Count == 0 ? "/" : _history[^1];
 
     public bool CanGoBack => _history.Count > 1;
+
+    public NavigationTransition CurrentTransition =>
+        FindRoute(CurrentPath)?.Route.Transition ??
+        NavigationTransition.None;
 
     public IReadOnlyDictionary<string, string> CurrentParameters =>
         FindRoute(CurrentPath)?.Context.Parameters ??
@@ -75,6 +95,7 @@ public sealed class NavigationController
         _history.Clear();
         _history.Add(path);
         Changed?.Invoke();
+        Navigated?.Invoke(new NavigationEvent(null, path, match.Route.Transition));
         return true;
     }
 
@@ -93,6 +114,10 @@ public sealed class NavigationController
 
         _history.Add(path);
         Changed?.Invoke();
+        Navigated?.Invoke(new NavigationEvent(
+            _history.Count > 1 ? _history[^2] : null,
+            path,
+            match.Route.Transition));
         return true;
     }
 
@@ -119,6 +144,10 @@ public sealed class NavigationController
         }
 
         Changed?.Invoke();
+        Navigated?.Invoke(new NavigationEvent(
+            _history.Count > 1 ? _history[^2] : null,
+            path,
+            match.Route.Transition));
         return true;
     }
 
@@ -250,8 +279,28 @@ public sealed class NavigationController
 
         public void Map(
             string path,
+            Func<Widget> builder,
+            NavigationTransition transition) =>
+            _controller.Register(new RouteDefinition(
+                Combine(path),
+                builder,
+                null,
+                transition));
+
+        public void Map(
+            string path,
             Func<RouteContext, Widget> builder) =>
             _controller.Register(new RouteDefinition(Combine(path), builder));
+
+        public void Map(
+            string path,
+            Func<RouteContext, Widget> builder,
+            NavigationTransition transition) =>
+            _controller.Register(new RouteDefinition(
+                Combine(path),
+                builder,
+                null,
+                transition));
 
         public void Group(
             string prefix,
