@@ -57,6 +57,16 @@ public sealed class NavigationApp : Component
         });
         _navigation.UseNotFound(path => Text($"404 - Route not found: {path}"));
         _navigation.Changed += RequestRebuild;
+        _navigation.BeforeNavigate += async (navigationEvent, cancellationToken) =>
+        {
+            if (navigationEvent.To == "/settings")
+            {
+                await Task.Delay(300, cancellationToken);
+            }
+            return true;
+        };
+        _navigation.NavigationFailed += error =>
+            Console.WriteLine($"Navigation failed: {error}");
         _navigation.Start("/");
     }
 

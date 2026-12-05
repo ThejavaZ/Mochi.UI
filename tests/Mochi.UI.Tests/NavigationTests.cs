@@ -122,4 +122,60 @@ public sealed class NavigationTests
         Assert.Equal(NavigationTransition.Fade, content.Transition);
         Assert.Single(content.GetChildren());
     }
+
+    [Fact]
+    public void Navigation_controller_blocks_route_when_before_navigate_returns_false()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/blocked",
+            () => new Text("Blocked")));
+        navigation.BeforeNavigate += (_, _) =>
+            Task.FromResult(false);
+        navigation.Start("/");
+
+        var navigated = navigation.Push("/blocked");
+
+        Assert.False(navigated);
+        Assert.Equal("/", navigation.CurrentPath);
+    }
+
+    [Fact]
+    public void Navigation_controller_allows_route_when_before_navigate_returns_true()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/allowed",
+            () => new Text("Allowed")));
+        navigation.BeforeNavigate += (_, _) =>
+            Task.FromResult(true);
+        navigation.Start("/");
+
+        var navigated = navigation.Push("/allowed");
+
+        Assert.True(navigated);
+        Assert.Equal("/allowed", navigation.CurrentPath);
+    }
+
+    [Fact]
+    public void Navigation_controller_fires_navigation_failed_on_before_navigate_exception()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/risky",
+            () => new Text("Risky")));
+        string? error = null;
+        navigation.NavigationFailed += message => error = message;
+        navigation.BeforeNavigate += (_, _) =>
+            Task.FromException<bool>(new InvalidOperationException("test error"));
+        navigation.Start("/");
+
+        var navigated = navigation.Push("/risky");
+
+        Assert.False(navigated);
+        Assert.Equal("test error", error);
+    }
 }

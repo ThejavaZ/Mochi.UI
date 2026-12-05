@@ -38,6 +38,8 @@ public sealed class NavigationController
     public event Action? Changed;
     public event Action<string>? NavigationCancelled;
     public event Action<NavigationEvent>? Navigated;
+    public event Func<NavigationEvent, CancellationToken, Task<bool>>? BeforeNavigate;
+    public event Action<string>? NavigationFailed;
 
     public string CurrentPath =>
         _history.Count == 0 ? "/" : _history[^1];
@@ -84,10 +86,20 @@ public sealed class NavigationController
             return false;
         }
 
+        var navigationEvent = new NavigationEvent(
+            null,
+            path,
+            match.Route.Transition);
+
+        if (!RunBeforeNavigate(navigationEvent))
+        {
+            return false;
+        }
+
         _history.Clear();
         _history.Add(path);
         Changed?.Invoke();
-        Navigated?.Invoke(new NavigationEvent(null, path, match.Route.Transition));
+        Navigated?.Invoke(navigationEvent);
         return true;
     }
 
@@ -104,12 +116,19 @@ public sealed class NavigationController
             return false;
         }
 
+        var navigationEvent = new NavigationEvent(
+            _history.Count > 0 ? _history[^1] : null,
+            path,
+            match.Route.Transition);
+
+        if (!RunBeforeNavigate(navigationEvent))
+        {
+            return false;
+        }
+
         _history.Add(path);
         Changed?.Invoke();
-        Navigated?.Invoke(new NavigationEvent(
-            _history.Count > 1 ? _history[^2] : null,
-            path,
-            match.Route.Transition));
+        Navigated?.Invoke(navigationEvent);
         return true;
     }
 
@@ -126,6 +145,17 @@ public sealed class NavigationController
             return false;
         }
 
+        var previous = _history.Count > 1 ? _history[^2] : null;
+        var navigationEvent = new NavigationEvent(
+            previous,
+            path,
+            match.Route.Transition);
+
+        if (!RunBeforeNavigate(navigationEvent))
+        {
+            return false;
+        }
+
         if (_history.Count == 0)
         {
             _history.Add(path);
@@ -136,10 +166,7 @@ public sealed class NavigationController
         }
 
         Changed?.Invoke();
-        Navigated?.Invoke(new NavigationEvent(
-            _history.Count > 1 ? _history[^2] : null,
-            path,
-            match.Route.Transition));
+        Navigated?.Invoke(navigationEvent);
         return true;
     }
 
@@ -187,6 +214,34 @@ public sealed class NavigationController
 
         NavigationCancelled?.Invoke(match.Context.Path);
         return false;
+    }
+
+    private bool RunBeforeNavigate(NavigationEvent navigationEvent)
+    {
+        if (BeforeNavigate is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            var task = BeforeNavigate.Invoke(
+                navigationEvent,
+                CancellationToken.None);
+            task.Wait();
+            return task.Result;
+        }
+        catch (AggregateException exception)
+        {
+            var inner = exception.InnerException;
+            NavigationFailed?.Invoke(inner?.Message ?? exception.Message);
+            return false;
+        }
+        catch (Exception exception)
+        {
+            NavigationFailed?.Invoke(exception.Message);
+            return false;
+        }
     }
 
     private RouteMatch? FindRoute(string path)
