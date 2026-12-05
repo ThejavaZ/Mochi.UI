@@ -56,6 +56,7 @@ public static class LayoutEngine
         var size = constraints.Constrain(new Size(
             maxWidth + insets.Left + insets.Right,
             contentHeight));
+        size = ApplyFill(column, constraints, size);
 
         return new LayoutNode(
             column,
@@ -88,6 +89,7 @@ public static class LayoutEngine
         var size = constraints.Constrain(new Size(
             contentWidth,
             maxHeight + insets.Top + insets.Bottom));
+        size = ApplyFill(row, constraints, size);
 
         return new LayoutNode(
             row,
@@ -104,6 +106,7 @@ public static class LayoutEngine
         var size = constraints.Constrain(new Size(
             constraints.MinWidth,
             constraints.MinHeight));
+        size = ApplyFill(widget, constraints, size);
         var children = widget.GetChildren()
             .Select(child => LayoutWidget(
                 child,
@@ -141,6 +144,7 @@ public static class LayoutEngine
         var size = constraints.Constrain(new Size(
             intrinsic.Width + insets.Left + insets.Right,
             intrinsic.Height + insets.Top + insets.Bottom));
+        size = ApplyFill(widget, constraints, size);
 
         return new LayoutNode(
             widget,
@@ -154,4 +158,13 @@ public static class LayoutEngine
             Math.Max(0, constraints.MaxWidth - insets.Left - insets.Right),
             Math.Max(0, constraints.MinHeight - insets.Top - insets.Bottom),
             Math.Max(0, constraints.MaxHeight - insets.Top - insets.Bottom));
+
+    private static Size ApplyFill(Widget widget, Constraints constraints, Size size) =>
+        new(
+            widget.Layout.FillMaxWidth && !double.IsInfinity(constraints.MaxWidth)
+                ? constraints.MaxWidth
+                : size.Width,
+            widget.Layout.FillMaxHeight && !double.IsInfinity(constraints.MaxHeight)
+                ? constraints.MaxHeight
+                : size.Height);
 }

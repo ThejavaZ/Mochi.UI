@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
+using Mochi.UI.Layout;
 using MochiButton = Mochi.UI.Controls.Button;
 
 namespace Mochi.UI.Hosting.Avalonia;
@@ -35,14 +36,22 @@ internal sealed class AvaloniaRenderer
         return control;
     }
 
+    public AControls.Control Render(Element element, Mochi.UI.Core.Size viewport)
+    {
+        var control = Render(element);
+        var layout = LayoutEngine.Layout(
+            element.Widget,
+            new Constraints(0, viewport.Width, 0, viewport.Height));
+        ApplyLayout(element, layout, control);
+        return control;
+    }
+
     private AControls.Control Create(Element element)
     {
         AControls.Control native = element.Widget switch
         {
             Text => new AControls.TextBlock(),
-            Column => CreatePanel(Orientation.Vertical),
-            Row => CreatePanel(Orientation.Horizontal),
-            Box or Stack => new AControls.Panel(),
+            Column or Row or Box or Stack => new AControls.Canvas(),
             Spacer => new AControls.Border(),
             TextField => new AControls.TextBox
             {
@@ -477,6 +486,43 @@ internal sealed class AvaloniaRenderer
         while (panel.Children.Count > element.Children.Count)
         {
             panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+    }
+
+    private void ApplyLayout(
+        Element element,
+        LayoutNode layout,
+        AControls.Control root)
+    {
+        var native = GetNativeControl(root);
+        if (double.IsFinite(layout.Bounds.Width))
+        {
+            root.Width = layout.Bounds.Width;
+        }
+
+        if (double.IsFinite(layout.Bounds.Height))
+        {
+            root.Height = layout.Bounds.Height;
+        }
+
+        if (native is not AControls.Panel panel)
+        {
+            return;
+        }
+
+        for (var index = 0; index < element.Children.Count; index++)
+        {
+            var childElement = element.Children[index];
+            var childLayout = layout.Children[index];
+            var childControl = _controls[childElement];
+
+            if (panel is AControls.Canvas)
+            {
+                AControls.Canvas.SetLeft(childControl, childLayout.Bounds.X);
+                AControls.Canvas.SetTop(childControl, childLayout.Bounds.Y);
+            }
+
+            ApplyLayout(childElement, childLayout, childControl);
         }
     }
 

@@ -82,13 +82,16 @@ internal sealed class AvaloniaApp<TComponent> : Application
             Width = 480,
             Height = 320,
             Background = ToBrush(_renderer.Theme.Background),
-            Content = _renderer.Render(_elementTree.Root!)
+            Content = _renderer.Render(
+                _elementTree.Root!,
+                new Mochi.UI.Core.Size(480, 320))
         };
         _window.Closed += (_, _) =>
         {
             _elementTree.Unmount();
             _component.Unmount();
         };
+        _window.SizeChanged += (_, _) => ScheduleRebuild();
         desktop.MainWindow = _window;
         _window.Show();
         _window.Activate();
@@ -104,7 +107,9 @@ internal sealed class AvaloniaApp<TComponent> : Application
         if (_component.IsMounted)
         {
             _elementTree.Update(_component.Rebuild());
-            _window.Content = _renderer.Render(_elementTree.Root!);
+            _window.Content = _renderer.Render(
+                _elementTree.Root!,
+                new Mochi.UI.Core.Size(_window.Width, _window.Height));
         }
     }
 
