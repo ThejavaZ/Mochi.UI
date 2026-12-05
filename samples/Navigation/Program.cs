@@ -42,7 +42,15 @@ public sealed class NavigationApp : Component
     {
         _navigation.Register(new RouteDefinition("/", Home));
         _navigation.Register(new RouteDefinition("/pokemon/{name}", Pokemon));
-        _navigation.Register(new RouteDefinition("/settings", Settings));
+        _navigation.Group("/dashboard", dashboard =>
+        {
+            dashboard.Map("", Dashboard);
+            dashboard.Map("/settings", Settings);
+            dashboard.Group("/account", account =>
+            {
+                account.Map("/profile/{id}", Profile);
+            });
+        });
         _navigation.UseNotFound(path => Text($"404 - Route not found: {path}"));
         _navigation.Changed += RequestRebuild;
         _navigation.Start("/");
@@ -56,7 +64,15 @@ public sealed class NavigationApp : Component
             Text("Mochi Navigation", 28),
             Text("Routes, query parameters and a typed HTTP request.", 16),
             Button("Load Pikachu", () => LoadPokemon("pikachu")),
-            Button("Settings", () => _navigation.Push("/settings")));
+            Button("Dashboard", () => _navigation.Push("/dashboard")));
+
+    private Widget Dashboard() =>
+        Column(
+            Modifier.Empty.Padding(24),
+            Text("Dashboard", 28),
+            Button("Settings", () => _navigation.Push("/dashboard/settings")),
+            Button("Profile", () => _navigation.Push("/dashboard/account/profile/42")),
+            Button("Back", () => _navigation.Pop()));
 
     private Widget Pokemon(RouteContext context)
     {
@@ -88,6 +104,12 @@ public sealed class NavigationApp : Component
         Column(
             Modifier.Empty.Padding(24),
             Text("Settings", 28),
+            Button("Back", () => _navigation.Pop()));
+
+    private Widget Profile(RouteContext context) =>
+        Column(
+            Modifier.Empty.Padding(24),
+            Text($"Profile: {context.Parameters["id"]}", 28),
             Button("Back", () => _navigation.Pop()));
 
     private async void LoadPokemon(string name)

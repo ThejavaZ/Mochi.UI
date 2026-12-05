@@ -42,6 +42,12 @@ public sealed class NavigationController
         _routes[route.Path] = route;
     }
 
+    public void Group(string prefix, Action<RouteGroupBuilder> configure)
+    {
+        var group = new RouteGroupBuilder(this, prefix);
+        configure(group);
+    }
+
     public void UseNotFound(Func<string, Widget> builder) =>
         _notFound = builder;
 
@@ -166,4 +172,46 @@ public sealed class NavigationController
     private sealed record RouteMatch(
         RouteDefinition Route,
         RouteContext Context);
+
+    public sealed class RouteGroupBuilder
+    {
+        private readonly NavigationController _controller;
+        private readonly string _prefix;
+
+        internal RouteGroupBuilder(
+            NavigationController controller,
+            string prefix)
+        {
+            _controller = controller;
+            _prefix = prefix.TrimEnd('/');
+        }
+
+        public void Map(string path, Func<Widget> builder) =>
+            _controller.Register(new RouteDefinition(Combine(path), builder));
+
+        public void Map(
+            string path,
+            Func<RouteContext, Widget> builder) =>
+            _controller.Register(new RouteDefinition(Combine(path), builder));
+
+        public void Group(
+            string prefix,
+            Action<RouteGroupBuilder> configure)
+        {
+            var nested = new RouteGroupBuilder(
+                _controller,
+                Combine(prefix));
+            configure(nested);
+        }
+
+        private string Combine(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || path == "/")
+            {
+                return string.IsNullOrEmpty(_prefix) ? "/" : _prefix;
+            }
+
+            return $"{_prefix}/{path.Trim('/')}";
+        }
+    }
 }

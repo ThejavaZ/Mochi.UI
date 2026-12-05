@@ -56,4 +56,20 @@ public sealed class NavigationTests
         Assert.Equal("2", navigation.CurrentQueryParameters["page"]);
         Assert.Equal("mochi", ((Text)navigation.BuildCurrent()).Value);
     }
+
+    [Fact]
+    public void Navigation_controller_registers_nested_route_groups()
+    {
+        var navigation = new NavigationController();
+        navigation.Group("/dashboard", dashboard =>
+        {
+            dashboard.Map("", () => new Text("Dashboard"));
+            dashboard.Group("/account", account =>
+                account.Map("/profile", () => new Text("Profile")));
+        });
+
+        navigation.Start("/dashboard/account/profile");
+
+        Assert.Equal("Profile", ((Text)navigation.BuildCurrent()).Value);
+    }
 }
