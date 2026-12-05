@@ -305,4 +305,110 @@ public sealed class NavigationTests
         Assert.Null(navigation.ResolveDeepLink(""));
         Assert.Null(navigation.ResolveDeepLink(null!));
     }
+
+    [Fact]
+    public void Navigation_controller_exposes_full_history()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/a", () => new Text("A")));
+        navigation.Register(new RouteDefinition("/b", () => new Text("B")));
+        navigation.Start("/");
+        navigation.Push("/a");
+        navigation.Push("/b");
+
+        Assert.Equal(3, navigation.History.Count);
+        Assert.Equal("/", navigation.History[0]);
+        Assert.Equal("/a", navigation.History[1]);
+        Assert.Equal("/b", navigation.History[2]);
+    }
+
+    [Fact]
+    public void Navigation_controller_history_updates_on_pop()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/a", () => new Text("A")));
+        navigation.Start("/");
+        navigation.Push("/a");
+
+        Assert.Equal(2, navigation.History.Count);
+        navigation.Pop();
+        Assert.Single(navigation.History);
+    }
+
+    [Fact]
+    public void Navigation_controller_passes_state_between_routes()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/details",
+            context => new Text("Details")));
+
+        navigation.Start("/");
+        navigation.SetState("/details", "selected-user-42");
+        navigation.Push("/details");
+
+        Assert.Equal("selected-user-42", navigation.GetCurrentState<string>());
+    }
+
+    [Fact]
+    public void Navigation_controller_get_state_returns_default_when_not_set()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Start("/");
+
+        Assert.Null(navigation.GetCurrentState<string>());
+        Assert.Equal(0, navigation.GetCurrentState<int>());
+    }
+
+    [Fact]
+    public void Navigation_controller_clear_state()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.SetState("/", "some-state");
+
+        Assert.Equal("some-state", navigation.GetCurrentState<string>());
+        navigation.ClearState("/");
+        Assert.Null(navigation.GetCurrentState<string>());
+    }
+
+    [Fact]
+    public void Navigation_controller_fires_navigation_completed_after_navigate()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/a", () => new Text("A")));
+        var completed = new List<NavigationEvent>();
+        navigation.NavigationCompleted += value => completed.Add(value);
+        navigation.Start("/");
+        navigation.Push("/a");
+        navigation.Pop();
+
+        Assert.Equal(3, completed.Count);
+        Assert.Equal("/", completed[0].To);
+        Assert.Equal("/a", completed[1].To);
+        Assert.Equal("/", completed[2].To);
+    }
+
+    [Fact]
+    public void Navigation_controller_pop_fires_navigated()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/a", () => new Text("A")));
+        NavigationEvent? navigated = null;
+        navigation.Navigated += value => navigated = value;
+        navigation.Start("/");
+        navigation.Push("/a");
+        navigated = null;
+        navigation.Pop();
+
+        Assert.NotNull(navigated);
+        Assert.Equal("/a", navigated!.From);
+        Assert.Equal("/", navigated.To);
+    }
 }

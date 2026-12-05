@@ -42,11 +42,49 @@ public sealed class NavigationController
     public event Action<NavigationEvent>? Navigated;
     public event Func<NavigationEvent, CancellationToken, Task<bool>>? BeforeNavigate;
     public event Action<string>? NavigationFailed;
+    public event Action<NavigationEvent>? NavigationCompleted;
 
     public string CurrentPath =>
         _history.Count == 0 ? "/" : _history[^1];
 
     public bool CanGoBack => _history.Count > 1;
+
+    /// <summary>
+    /// Full navigation history as a read-only list.
+    /// Index 0 is the root, last index is the current route.
+    /// </summary>
+    public IReadOnlyList<string> History => _history.AsReadOnly();
+
+    /// <summary>
+    /// State objects passed between routes, keyed by route path.
+    /// </summary>
+    private readonly Dictionary<string, object> _state = [];
+
+    /// <summary>
+    /// Passes state to the target route. Read it in the route builder.
+    /// </summary>
+    public void SetState<T>(string path, T value) where T : notnull =>
+        _state[path] = value;
+
+    /// <summary>
+    /// Gets state passed to a route. Returns default if not set.
+    /// </summary>
+    public T? GetState<T>(string path) =>
+        _state.TryGetValue(path, out var value) && value is T typed
+            ? typed
+            : default;
+
+    /// <summary>
+    /// Gets state for the current route.
+    /// </summary>
+    public T? GetCurrentState<T>() =>
+        GetState<T>(CurrentPath);
+
+    /// <summary>
+    /// Clears state for a route.
+    /// </summary>
+    public void ClearState(string path) =>
+        _state.Remove(path);
 
     public NavigationTransition CurrentTransition =>
         FindRoute(CurrentPath)?.Route.Transition ??
@@ -175,6 +213,7 @@ public sealed class NavigationController
         _history.Add(path);
         Changed?.Invoke();
         Navigated?.Invoke(navigationEvent);
+        NavigationCompleted?.Invoke(navigationEvent);
         return true;
     }
 
@@ -204,6 +243,7 @@ public sealed class NavigationController
         _history.Add(path);
         Changed?.Invoke();
         Navigated?.Invoke(navigationEvent);
+        NavigationCompleted?.Invoke(navigationEvent);
         return true;
     }
 
@@ -242,6 +282,7 @@ public sealed class NavigationController
 
         Changed?.Invoke();
         Navigated?.Invoke(navigationEvent);
+        NavigationCompleted?.Invoke(navigationEvent);
         return true;
     }
 
@@ -252,8 +293,15 @@ public sealed class NavigationController
             return false;
         }
 
+        var previous = CurrentPath;
         _history.RemoveAt(_history.Count - 1);
         Changed?.Invoke();
+        var navigationEvent = new NavigationEvent(
+            previous,
+            CurrentPath,
+            CurrentTransition);
+        Navigated?.Invoke(navigationEvent);
+        NavigationCompleted?.Invoke(navigationEvent);
         return true;
     }
 
