@@ -100,6 +100,19 @@ internal sealed class AvaloniaRenderer
                         currentSlider.OnChanged?.Invoke(slider.Value);
                     }
                 }),
+            ProgressBar => new AControls.ProgressBar
+            {
+                MinWidth = 240
+            },
+            Divider => new AControls.Border(),
+            Card => new AControls.Border
+            {
+                Padding = new Thickness(16),
+                Background = Brushes.White,
+                BorderBrush = Brushes.LightGray,
+                BorderThickness = new Thickness(1),
+                Child = CreatePanel(Orientation.Vertical)
+            },
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -179,6 +192,27 @@ internal sealed class AvaloniaRenderer
                 if (!double.Equals(avaloniaSlider.Value, slider.Value))
                 {
                     avaloniaSlider.Value = slider.Value;
+                }
+
+                break;
+            case ProgressBar progressBar when native is AControls.ProgressBar avaloniaProgressBar:
+                avaloniaProgressBar.Maximum = progressBar.Maximum;
+                avaloniaProgressBar.IsIndeterminate = progressBar.IsIndeterminate;
+                if (!progressBar.IsIndeterminate &&
+                    !double.Equals(avaloniaProgressBar.Value, progressBar.Value))
+                {
+                    avaloniaProgressBar.Value = progressBar.Value;
+                }
+
+                break;
+            case Divider divider when native is AControls.Border dividerBorder:
+                dividerBorder.Height = divider.Thickness;
+                dividerBorder.Background = Brushes.Gray;
+                break;
+            case Card:
+                if (native is AControls.Panel cardPanel)
+                {
+                    UpdateChildren(cardPanel, element);
                 }
 
                 break;

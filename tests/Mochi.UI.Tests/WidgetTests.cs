@@ -65,4 +65,15 @@ public sealed class WidgetTests
         Assert.Equal(50, slider.Value);
         Assert.Equal(100, slider.Maximum);
     }
+
+    [Fact]
+    public void ProgressBar_and_card_preserve_configuration()
+    {
+        var progress = ProgressBar(65, 100);
+        var card = Card(Text("Content"));
+
+        Assert.Equal(65, progress.Value);
+        Assert.Equal(100, progress.Maximum);
+        Assert.Single(card.GetChildren());
+    }
 }

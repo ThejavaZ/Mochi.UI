@@ -40,6 +40,11 @@ public sealed class ControlsPage : Component
                 0,
                 100,
                 value => { }),
+            ProgressBar(65, 100),
+            Card(
+                Text("Card content", 16),
+                Divider(),
+                Text("Reusable surface", 14)),
             Text($"Accepted: {accepted.Value}", 16),
             Text($"Notifications: {notifications.Value}", 16));
     }

@@ -90,6 +90,25 @@ public sealed record Slider(
     double Maximum = 1,
     Action<double>? OnChanged = null) : Widget;
 
+public sealed record ProgressBar(
+    double Value = 0,
+    double Maximum = 100,
+    bool IsIndeterminate = false) : Widget;
+
+public sealed record Divider(double Thickness = 1) : Widget;
+
+public sealed record Card(IReadOnlyList<Widget> Children) : Widget
+{
+    public Card(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public Card(Modifier modifier, params Widget[] children) : this((IReadOnlyList<Widget>)children)
+    {
+        Layout = modifier;
+    }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
+}
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -149,4 +168,16 @@ public static class Widgets
         double maximum = 1,
         Action<double>? onChanged = null) =>
         new(value, minimum, maximum, onChanged);
+
+    public static ProgressBar ProgressBar(
+        double value = 0,
+        double maximum = 100,
+        bool isIndeterminate = false) =>
+        new(value, maximum, isIndeterminate);
+
+    public static Divider Divider(double thickness = 1) => new(thickness);
+
+    public static Card Card(params Widget[] children) => new(children);
+
+    public static Card Card(Modifier modifier, params Widget[] children) => new(modifier, children);
 }
