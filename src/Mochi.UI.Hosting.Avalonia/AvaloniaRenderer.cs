@@ -18,6 +18,8 @@ internal sealed class AvaloniaRenderer
 
     public AvaloniaRenderer(ThemeData theme) => _theme = theme;
 
+    public ThemeData Theme => _theme;
+
     public AControls.Control Render(Element element)
     {
         if (!_controls.TryGetValue(element, out var control) ||

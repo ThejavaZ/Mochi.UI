@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.Themes.Fluent;
 using AControls = global::Avalonia.Controls;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
@@ -59,6 +60,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
     public AvaloniaApp(ThemeData theme)
     {
         _renderer = new AvaloniaRenderer(theme);
+        Styles.Add(new FluentTheme(null!));
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -77,6 +79,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
             Title = "Mochi UI MVP",
             Width = 480,
             Height = 320,
+            Background = ToBrush(_renderer.Theme.Background),
             Content = _renderer.Render(_elementTree.Root!)
         };
         _window.Closed += (_, _) =>
@@ -88,6 +91,9 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _window.Show();
         _window.Activate();
     }
+
+    private static SolidColorBrush ToBrush(UiColor color) =>
+        new(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
 
     private void ScheduleRebuild() => _scheduler.Schedule(Rebuild);
 
