@@ -217,6 +217,16 @@ public sealed record NavigationRail(
         this((IReadOnlyList<string>)items, selectedIndex, onChanged) { }
 }
 
+public sealed record Drawer(
+    bool IsOpen,
+    IReadOnlyList<Widget> Children) : Widget
+{
+    public Drawer(bool isOpen, params Widget[] children) :
+        this(isOpen, (IReadOnlyList<Widget>)children) { }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
+}
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -364,4 +374,7 @@ public static class Widgets
         Action<int>? onChanged = null,
         params string[] items) =>
         new(items, selectedIndex, onChanged);
+
+    public static Drawer Drawer(bool isOpen, params Widget[] children) =>
+        new(isOpen, children);
 }

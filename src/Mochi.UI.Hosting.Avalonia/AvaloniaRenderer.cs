@@ -291,6 +291,15 @@ internal sealed class AvaloniaRenderer
             Scaffold => new AControls.Canvas(),
             NavigationBar => CreateNavigationBar(element, horizontal: true),
             NavigationRail => CreateNavigationBar(element, horizontal: false),
+            Drawer => new AControls.Border
+            {
+                Padding = new Thickness(16),
+                MinWidth = 240,
+                Background = Brush(_theme.Surface),
+                BorderBrush = Brush(_theme.Border),
+                BorderThickness = new Thickness(1),
+                Child = CreatePanel(Orientation.Vertical)
+            },
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -499,6 +508,10 @@ internal sealed class AvaloniaRenderer
             case NavigationRail navigationRail when native is AControls.Panel navigationPanel:
                 UpdateNavigationBar(navigationPanel, navigationRail, horizontal: false);
                 break;
+            case Drawer drawer when native is AControls.Panel drawerPanel:
+                root.IsVisible = drawer.IsOpen;
+                UpdateDrawer(drawerPanel, element);
+                break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
                 break;
@@ -659,6 +672,22 @@ internal sealed class AvaloniaRenderer
                     : Brush(_theme.Text),
                 Padding = new Thickness(12, 8)
             }.Also(button => button.Click += (_, _) => onChanged?.Invoke(itemIndex)));
+        }
+    }
+
+    private void UpdateDrawer(AControls.Panel panel, Element element)
+    {
+        while (panel.Children.Count > 0)
+        {
+            panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+
+        foreach (var child in element.Children)
+        {
+            var control = Create(child);
+            _controls[child] = control;
+            Update(child, control);
+            panel.Children.Add(control);
         }
     }
 

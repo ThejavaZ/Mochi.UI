@@ -14,6 +14,7 @@ public sealed class AppShellPage : Component
     {
         var fabClicks = UseState(0);
         var selectedTab = UseState(0);
+        var drawerOpen = UseState(false);
 
         return Scaffold(
             appBar: AppBar("Mochi Dashboard"),
@@ -25,7 +26,15 @@ public sealed class AppShellPage : Component
                     Text("Reusable dashboard surface", 16),
                     Divider(),
                     Text("Navigation and responsive shell are coming next.", 14)),
-                Text($"FAB clicks: {fabClicks.Value}", 16)),
+                Text($"FAB clicks: {fabClicks.Value}", 16),
+                Button(
+                    drawerOpen.Value ? "Close drawer" : "Open drawer",
+                    () => drawerOpen.Value = !drawerOpen.Value),
+                Drawer(
+                    drawerOpen.Value,
+                    Text("Navigation", 18),
+                    Button("Home", () => selectedTab.Value = 0),
+                    Button("Settings", () => selectedTab.Value = 1))),
             floatingActionButton: FloatingActionButton(
                 $"＋",
                 () => fabClicks.Value++),

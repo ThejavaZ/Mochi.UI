@@ -171,4 +171,13 @@ public sealed class WidgetTests
         Assert.Equal(2, rail.Items.Count);
         Assert.Equal(0, rail.SelectedIndex);
     }
+
+    [Fact]
+    public void Drawer_preserves_visibility_and_children()
+    {
+        var drawer = Drawer(true, Text("Menu"), Text("Settings"));
+
+        Assert.True(drawer.IsOpen);
+        Assert.Equal(2, drawer.GetChildren().Count);
+    }
 }
