@@ -1,0 +1,23 @@
+# Mochi UI
+
+Experimental declarative UI framework for .NET, inspired by Flutter and Jetpack
+Compose. The goal is to make C# UI feel modern, reactive and free from XAML.
+
+## MVP
+
+This repository currently validates one vertical slice:
+
+- declarative `Widget` values (`Column`, `Text`, `Button`);
+- local reactive state with `UseState`;
+- an Avalonia desktop host used as a temporary backend;
+- no XAML.
+
+Run the sample:
+
+```bash
+dotnet run --project samples/Counter
+```
+
+Avalonia is intentionally isolated in `Mochi.UI.Hosting.Avalonia` and is
+temporary. It will be replaced by Mochi's own renderer after the runtime API is
+validated.

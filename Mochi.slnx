@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Counter/Counter.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Mochi.UI.Controls/Mochi.UI.Controls.csproj" />
+    <Project Path="src/Mochi.UI.Core/Mochi.UI.Core.csproj" />
+    <Project Path="src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj" />
+    <Project Path="src/Mochi.UI.Runtime/Mochi.UI.Runtime.csproj" />
+  </Folder>
+</Solution>

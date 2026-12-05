@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Mochi.UI.Core\Mochi.UI.Core.csproj" />
+    <ProjectReference Include="..\..\src\Mochi.UI.Runtime\Mochi.UI.Runtime.csproj" />
+    <ProjectReference Include="..\..\src\Mochi.UI.Hosting.Avalonia\Mochi.UI.Hosting.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Mochi.UI.Controls\Mochi.UI.Controls.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
