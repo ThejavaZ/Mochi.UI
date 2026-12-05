@@ -20,7 +20,9 @@ public sealed class LoginPage : Component
                 .Padding(24)
                 .Center(),
             Text("Sign in"),
+            Text("Email", 14),
             TextField(email.Value, "Email", value => email.Value = value),
+            Text("Password", 14),
             TextField(password.Value, "Password", value => password.Value = value, isPassword: true),
             Button("Sign in", () =>
                 message.Value = string.IsNullOrWhiteSpace(email.Value)

@@ -38,8 +38,13 @@ internal sealed class AvaloniaRenderer
             TextField => new AControls.TextBox
             {
                 MinWidth = 240,
+                Height = 40,
                 Padding = new Thickness(12, 8),
-                HorizontalAlignment = HorizontalAlignment.Center
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Background = Brushes.White,
+                Foreground = Brushes.Black,
+                BorderBrush = Brushes.Gray,
+                BorderThickness = new Thickness(1)
             }.Also(textBox =>
                 textBox.TextChanged += (_, _) =>
                 {
