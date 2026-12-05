@@ -111,4 +111,15 @@ public sealed class NavigationTests
         Assert.Equal("/details", navigated!.To);
         Assert.Equal(NavigationTransition.Slide, navigated.Transition);
     }
+
+    [Fact]
+    public void Animated_content_preserves_transition()
+    {
+        var content = new AnimatedContent(
+            new Text("Details"),
+            NavigationTransition.Fade);
+
+        Assert.Equal(NavigationTransition.Fade, content.Transition);
+        Assert.Single(content.GetChildren());
+    }
 }

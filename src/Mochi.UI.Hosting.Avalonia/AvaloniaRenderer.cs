@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
 using Mochi.UI.Layout;
+using Avalonia.Threading;
 using MochiButton = Mochi.UI.Controls.Button;
 
 namespace Mochi.UI.Hosting.Avalonia;
@@ -53,6 +54,7 @@ internal sealed class AvaloniaRenderer
         AControls.Control native = element.Widget switch
         {
             Text => new AControls.TextBlock(),
+            AnimatedContent => CreateAnimatedContent(element),
             Icon icon => new AControls.TextBlock
             {
                 Text = Glyph(icon.Kind),
@@ -357,6 +359,14 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateCore(Element element, AControls.Control root)
     {
+        if (element.Widget is AnimatedContent animated &&
+            root is AControls.Border animatedBorder)
+        {
+            UpdateAnimatedContent(animated, element, animatedBorder);
+            UpdateModifier(root, element.Widget.Layout);
+            return;
+        }
+
         var native = GetNativeControl(root);
 
         switch (element.Widget)
@@ -670,6 +680,92 @@ internal sealed class AvaloniaRenderer
             Update(child, control);
             panel.Children.Add(control);
         }
+    }
+
+    private AControls.Border CreateAnimatedContent(Element element)
+    {
+        var child = element.Children[0];
+        var control = Create(child);
+        _controls[child] = control;
+        return new AControls.Border
+        {
+            Child = control
+        };
+    }
+
+    private void UpdateAnimatedContent(
+        AnimatedContent animated,
+        Element element,
+        AControls.Border container)
+    {
+        var childControl = CreateFresh(element.Children[0]);
+        container.Child = childControl;
+
+        Animate(container, animated.Transition);
+    }
+
+    private AControls.Control CreateFresh(Element element)
+    {
+        var control = Create(element);
+        _controls[element] = control;
+
+        if (GetNativeControl(control) is AControls.Panel panel)
+        {
+            foreach (var child in element.Children)
+            {
+                panel.Children.Add(CreateFresh(child));
+            }
+        }
+
+        Update(element, control);
+        return control;
+    }
+
+    private static void Animate(
+        AControls.Control control,
+        NavigationTransition transition)
+    {
+        if (transition == NavigationTransition.None)
+        {
+            return;
+        }
+
+        control.Opacity = 0;
+        control.RenderTransform = transition switch
+        {
+            NavigationTransition.Slide => new TranslateTransform(32, 0),
+            NavigationTransition.Scale => new ScaleTransform(0.92, 0.92),
+            _ => null
+        };
+
+        var progress = 0;
+        var timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(16)
+        };
+        timer.Tick += (_, _) =>
+        {
+            progress++;
+            var value = Math.Min(1, progress / 12d);
+            control.Opacity = value;
+            if (control.RenderTransform is TranslateTransform slide)
+            {
+                slide.X = 32 * (1 - value);
+            }
+            else if (control.RenderTransform is ScaleTransform scale)
+            {
+                var current = 0.92 + (0.08 * value);
+                scale.ScaleX = current;
+                scale.ScaleY = current;
+            }
+
+            if (progress >= 12)
+            {
+                timer.Stop();
+                control.RenderTransform = null;
+            }
+        };
+        timer.Start();
     }
 
     private AControls.StackPanel CreateNavigationBar(

@@ -60,7 +60,10 @@ public sealed class NavigationApp : Component
         _navigation.Start("/");
     }
 
-    public override Widget Build() => _navigation.BuildCurrent();
+    public override Widget Build() =>
+        AnimatedContent(
+            _navigation.BuildCurrent(),
+            _navigation.CurrentTransition);
 
     private Widget Home() =>
         Column(

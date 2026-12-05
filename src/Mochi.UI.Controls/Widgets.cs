@@ -25,6 +25,13 @@ public sealed record IconButton(
     Action OnClick,
     double Size = 40) : Widget;
 
+public sealed record AnimatedContent(
+    Widget Child,
+    NavigationTransition Transition = NavigationTransition.None) : Widget
+{
+    public override IReadOnlyList<Widget> GetChildren() => [Child];
+}
+
 public sealed record Column(IReadOnlyList<Widget> Children) : Widget
 {
     public Column(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
@@ -322,6 +329,11 @@ public static class Widgets
         Action onClick,
         double size = 40) =>
         new(kind, onClick, size);
+
+    public static AnimatedContent AnimatedContent(
+        Widget child,
+        NavigationTransition transition = NavigationTransition.None) =>
+        new(child, transition);
 
     public static Button Button(string label, Action onClick) => new(label, onClick);
 

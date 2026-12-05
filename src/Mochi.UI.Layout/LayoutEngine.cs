@@ -24,6 +24,7 @@ public static class LayoutEngine
         return widget switch
         {
             Column column => LayoutColumn(column, inner, origin, insets),
+            AnimatedContent animated => LayoutAnimatedContent(animated, inner, origin, insets),
             Scaffold scaffold => LayoutScaffold(scaffold, inner, origin, insets),
             Row row => LayoutRow(row, inner, origin, insets),
             Box box => LayoutOverlay(box, inner, origin, insets),
@@ -122,6 +123,19 @@ public static class LayoutEngine
             column,
             new Rect(origin.X, origin.Y, size.Width, size.Height),
             children);
+    }
+
+    private static LayoutNode LayoutAnimatedContent(
+        AnimatedContent animated,
+        Constraints constraints,
+        Offset origin,
+        EdgeInsets insets)
+    {
+        var child = LayoutWidget(animated.Child, constraints, origin);
+        return new LayoutNode(
+            animated,
+            child.Bounds,
+            [child]);
     }
 
     private static LayoutNode LayoutScaffold(

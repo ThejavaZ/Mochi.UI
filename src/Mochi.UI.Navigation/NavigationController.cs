@@ -7,14 +7,6 @@ public sealed record RouteContext(
     IReadOnlyDictionary<string, string> Parameters,
     IReadOnlyDictionary<string, string> QueryParameters);
 
-public enum NavigationTransition
-{
-    None,
-    Fade,
-    Slide,
-    Scale
-}
-
 public sealed record NavigationEvent(
     string? From,
     string To,
