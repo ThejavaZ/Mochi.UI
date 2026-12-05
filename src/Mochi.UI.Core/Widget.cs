@@ -4,6 +4,8 @@ namespace Mochi.UI.Core;
 public abstract record Widget
 {
     public Modifier Layout { get; init; } = Modifier.Empty;
+
+    public virtual IReadOnlyList<Widget> GetChildren() => [];
 }
 
 public sealed record EdgeInsets(double Left, double Top, double Right, double Bottom)
@@ -51,8 +53,36 @@ public sealed record Modifier
 public abstract class Element
 {
     public Widget Widget { get; private set; } = null!;
+    public Element? Parent { get; private set; }
+    public IList<Element> Children { get; } = [];
+    public bool IsMounted { get; private set; }
 
-    public void Mount(Widget widget) => Widget = widget;
+    public void Mount(Widget widget, Element? parent = null)
+    {
+        Widget = widget;
+        Parent = parent;
+        IsMounted = true;
+    }
 
-    public void Update(Widget widget) => Widget = widget;
+    public void Update(Widget widget)
+    {
+        if (!IsMounted)
+        {
+            throw new InvalidOperationException("An unmounted element cannot be updated.");
+        }
+
+        Widget = widget;
+    }
+
+    public void Unmount()
+    {
+        foreach (var child in Children)
+        {
+            child.Unmount();
+        }
+
+        Children.Clear();
+        Parent = null;
+        IsMounted = false;
+    }
 }

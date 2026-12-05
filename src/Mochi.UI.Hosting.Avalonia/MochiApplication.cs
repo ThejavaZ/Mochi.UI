@@ -30,6 +30,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
 {
     private TComponent _component = null!;
     private AControls.Window _window = null!;
+    private readonly ElementTree _elementTree = new();
     private readonly UpdateScheduler _scheduler =
         new(action => Dispatcher.UIThread.Post(action));
 
@@ -43,14 +44,19 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _component = new TComponent();
         _component.Invalidated += ScheduleRebuild;
         _component.Mount();
+        _elementTree.Mount(_component.Rebuild());
         _window = new AControls.Window
         {
             Title = "Mochi UI MVP",
             Width = 480,
             Height = 320,
-            Content = Render(_component.Rebuild())
+            Content = Render(_elementTree.Root!.Widget)
         };
-        _window.Closed += (_, _) => _component.Unmount();
+        _window.Closed += (_, _) =>
+        {
+            _elementTree.Unmount();
+            _component.Unmount();
+        };
         desktop.MainWindow = _window;
         _window.Show();
     }
@@ -61,7 +67,8 @@ internal sealed class AvaloniaApp<TComponent> : Application
     {
         if (_component.IsMounted)
         {
-            _window.Content = Render(_component.Rebuild());
+            _elementTree.Update(_component.Rebuild());
+            _window.Content = Render(_elementTree.Root!.Widget);
         }
     }
 

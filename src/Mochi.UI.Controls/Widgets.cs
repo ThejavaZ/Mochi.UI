@@ -12,6 +12,8 @@ public sealed record Column(IReadOnlyList<Widget> Children) : Widget
     {
         Layout = modifier;
     }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
 }
 
 public sealed record Row(IReadOnlyList<Widget> Children) : Widget
@@ -22,6 +24,8 @@ public sealed record Row(IReadOnlyList<Widget> Children) : Widget
     {
         Layout = modifier;
     }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
 }
 
 public sealed record Box(IReadOnlyList<Widget> Children) : Widget
@@ -32,6 +36,8 @@ public sealed record Box(IReadOnlyList<Widget> Children) : Widget
     {
         Layout = modifier;
     }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
 }
 
 public sealed record Stack(IReadOnlyList<Widget> Children) : Widget
@@ -42,6 +48,8 @@ public sealed record Stack(IReadOnlyList<Widget> Children) : Widget
     {
         Layout = modifier;
     }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
 }
 
 public sealed record Spacer(double Width = 0, double Height = 0) : Widget;
