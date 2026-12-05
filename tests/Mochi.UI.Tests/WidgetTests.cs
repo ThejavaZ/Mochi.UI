@@ -248,4 +248,18 @@ public sealed class WidgetTests
         Assert.False(options.CanResize);
         Assert.True(options.MinWidth > 0);
     }
+
+    [Fact]
+    public void Icon_widgets_preserve_kind_and_actions()
+    {
+        var clicked = false;
+        var icon = Icon(IconKind.Settings, 20);
+        var button = IconButton(IconKind.Add, () => clicked = true);
+
+        button.OnClick();
+
+        Assert.Equal(IconKind.Settings, icon.Kind);
+        Assert.Equal(20, icon.Size);
+        Assert.True(clicked);
+    }
 }

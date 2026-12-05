@@ -53,6 +53,19 @@ internal sealed class AvaloniaRenderer
         AControls.Control native = element.Widget switch
         {
             Text => new AControls.TextBlock(),
+            Icon icon => new AControls.TextBlock
+            {
+                Text = Glyph(icon.Kind),
+                FontSize = icon.Size,
+                HorizontalAlignment = HorizontalAlignment.Center
+            },
+            IconButton iconButton => new AControls.Button
+            {
+                Content = Glyph(iconButton.Kind),
+                Width = iconButton.Size,
+                Height = iconButton.Size,
+                FontSize = iconButton.Size * 0.55
+            }.Also(button => button.Click += (_, _) => iconButton.OnClick()),
             Column or Row or Box or Stack => new AControls.Canvas(),
             Spacer => new AControls.Border(),
             TextField => new AControls.TextBox
@@ -882,7 +895,9 @@ internal sealed class AvaloniaRenderer
         textBox.PlaceholderText = passwordField.Placeholder;
         var isRevealed = _passwordVisibility.GetValueOrDefault(element);
         textBox.PasswordChar = isRevealed ? '\0' : '•';
-        revealButton.Content = isRevealed ? "🙈" : "👁";
+        revealButton.Content = isRevealed
+            ? Glyph(IconKind.VisibilityOff)
+            : Glyph(IconKind.Visibility);
         revealButton.IsVisible = passwordField.ShowRevealButton;
     }
 
@@ -970,6 +985,22 @@ internal sealed class AvaloniaRenderer
 
     private SolidColorBrush Brush(UiColor color) =>
         new(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
+
+    private static string Glyph(IconKind kind) =>
+        kind switch
+        {
+            IconKind.Add => "+",
+            IconKind.Close => "×",
+            IconKind.Menu => "≡",
+            IconKind.Settings => "⚙",
+            IconKind.Visibility => "◉",
+            IconKind.VisibilityOff => "⊘",
+            IconKind.Home => "⌂",
+            IconKind.Search => "⌕",
+            IconKind.ArrowBack => "‹",
+            IconKind.More => "⋯",
+            _ => "?"
+        };
 
     private static Bitmap? LoadBitmap(string source)
     {

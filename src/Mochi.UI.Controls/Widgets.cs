@@ -4,6 +4,27 @@ namespace Mochi.UI.Controls;
 
 public sealed record Text(string Value, double FontSize = 24) : Widget;
 
+public enum IconKind
+{
+    Add,
+    Close,
+    Menu,
+    Settings,
+    Visibility,
+    VisibilityOff,
+    Home,
+    Search,
+    ArrowBack,
+    More
+}
+
+public sealed record Icon(IconKind Kind, double Size = 24) : Widget;
+
+public sealed record IconButton(
+    IconKind Kind,
+    Action OnClick,
+    double Size = 40) : Widget;
+
 public sealed record Column(IReadOnlyList<Widget> Children) : Widget
 {
     public Column(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
@@ -293,6 +314,14 @@ public static class Widgets
     public static Spacer Spacer(double width = 0, double height = 0) => new(width, height);
 
     public static Text Text(string value, double fontSize = 24) => new(value, fontSize);
+
+    public static Icon Icon(IconKind kind, double size = 24) => new(kind, size);
+
+    public static IconButton IconButton(
+        IconKind kind,
+        Action onClick,
+        double size = 40) =>
+        new(kind, onClick, size);
 
     public static Button Button(string label, Action onClick) => new(label, onClick);
 

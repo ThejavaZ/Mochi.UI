@@ -439,6 +439,8 @@ public static class LayoutEngine
             Button button => new Size(Math.Max(80, button.Label.Length * 8 + 32), 40),
             TextField => new Size(240, 40),
             PasswordField => new Size(240, 40),
+            Icon icon => new Size(icon.Size, icon.Size),
+            IconButton iconButton => new Size(iconButton.Size, iconButton.Size),
             Select => new Size(240, 40),
             DatePicker => new Size(240, 40),
             TimePicker => new Size(240, 40),
