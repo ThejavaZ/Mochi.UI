@@ -68,6 +68,16 @@ public sealed record TextField(
     Action<string>? OnChanged = null,
     bool IsPassword = false) : Widget;
 
+public sealed record Checkbox(
+    bool IsChecked = false,
+    string Label = "",
+    Action<bool>? OnChanged = null) : Widget;
+
+public sealed record Switch(
+    bool IsOn = false,
+    string Label = "",
+    Action<bool>? OnChanged = null) : Widget;
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -101,4 +111,16 @@ public static class Widgets
         Action<string>? onChanged = null,
         bool isPassword = false) =>
         new(value, placeholder, onChanged, isPassword);
+
+    public static Checkbox Checkbox(
+        bool isChecked = false,
+        string label = "",
+        Action<bool>? onChanged = null) =>
+        new(isChecked, label, onChanged);
+
+    public static Switch Switch(
+        bool isOn = false,
+        string label = "",
+        Action<bool>? onChanged = null) =>
+        new(isOn, label, onChanged);
 }

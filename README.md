@@ -32,6 +32,12 @@ The login sample demonstrates controlled text fields:
 dotnet run --project samples/Login
 ```
 
+The controls sample demonstrates controlled checkboxes and switches:
+
+```bash
+dotnet run --project samples/Controls
+```
+
 The reconciliation sample demonstrates dynamic children and stable keys:
 
 ```bash

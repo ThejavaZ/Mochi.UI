@@ -41,4 +41,16 @@ public sealed class WidgetTests
         Assert.True(field.IsPassword);
         Assert.Equal("updated", changed);
     }
+
+    [Fact]
+    public void Checkbox_and_switch_carry_controlled_values()
+    {
+        var checkbox = Checkbox(true, "Terms");
+        var @switch = Switch(false, "Notifications");
+
+        Assert.True(checkbox.IsChecked);
+        Assert.Equal("Terms", checkbox.Label);
+        Assert.False(@switch.IsOn);
+        Assert.Equal("Notifications", @switch.Label);
+    }
 }

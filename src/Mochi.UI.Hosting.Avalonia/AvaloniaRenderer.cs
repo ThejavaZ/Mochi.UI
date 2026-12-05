@@ -1,5 +1,6 @@
 using Avalonia;
 using AControls = global::Avalonia.Controls;
+using APrimitives = global::Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Mochi.UI.Controls;
@@ -40,6 +41,24 @@ internal sealed class AvaloniaRenderer
                     if (element.Widget is TextField currentTextField)
                     {
                         currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
+                    }
+                }),
+            Checkbox => new AControls.CheckBox().Also(checkBox =>
+                checkBox.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "IsChecked" &&
+                        element.Widget is Checkbox currentCheckbox)
+                    {
+                        currentCheckbox.OnChanged?.Invoke(checkBox.IsChecked == true);
+                    }
+                }),
+            Switch => new APrimitives.ToggleButton().Also(toggleSwitch =>
+                toggleSwitch.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "IsChecked" &&
+                        element.Widget is Switch currentSwitch)
+                    {
+                        currentSwitch.OnChanged?.Invoke(toggleSwitch.IsChecked == true);
                     }
                 }),
             MochiButton => new AControls.Button().Also(button =>
@@ -89,6 +108,22 @@ internal sealed class AvaloniaRenderer
 
                 textBox.PlaceholderText = textField.Placeholder;
                 textBox.PasswordChar = textField.IsPassword ? '•' : '\0';
+                break;
+            case Checkbox checkbox when native is AControls.CheckBox checkBox:
+                checkBox.Content = checkbox.Label;
+                if (checkBox.IsChecked != checkbox.IsChecked)
+                {
+                    checkBox.IsChecked = checkbox.IsChecked;
+                }
+
+                break;
+            case Switch @switch when native is APrimitives.ToggleButton toggleSwitch:
+                toggleSwitch.Content = @switch.Label;
+                if (toggleSwitch.IsChecked != @switch.IsOn)
+                {
+                    toggleSwitch.IsChecked = @switch.IsOn;
+                }
+
                 break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
