@@ -178,4 +178,88 @@ public sealed class NavigationTests
         Assert.False(navigated);
         Assert.Equal("test error", error);
     }
+
+    [Fact]
+    public void Navigation_controller_saves_and_restores_stack()
+    {
+        var storage = new MemoryNavigationStackStorage();
+        var navigation = new NavigationController();
+        navigation.UseStorage(storage);
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/a", () => new Text("A")));
+        navigation.Register(new RouteDefinition("/b", () => new Text("B")));
+        navigation.Start("/");
+        navigation.Push("/a");
+        navigation.Push("/b");
+
+        navigation.SaveStack();
+
+        var restored = new NavigationController();
+        restored.UseStorage(storage);
+        restored.Register(new RouteDefinition("/", () => new Text("Home")));
+        restored.Register(new RouteDefinition("/a", () => new Text("A")));
+        restored.Register(new RouteDefinition("/b", () => new Text("B")));
+
+        Assert.True(restored.CanRestore);
+        Assert.True(restored.RestoreStack());
+        Assert.Equal("/b", restored.CurrentPath);
+        Assert.True(restored.CanGoBack);
+    }
+
+    [Fact]
+    public void Navigation_controller_save_is_noop_without_storage()
+    {
+        var navigation = new NavigationController();
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Start("/");
+        navigation.SaveStack();
+
+        Assert.False(navigation.CanRestore);
+    }
+
+    [Fact]
+    public void Navigation_controller_restore_returns_false_when_no_saved_state()
+    {
+        var storage = new MemoryNavigationStackStorage();
+        var navigation = new NavigationController();
+        navigation.UseStorage(storage);
+
+        Assert.False(navigation.CanRestore);
+        Assert.False(navigation.RestoreStack());
+    }
+
+    [Fact]
+    public void Navigation_controller_restore_returns_false_when_routes_changed()
+    {
+        var storage = new MemoryNavigationStackStorage();
+        var navigation = new NavigationController();
+        navigation.UseStorage(storage);
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition("/a", () => new Text("A")));
+        navigation.Start("/");
+        navigation.Push("/a");
+        navigation.SaveStack();
+
+        var restored = new NavigationController();
+        restored.UseStorage(storage);
+        restored.Register(new RouteDefinition("/", () => new Text("Home")));
+        // "/a" is not registered in the new controller.
+
+        Assert.False(restored.RestoreStack());
+    }
+
+    [Fact]
+    public void Navigation_controller_clear_saved_stack()
+    {
+        var storage = new MemoryNavigationStackStorage();
+        var navigation = new NavigationController();
+        navigation.UseStorage(storage);
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Start("/");
+        navigation.SaveStack();
+
+        Assert.True(navigation.CanRestore);
+        navigation.ClearSavedStack();
+        Assert.False(navigation.CanRestore);
+    }
 }

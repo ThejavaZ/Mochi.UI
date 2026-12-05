@@ -56,6 +56,13 @@ public sealed class NavigationApp : Component
             });
         });
         _navigation.UseNotFound(path => Text($"404 - Route not found: {path}"));
+        _navigation.UseStorage(
+            new FileNavigationStackStorage(
+                Path.Combine(
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.ApplicationData),
+                    "mochi-navigation",
+                    "stack.json")));
         _navigation.Changed += RequestRebuild;
         _navigation.BeforeNavigate += async (navigationEvent, cancellationToken) =>
         {
@@ -67,7 +74,15 @@ public sealed class NavigationApp : Component
         };
         _navigation.NavigationFailed += error =>
             Console.WriteLine($"Navigation failed: {error}");
-        _navigation.Start("/");
+
+        if (_navigation.CanRestore && _navigation.RestoreStack())
+        {
+            Console.WriteLine($"Restored navigation to {_navigation.CurrentPath}");
+        }
+        else
+        {
+            _navigation.Start("/");
+        }
     }
 
     public override Widget Build() =>

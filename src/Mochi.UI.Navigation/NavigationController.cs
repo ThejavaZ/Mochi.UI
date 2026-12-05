@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Mochi.UI.Core;
 
 namespace Mochi.UI.Navigation;
@@ -34,6 +35,7 @@ public sealed class NavigationController
     private readonly Dictionary<string, RouteDefinition> _routes = [];
     private readonly List<string> _history = [];
     private Func<string, Widget>? _notFound;
+    private INavigationStackStorage? _storage;
 
     public event Action? Changed;
     public event Action<string>? NavigationCancelled;
@@ -72,6 +74,58 @@ public sealed class NavigationController
 
     public void UseNotFound(Func<string, Widget> builder) =>
         _notFound = builder;
+
+    public void UseStorage(INavigationStackStorage storage) =>
+        _storage = storage;
+
+    public bool CanRestore =>
+        _storage?.Load() is not null;
+
+    public void SaveStack()
+    {
+        if (_storage is null || _history.Count == 0)
+        {
+            return;
+        }
+
+        var state = new NavigationStackState
+        {
+            Paths = _history.ToArray(),
+            SavedAt = DateTimeOffset.UtcNow
+        };
+        _storage.Save(JsonSerializer.Serialize(state));
+    }
+
+    public bool RestoreStack()
+    {
+        if (_storage?.Load() is not { } serialized)
+        {
+            return false;
+        }
+
+        var state = JsonSerializer.Deserialize<NavigationStackState>(serialized);
+        if (state?.Paths is not { Length: > 0 })
+        {
+            return false;
+        }
+
+        // Validate that all routes still exist before restoring.
+        foreach (var path in state.Paths)
+        {
+            if (FindRoute(path) is null && _notFound is null)
+            {
+                return false;
+            }
+        }
+
+        _history.Clear();
+        _history.AddRange(state.Paths);
+        Changed?.Invoke();
+        return true;
+    }
+
+    public void ClearSavedStack() =>
+        _storage?.Clear();
 
     public bool Start(string path)
     {
@@ -369,4 +423,10 @@ public sealed class NavigationController
             return $"{_prefix}/{path.Trim('/')}";
         }
     }
+}
+
+public sealed record NavigationStackState
+{
+    public string[] Paths { get; init; } = [];
+    public DateTimeOffset SavedAt { get; init; }
 }
