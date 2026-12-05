@@ -6,6 +6,14 @@ using static Mochi.UI.Controls.Widgets;
 
 MochiApplication.Create()
     .UseTheme(ThemeData.Dark)
+    .UseWindow(options =>
+    {
+        options.Title = "Mochi Dashboard";
+        options.Width = 900;
+        options.Height = 600;
+        options.MinWidth = 640;
+        options.MinHeight = 420;
+    })
     .Run<AppShellPage>();
 
 public sealed class AppShellPage : Component

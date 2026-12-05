@@ -19,17 +19,24 @@ public static class MochiApplication
     public static MochiApplicationBuilder Create() => new();
 
     public static void Run<TComponent>() where TComponent : Component, new()
-        => Run<TComponent>(ThemeData.Default);
+        => Run<TComponent>(ThemeData.Default, new WindowOptions());
 
-    internal static void Run<TComponent>(ThemeData theme)
+    internal static void Run<TComponent>(
+        ThemeData theme,
+        WindowOptions windowOptions)
         where TComponent : Component, new()
     {
-        BuildAvaloniaApp<TComponent>(theme).StartWithClassicDesktopLifetime([]);
+        BuildAvaloniaApp<TComponent>(theme, windowOptions)
+            .StartWithClassicDesktopLifetime([]);
     }
 
-    private static AppBuilder BuildAvaloniaApp<TComponent>(ThemeData theme)
+    private static AppBuilder BuildAvaloniaApp<TComponent>(
+        ThemeData theme,
+        WindowOptions windowOptions)
         where TComponent : Component, new()
-        => AppBuilder.Configure(() => new AvaloniaApp<TComponent>(theme))
+        => AppBuilder.Configure(() => new AvaloniaApp<TComponent>(
+                theme,
+                windowOptions))
             .UsePlatformDetect()
             .LogToTrace();
 }
@@ -37,6 +44,7 @@ public static class MochiApplication
 public sealed class MochiApplicationBuilder
 {
     private ThemeData _theme = ThemeData.Default;
+    private WindowOptions _windowOptions = new();
 
     public MochiApplicationBuilder UseTheme(ThemeData theme)
     {
@@ -44,8 +52,14 @@ public sealed class MochiApplicationBuilder
         return this;
     }
 
+    public MochiApplicationBuilder UseWindow(Action<WindowOptions> configure)
+    {
+        configure(_windowOptions);
+        return this;
+    }
+
     public void Run<TComponent>() where TComponent : Component, new() =>
-        MochiApplication.Run<TComponent>(_theme);
+        MochiApplication.Run<TComponent>(_theme, _windowOptions);
 }
 
 internal sealed class AvaloniaApp<TComponent> : Application
@@ -58,9 +72,12 @@ internal sealed class AvaloniaApp<TComponent> : Application
     private readonly UpdateScheduler _scheduler =
         new(action => Dispatcher.UIThread.Post(action));
 
-    public AvaloniaApp(ThemeData theme)
+    private readonly WindowOptions _windowOptions;
+
+    public AvaloniaApp(ThemeData theme, WindowOptions windowOptions)
     {
         _renderer = new AvaloniaRenderer(theme);
+        _windowOptions = windowOptions;
         RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         Styles.Add(new FluentTheme(null!));
     }
@@ -78,9 +95,14 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _elementTree.Mount(_component.Rebuild());
         _window = new AControls.Window
         {
-            Title = "Mochi UI MVP",
-            Width = 480,
-            Height = 320,
+            Title = _windowOptions.Title,
+            Width = _windowOptions.Width,
+            Height = _windowOptions.Height,
+            MinWidth = _windowOptions.MinWidth,
+            MinHeight = _windowOptions.MinHeight,
+            CanResize = _windowOptions.CanResize,
+            CanMaximize = _windowOptions.CanMaximize,
+            CanMinimize = _windowOptions.CanMinimize,
             Background = ToBrush(_renderer.Theme.Background),
             Content = _renderer.Render(
                 _elementTree.Root!,

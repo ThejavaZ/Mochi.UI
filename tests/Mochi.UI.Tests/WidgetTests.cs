@@ -192,4 +192,20 @@ public sealed class WidgetTests
         Assert.Equal(2, drawer.GetChildren().Count);
         Assert.NotNull(drawer.OnClose);
     }
+
+    [Fact]
+    public void Window_options_have_safe_defaults_and_are_configurable()
+    {
+        var options = new WindowOptions
+        {
+            Title = "Dashboard",
+            Width = 900,
+            CanResize = false
+        };
+
+        Assert.Equal("Dashboard", options.Title);
+        Assert.Equal(900, options.Width);
+        Assert.False(options.CanResize);
+        Assert.True(options.MinWidth > 0);
+    }
 }
