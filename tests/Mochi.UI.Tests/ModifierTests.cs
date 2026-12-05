@@ -56,6 +56,18 @@ public sealed class ModifierTests
     }
 
     [Fact]
+    public void Expanded_column_child_receives_remaining_height()
+    {
+        var layout = LayoutEngine.Layout(
+            Column(
+                Text("Header"),
+                Text("Body").WithLayout(Modifier.Empty.Expanded())),
+            new Constraints(0, 300, 0, 300));
+
+        Assert.True(layout.Children[1].Bounds.Height > layout.Children[0].Bounds.Height);
+    }
+
+    [Fact]
     public void Padding_creates_uniform_insets()
     {
         var modifier = Modifier.Empty.Padding(24);

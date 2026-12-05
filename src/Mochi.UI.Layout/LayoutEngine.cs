@@ -40,16 +40,43 @@ public static class LayoutEngine
         var children = new List<LayoutNode>();
         var y = insets.Top;
         var maxWidth = 0d;
-
+        var gap = Math.Max(0, column.Children.Count - 1) * 12;
+        var availableHeight = double.IsInfinity(constraints.MaxHeight)
+            ? double.PositiveInfinity
+            : Math.Max(0, constraints.MaxHeight - gap - insets.Top - insets.Bottom);
+        var fixedHeight = 0d;
+        var totalWeight = column.Children.Sum(child => child.Layout.FlexWeight);
         foreach (var child in column.Children)
         {
             var childNode = LayoutWidget(
                 child,
-                new Constraints(0, constraints.MaxWidth, 0, constraints.MaxHeight),
-                new Offset(insets.Left, y));
+                new Constraints(0, constraints.MaxWidth, 0, double.PositiveInfinity),
+                Offset.Zero);
+            if (child.Layout.FlexWeight <= 0)
+            {
+                fixedHeight += childNode.Bounds.Height;
+            }
+
+            maxWidth = Math.Max(maxWidth, childNode.Bounds.Width);
+        }
+
+        var remainingHeight = double.IsInfinity(availableHeight)
+            ? 0
+            : Math.Max(0, availableHeight - fixedHeight);
+
+        for (var index = 0; index < column.Children.Count; index++)
+        {
+            var child = column.Children[index];
+            var childConstraints = child.Layout.FlexWeight > 0 && totalWeight > 0
+                ? new Constraints(
+                    0,
+                    constraints.MaxWidth,
+                    remainingHeight * child.Layout.FlexWeight / totalWeight,
+                    remainingHeight * child.Layout.FlexWeight / totalWeight)
+                : new Constraints(0, constraints.MaxWidth, 0, double.PositiveInfinity);
+            var childNode = LayoutWidget(child, childConstraints, new Offset(insets.Left, y));
             children.Add(childNode);
             y += childNode.Bounds.Height + 12;
-            maxWidth = Math.Max(maxWidth, childNode.Bounds.Width);
         }
 
         var contentHeight = children.Count == 0 ? 0 : y - 12 + insets.Bottom;
@@ -73,16 +100,44 @@ public static class LayoutEngine
         var children = new List<LayoutNode>();
         var x = insets.Left;
         var maxHeight = 0d;
+        var gap = Math.Max(0, row.Children.Count - 1) * 12;
+        var availableWidth = double.IsInfinity(constraints.MaxWidth)
+            ? double.PositiveInfinity
+            : Math.Max(0, constraints.MaxWidth - gap - insets.Left - insets.Right);
+        var fixedWidth = 0d;
+        var totalWeight = row.Children.Sum(child => child.Layout.FlexWeight);
 
         foreach (var child in row.Children)
         {
             var childNode = LayoutWidget(
                 child,
-                new Constraints(0, constraints.MaxWidth, 0, constraints.MaxHeight),
-                new Offset(x, insets.Top));
+                new Constraints(0, double.PositiveInfinity, 0, constraints.MaxHeight),
+                Offset.Zero);
+            if (child.Layout.FlexWeight <= 0)
+            {
+                fixedWidth += childNode.Bounds.Width;
+            }
+
+            maxHeight = Math.Max(maxHeight, childNode.Bounds.Height);
+        }
+
+        var remainingWidth = double.IsInfinity(availableWidth)
+            ? 0
+            : Math.Max(0, availableWidth - fixedWidth);
+
+        for (var index = 0; index < row.Children.Count; index++)
+        {
+            var child = row.Children[index];
+            var childConstraints = child.Layout.FlexWeight > 0 && totalWeight > 0
+                ? new Constraints(
+                    remainingWidth * child.Layout.FlexWeight / totalWeight,
+                    remainingWidth * child.Layout.FlexWeight / totalWeight,
+                    0,
+                    constraints.MaxHeight)
+                : new Constraints(0, double.PositiveInfinity, 0, constraints.MaxHeight);
+            var childNode = LayoutWidget(child, childConstraints, new Offset(x, insets.Top));
             children.Add(childNode);
             x += childNode.Bounds.Width + 12;
-            maxHeight = Math.Max(maxHeight, childNode.Bounds.Height);
         }
 
         var contentWidth = children.Count == 0 ? 0 : x - 12 + insets.Right;

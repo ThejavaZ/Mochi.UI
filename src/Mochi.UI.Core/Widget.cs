@@ -13,6 +13,8 @@ public abstract record Widget
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         return this with { Key = key };
     }
+
+    public Widget WithLayout(Modifier modifier) => this with { Layout = modifier };
 }
 
 public sealed record EdgeInsets(double Left, double Top, double Right, double Bottom)
@@ -35,6 +37,7 @@ public sealed record Modifier
     public EdgeInsets Insets { get; init; } = EdgeInsets.Uniform(0);
     public bool FillMaxWidth { get; init; }
     public bool FillMaxHeight { get; init; }
+    public double FlexWeight { get; init; }
     public LayoutAlignment HorizontalAlignment { get; init; } = LayoutAlignment.Start;
     public LayoutAlignment VerticalAlignment { get; init; } = LayoutAlignment.Start;
 
@@ -48,6 +51,13 @@ public sealed record Modifier
     public Modifier FillMaxHeightOfParent() => this with { FillMaxHeight = true };
 
     public Modifier FillMaxSize() => this with { FillMaxWidth = true, FillMaxHeight = true };
+
+    public Modifier Expanded() => this with { FlexWeight = 1 };
+
+    public Modifier Flexible(double weight) =>
+        weight > 0
+            ? this with { FlexWeight = weight }
+            : throw new ArgumentOutOfRangeException(nameof(weight));
 
     public Modifier Center() => this with
     {
