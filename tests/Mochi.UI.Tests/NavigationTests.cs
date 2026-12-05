@@ -72,4 +72,24 @@ public sealed class NavigationTests
 
         Assert.Equal("Profile", ((Text)navigation.BuildCurrent()).Value);
     }
+
+    [Fact]
+    public void Navigation_controller_blocks_routes_with_failed_guards()
+    {
+        var navigation = new NavigationController();
+        var cancelled = string.Empty;
+        navigation.Register(new RouteDefinition("/", () => new Text("Home")));
+        navigation.Register(new RouteDefinition(
+            "/admin",
+            () => new Text("Admin"),
+            _ => false));
+        navigation.NavigationCancelled += path => cancelled = path;
+        navigation.Start("/");
+
+        var navigated = navigation.Push("/admin");
+
+        Assert.False(navigated);
+        Assert.Equal("/", navigation.CurrentPath);
+        Assert.Equal("/admin", cancelled);
+    }
 }

@@ -9,10 +9,17 @@ public sealed record RouteContext(
 
 public sealed record RouteDefinition(
     string Path,
-    Func<RouteContext, Widget> Builder)
+    Func<RouteContext, Widget> Builder,
+    Func<RouteContext, bool>? CanActivate = null)
 {
     public RouteDefinition(string path, Func<Widget> builder) :
         this(path, _ => builder()) { }
+
+    public RouteDefinition(
+        string path,
+        Func<Widget> builder,
+        Func<RouteContext, bool>? canActivate) :
+        this(path, _ => builder(), canActivate) { }
 }
 
 public sealed class NavigationController
@@ -22,6 +29,7 @@ public sealed class NavigationController
     private Func<string, Widget>? _notFound;
 
     public event Action? Changed;
+    public event Action<string>? NavigationCancelled;
 
     public string CurrentPath =>
         _history.Count == 0 ? "/" : _history[^1];
@@ -51,24 +59,56 @@ public sealed class NavigationController
     public void UseNotFound(Func<string, Widget> builder) =>
         _notFound = builder;
 
-    public void Start(string path)
+    public bool Start(string path)
     {
-        EnsureRoute(path);
+        if (!TryResolve(path, out var match))
+        {
+            EnsureRoute(path);
+            return false;
+        }
+
+        if (!CanActivate(match))
+        {
+            return false;
+        }
+
         _history.Clear();
         _history.Add(path);
         Changed?.Invoke();
+        return true;
     }
 
-    public void Push(string path)
+    public bool Push(string path)
     {
-        EnsureRoute(path);
+        if (!TryResolve(path, out var match))
+        {
+            EnsureRoute(path);
+            return false;
+        }
+
+        if (!CanActivate(match))
+        {
+            return false;
+        }
+
         _history.Add(path);
         Changed?.Invoke();
+        return true;
     }
 
-    public void Replace(string path)
+    public bool Replace(string path)
     {
-        EnsureRoute(path);
+        if (!TryResolve(path, out var match))
+        {
+            EnsureRoute(path);
+            return false;
+        }
+
+        if (!CanActivate(match))
+        {
+            return false;
+        }
+
         if (_history.Count == 0)
         {
             _history.Add(path);
@@ -79,6 +119,7 @@ public sealed class NavigationController
         }
 
         Changed?.Invoke();
+        return true;
     }
 
     public bool Pop()
@@ -107,6 +148,24 @@ public sealed class NavigationController
             throw new InvalidOperationException(
                 $"No route registered for '{path}'.");
         }
+    }
+
+    private bool TryResolve(string path, out RouteMatch match)
+    {
+        match = FindRoute(path)!;
+        return match is not null;
+    }
+
+    private bool CanActivate(RouteMatch match)
+    {
+        if (match.Route.CanActivate is null ||
+            match.Route.CanActivate(match.Context))
+        {
+            return true;
+        }
+
+        NavigationCancelled?.Invoke(match.Context.Path);
+        return false;
     }
 
     private RouteMatch? FindRoute(string path)
