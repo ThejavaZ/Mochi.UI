@@ -159,4 +159,16 @@ public sealed class WidgetTests
         Assert.Equal("Home", scaffold.TopBar!.Title);
         Assert.Equal("Add", scaffold.Fab!.Label);
     }
+
+    [Fact]
+    public void Navigation_widgets_preserve_items_and_selection()
+    {
+        var bar = NavigationBar(1, null, "Home", "Settings");
+        var rail = NavigationRail(0, null, "Home", "Settings");
+
+        Assert.Equal(2, bar.Items.Count);
+        Assert.Equal(1, bar.SelectedIndex);
+        Assert.Equal(2, rail.Items.Count);
+        Assert.Equal(0, rail.SelectedIndex);
+    }
 }

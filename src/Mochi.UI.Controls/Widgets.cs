@@ -193,6 +193,30 @@ public sealed record Scaffold(
             .ToArray();
 }
 
+public sealed record NavigationBar(
+    IReadOnlyList<string> Items,
+    int SelectedIndex = 0,
+    Action<int>? OnChanged = null) : Widget
+{
+    public NavigationBar(
+        int selectedIndex = 0,
+        Action<int>? onChanged = null,
+        params string[] items) :
+        this((IReadOnlyList<string>)items, selectedIndex, onChanged) { }
+}
+
+public sealed record NavigationRail(
+    IReadOnlyList<string> Items,
+    int SelectedIndex = 0,
+    Action<int>? OnChanged = null) : Widget
+{
+    public NavigationRail(
+        int selectedIndex = 0,
+        Action<int>? onChanged = null,
+        params string[] items) :
+        this((IReadOnlyList<string>)items, selectedIndex, onChanged) { }
+}
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -328,4 +352,16 @@ public static class Widgets
         FloatingActionButton? floatingActionButton = null,
         Widget? bottomBar = null) =>
         new(body, appBar, floatingActionButton, bottomBar);
+
+    public static NavigationBar NavigationBar(
+        int selectedIndex = 0,
+        Action<int>? onChanged = null,
+        params string[] items) =>
+        new(items, selectedIndex, onChanged);
+
+    public static NavigationRail NavigationRail(
+        int selectedIndex = 0,
+        Action<int>? onChanged = null,
+        params string[] items) =>
+        new(items, selectedIndex, onChanged);
 }

@@ -13,6 +13,7 @@ public sealed class AppShellPage : Component
     public override Widget Build()
     {
         var fabClicks = UseState(0);
+        var selectedTab = UseState(0);
 
         return Scaffold(
             appBar: AppBar("Mochi Dashboard"),
@@ -26,12 +27,13 @@ public sealed class AppShellPage : Component
                     Text("Navigation and responsive shell are coming next.", 14)),
                 Text($"FAB clicks: {fabClicks.Value}", 16)),
             floatingActionButton: FloatingActionButton(
-                $"＋ {fabClicks.Value}",
+                $"＋",
                 () => fabClicks.Value++),
-            bottomBar: Row(
-                Modifier.Empty.Padding(12),
-                Text("Home"),
-                Spacer(24),
-                Text("Settings")));
+            bottomBar: NavigationBar(
+                selectedTab.Value,
+                value => selectedTab.Value = value,
+                "Home",
+                "Settings",
+                "Profile"));
     }
 }

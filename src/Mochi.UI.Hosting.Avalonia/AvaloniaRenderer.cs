@@ -289,6 +289,8 @@ internal sealed class AvaloniaRenderer
                     }
                 }),
             Scaffold => new AControls.Canvas(),
+            NavigationBar => CreateNavigationBar(element, horizontal: true),
+            NavigationRail => CreateNavigationBar(element, horizontal: false),
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -491,6 +493,12 @@ internal sealed class AvaloniaRenderer
             case Scaffold when native is AControls.Panel scaffoldPanel:
                 UpdateChildren(scaffoldPanel, element);
                 break;
+            case NavigationBar navigationBar when native is AControls.Panel navigationPanel:
+                UpdateNavigationBar(navigationPanel, navigationBar, horizontal: true);
+                break;
+            case NavigationRail navigationRail when native is AControls.Panel navigationPanel:
+                UpdateNavigationBar(navigationPanel, navigationRail, horizontal: false);
+                break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
                 break;
@@ -576,6 +584,81 @@ internal sealed class AvaloniaRenderer
             _controls[child] = control;
             Update(child, control);
             panel.Children.Add(control);
+        }
+    }
+
+    private AControls.StackPanel CreateNavigationBar(
+        Element element,
+        bool horizontal)
+    {
+        var panel = new AControls.StackPanel
+        {
+            Orientation = horizontal
+                ? Orientation.Horizontal
+                : Orientation.Vertical,
+            Spacing = 8,
+            Background = Brush(_theme.Surface)
+        };
+
+        if (element.Widget is NavigationBar bar)
+        {
+            UpdateNavigationBar(panel, bar, horizontal);
+        }
+        else if (element.Widget is NavigationRail rail)
+        {
+            UpdateNavigationBar(panel, rail, horizontal);
+        }
+
+        return panel;
+    }
+
+    private void UpdateNavigationBar(
+        AControls.Panel panel,
+        NavigationBar navigationBar,
+        bool horizontal) =>
+        UpdateNavigationItems(
+            panel,
+            navigationBar.Items,
+            navigationBar.SelectedIndex,
+            navigationBar.OnChanged);
+
+    private void UpdateNavigationBar(
+        AControls.Panel panel,
+        NavigationRail navigationRail,
+        bool horizontal) =>
+        UpdateNavigationItems(
+            panel,
+            navigationRail.Items,
+            navigationRail.SelectedIndex,
+            navigationRail.OnChanged);
+
+    private void UpdateNavigationItems(
+        AControls.Panel panel,
+        IReadOnlyList<string> items,
+        int selectedIndex,
+        Action<int>? onChanged)
+    {
+        while (panel.Children.Count > 0)
+        {
+            panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+
+        for (var index = 0; index < items.Count; index++)
+        {
+            var itemIndex = index;
+            panel.Children.Add(new AControls.Button
+            {
+                Content = index == selectedIndex
+                    ? $"● {items[index]}"
+                    : items[index],
+                Background = index == selectedIndex
+                    ? Brush(_theme.Primary)
+                    : Brush(_theme.Surface),
+                Foreground = index == selectedIndex
+                    ? Brushes.White
+                    : Brush(_theme.Text),
+                Padding = new Thickness(12, 8)
+            }.Also(button => button.Click += (_, _) => onChanged?.Invoke(itemIndex)));
         }
     }
 
