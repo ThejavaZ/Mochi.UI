@@ -92,6 +92,24 @@ public sealed class ModifierTests
     }
 
     [Fact]
+    public void Scaffold_places_shell_slots_around_the_body()
+    {
+        var layout = LayoutEngine.Layout(
+            Scaffold(
+                Text("Body"),
+                AppBar("Top"),
+                FloatingActionButton("Add", static () => { }),
+                Text("Bottom")),
+            new Constraints(0, 480, 0, 320));
+
+        Assert.Equal(4, layout.Children.Count);
+        Assert.Equal(56, layout.Children[0].Bounds.Height);
+        Assert.True(layout.Children[1].Bounds.Y >= 56);
+        Assert.True(layout.Children[2].Bounds.X >= 400);
+        Assert.Equal(264, layout.Children[3].Bounds.Y);
+    }
+
+    [Fact]
     public void Padding_creates_uniform_insets()
     {
         var modifier = Modifier.Empty.Padding(24);
