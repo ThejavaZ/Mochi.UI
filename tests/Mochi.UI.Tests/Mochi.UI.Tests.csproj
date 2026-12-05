@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\Mochi.UI.Controls\Mochi.UI.Controls.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Layout\Mochi.UI.Layout.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Navigation\Mochi.UI.Navigation.csproj" />
+    <ProjectReference Include="..\..\src\Mochi.UI.MVVM\Mochi.UI.MVVM.csproj" />
   </ItemGroup>
 
 </Project>
