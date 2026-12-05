@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Extract version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: dotnet build Mochi.slnx --configuration Release
+
+      - name: Test
+        run: dotnet test Mochi.slnx --configuration Release --no-build
+
+      - name: Pack
+        run: |
+          mkdir -p artifacts/nuget
+          VERSION="${{ steps.version.outputs.VERSION }}"
+          for project in src/Mochi.UI.Core src/Mochi.UI.Runtime src/Mochi.UI.Controls src/Mochi.UI.Layout src/Mochi.UI.Navigation src/Mochi.UI.MVVM src/Mochi.UI.Hosting.Avalonia src/Mochi.CLI; do
+            dotnet pack "$project" --configuration Release --output artifacts/nuget --no-build \
+              -p:GeneratePackageOnBuild=true \
+              -p:Version="$VERSION"
+          done
+
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/nuget/*.nupkg
+
+      - name: Publish to NuGet
+        if: ${{ secrets.NUGET_API_KEY != '' }}
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          for nupkg in artifacts/nuget/*.nupkg; do
+            dotnet nuget push "$nupkg" \
+              --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/nuget/*.nupkg
+            artifacts/nuget/*.snupkg

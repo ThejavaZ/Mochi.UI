@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dotnet-version: ['10.0.x']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ matrix.dotnet-version }}
+
+      - name: Restore dependencies
+        run: dotnet restore Mochi.slnx
+
+      - name: Build
+        run: dotnet build Mochi.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Mochi.slnx --configuration Release --no-build --verbosity normal
+
+      - name: Pack
+        run: |
+          mkdir -p artifacts/nuget
+          for project in src/Mochi.UI.Core src/Mochi.UI.Runtime src/Mochi.UI.Controls src/Mochi.UI.Layout src/Mochi.UI.Navigation src/Mochi.UI.MVVM src/Mochi.UI.Hosting.Avalonia src/Mochi.CLI; do
+            dotnet pack "$project" --configuration Release --output artifacts/nuget --no-build -p:GeneratePackageOnBuild=true
+          done
+
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/nuget/*.nupkg
+          retention-days: 7
+
+  sample-build:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build all samples
+        run: |
+          for sample in samples/*/; do
+            if [ -f "$sample"*.csproj ]; then
+              echo "Building $sample..."
+              dotnet build "$sample"*.csproj --configuration Release
+            fi
+          done
