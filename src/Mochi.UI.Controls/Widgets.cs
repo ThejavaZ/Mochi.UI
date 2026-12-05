@@ -7,16 +7,77 @@ public sealed record Text(string Value, double FontSize = 24) : Widget;
 public sealed record Column(IReadOnlyList<Widget> Children) : Widget
 {
     public Column(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public Column(Modifier modifier, params Widget[] children) : this((IReadOnlyList<Widget>)children)
+    {
+        Layout = modifier;
+    }
 }
 
-public sealed record Button(string Label, Action OnClick) : Widget;
+public sealed record Row(IReadOnlyList<Widget> Children) : Widget
+{
+    public Row(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public Row(Modifier modifier, params Widget[] children) : this((IReadOnlyList<Widget>)children)
+    {
+        Layout = modifier;
+    }
+}
+
+public sealed record Box(IReadOnlyList<Widget> Children) : Widget
+{
+    public Box(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public Box(Modifier modifier, params Widget[] children) : this((IReadOnlyList<Widget>)children)
+    {
+        Layout = modifier;
+    }
+}
+
+public sealed record Stack(IReadOnlyList<Widget> Children) : Widget
+{
+    public Stack(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public Stack(Modifier modifier, params Widget[] children) : this((IReadOnlyList<Widget>)children)
+    {
+        Layout = modifier;
+    }
+}
+
+public sealed record Spacer(double Width = 0, double Height = 0) : Widget;
+
+public sealed record Button(string Label, Action OnClick) : Widget
+{
+    public Button(Modifier modifier, string label, Action onClick) : this(label, onClick)
+    {
+        Layout = modifier;
+    }
+}
 
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
     public static Column Column(params Widget[] children) => new(children);
 
+    public static Column Column(Modifier modifier, params Widget[] children) => new(modifier, children);
+
+    public static Row Row(params Widget[] children) => new(children);
+
+    public static Row Row(Modifier modifier, params Widget[] children) => new(modifier, children);
+
+    public static Box Box(params Widget[] children) => new(children);
+
+    public static Box Box(Modifier modifier, params Widget[] children) => new(modifier, children);
+
+    public static Stack Stack(params Widget[] children) => new(children);
+
+    public static Stack Stack(Modifier modifier, params Widget[] children) => new(modifier, children);
+
+    public static Spacer Spacer(double width = 0, double height = 0) => new(width, height);
+
     public static Text Text(string value, double fontSize = 24) => new(value, fontSize);
 
     public static Button Button(string label, Action onClick) => new(label, onClick);
+
+    public static Button Button(Modifier modifier, string label, Action onClick) => new(modifier, label, onClick);
 }

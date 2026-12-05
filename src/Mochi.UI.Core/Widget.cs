@@ -1,7 +1,51 @@
 namespace Mochi.UI.Core;
 
 /// <summary>Immutable description of a piece of UI.</summary>
-public abstract record Widget;
+public abstract record Widget
+{
+    public Modifier Layout { get; init; } = Modifier.Empty;
+}
+
+public sealed record EdgeInsets(double Left, double Top, double Right, double Bottom)
+{
+    public static EdgeInsets Uniform(double value) => new(value, value, value, value);
+}
+
+public enum LayoutAlignment
+{
+    Start,
+    Center,
+    End,
+    Stretch
+}
+
+public sealed record Modifier
+{
+    public static Modifier Empty { get; } = new();
+
+    public EdgeInsets Insets { get; init; } = EdgeInsets.Uniform(0);
+    public bool FillMaxWidth { get; init; }
+    public bool FillMaxHeight { get; init; }
+    public LayoutAlignment HorizontalAlignment { get; init; } = LayoutAlignment.Start;
+    public LayoutAlignment VerticalAlignment { get; init; } = LayoutAlignment.Start;
+
+    public Modifier Padding(double value) => this with { Insets = EdgeInsets.Uniform(value) };
+
+    public Modifier Padding(double horizontal, double vertical) =>
+        this with { Insets = new EdgeInsets(horizontal, vertical, horizontal, vertical) };
+
+    public Modifier FillMaxWidthOfParent() => this with { FillMaxWidth = true };
+
+    public Modifier FillMaxHeightOfParent() => this with { FillMaxHeight = true };
+
+    public Modifier FillMaxSize() => this with { FillMaxWidth = true, FillMaxHeight = true };
+
+    public Modifier Center() => this with
+    {
+        HorizontalAlignment = LayoutAlignment.Center,
+        VerticalAlignment = LayoutAlignment.Center
+    };
+}
 
 /// <summary>Runtime identity for a mounted widget. Kept intentionally small for the MVP.</summary>
 public abstract class Element

@@ -56,35 +56,112 @@ internal sealed class AvaloniaApp<TComponent> : Application
         Dispatcher.UIThread.Post(() => _window.Content = Render(_component.Rebuild()));
     }
 
-    private static AControls.Control Render(Widget widget) => widget switch
+    private static AControls.Control Render(Widget widget)
     {
-        Text text => new AControls.TextBlock
+        AControls.Control control = widget switch
         {
-            Text = text.Value,
-            FontSize = text.FontSize,
-            HorizontalAlignment = HorizontalAlignment.Center
-        },
-        Column column => new AControls.StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            Spacing = 12,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        }.Also(panel =>
-        {
-            foreach (var child in column.Children)
+            Text text => new AControls.TextBlock
             {
-                panel.Children.Add(Render(child));
-            }
-        }),
-        MochiButton button => new AControls.Button
+                Text = text.Value,
+                FontSize = text.FontSize
+            },
+            Column column => CreateStackPanel(Orientation.Vertical, column.Children),
+            Row row => CreateStackPanel(Orientation.Horizontal, row.Children),
+            Box box => CreatePanel(box.Children),
+            Stack stack => CreatePanel(stack.Children),
+            Spacer spacer => new AControls.Border
+            {
+                Width = spacer.Width > 0 ? spacer.Width : double.NaN,
+                Height = spacer.Height > 0 ? spacer.Height : double.NaN
+            },
+            MochiButton button => new AControls.Button
+            {
+                Content = button.Label,
+                Padding = new Thickness(18, 8)
+            }.Also(control => control.Click += (_, _) => button.OnClick()),
+            _ => throw new NotSupportedException($"Widget '{widget.GetType().Name}' is not supported.")
+        };
+
+        return ApplyModifier(control, widget.Layout);
+    }
+
+    private static AControls.StackPanel CreateStackPanel(
+        Orientation orientation,
+        IReadOnlyList<Widget> children)
+    {
+        var panel = new AControls.StackPanel
         {
-            Content = button.Label,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Padding = new Thickness(18, 8)
-        }.Also(control => control.Click += (_, _) => button.OnClick()),
-        _ => throw new NotSupportedException($"Widget '{widget.GetType().Name}' is not supported.")
-    };
+            Orientation = orientation,
+            Spacing = 12
+        };
+
+        foreach (var child in children)
+        {
+            panel.Children.Add(Render(child));
+        }
+
+        return panel;
+    }
+
+    private static AControls.Panel CreatePanel(IReadOnlyList<Widget> children)
+    {
+        var panel = new AControls.Panel();
+
+        foreach (var child in children)
+        {
+            panel.Children.Add(Render(child));
+        }
+
+        return panel;
+    }
+
+    private static AControls.Control ApplyModifier(AControls.Control control, Modifier modifier)
+    {
+        control.HorizontalAlignment = ToHorizontalAlignment(modifier.HorizontalAlignment);
+        control.VerticalAlignment = ToVerticalAlignment(modifier.VerticalAlignment);
+
+        if (modifier.FillMaxWidth)
+        {
+            control.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+
+        if (modifier.FillMaxHeight)
+        {
+            control.VerticalAlignment = VerticalAlignment.Stretch;
+        }
+
+        var padding = modifier.Insets;
+        if (padding is { Left: 0, Top: 0, Right: 0, Bottom: 0 })
+        {
+            return control;
+        }
+
+        return new AControls.Border
+        {
+            Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom),
+            Child = control,
+            HorizontalAlignment = control.HorizontalAlignment,
+            VerticalAlignment = control.VerticalAlignment
+        };
+    }
+
+    private static HorizontalAlignment ToHorizontalAlignment(LayoutAlignment alignment) =>
+        alignment switch
+        {
+            LayoutAlignment.Center => HorizontalAlignment.Center,
+            LayoutAlignment.End => HorizontalAlignment.Right,
+            LayoutAlignment.Stretch => HorizontalAlignment.Stretch,
+            _ => HorizontalAlignment.Left
+        };
+
+    private static VerticalAlignment ToVerticalAlignment(LayoutAlignment alignment) =>
+        alignment switch
+        {
+            LayoutAlignment.Center => VerticalAlignment.Center,
+            LayoutAlignment.End => VerticalAlignment.Bottom,
+            LayoutAlignment.Stretch => VerticalAlignment.Stretch,
+            _ => VerticalAlignment.Top
+        };
 }
 
 internal static class ControlExtensions
