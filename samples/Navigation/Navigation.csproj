@@ -8,6 +8,10 @@
     <ProjectReference Include="..\..\src\Mochi.UI.Navigation\Mochi.UI.Navigation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Laranet.Http" Version="0.4.6" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
