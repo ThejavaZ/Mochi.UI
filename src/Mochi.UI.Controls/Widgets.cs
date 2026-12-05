@@ -177,6 +177,22 @@ public sealed record Tooltip(string Message, Widget Child) : Widget
     public override IReadOnlyList<Widget> GetChildren() => [Child];
 }
 
+public sealed record AppBar(string Title) : Widget;
+
+public sealed record FloatingActionButton(string Label, Action OnClick) : Widget;
+
+public sealed record Scaffold(
+    Widget Body,
+    AppBar? TopBar = null,
+    FloatingActionButton? Fab = null,
+    Widget? BottomBar = null) : Widget
+{
+    public override IReadOnlyList<Widget> GetChildren() =>
+        new Widget?[] { TopBar, Body, Fab, BottomBar }
+            .OfType<Widget>()
+            .ToArray();
+}
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -298,4 +314,18 @@ public static class Widgets
 
     public static Tooltip Tooltip(string message, Widget child) =>
         new(message, child);
+
+    public static AppBar AppBar(string title) => new(title);
+
+    public static FloatingActionButton FloatingActionButton(
+        string label,
+        Action onClick) =>
+        new(label, onClick);
+
+    public static Scaffold Scaffold(
+        Widget body,
+        AppBar? appBar = null,
+        FloatingActionButton? floatingActionButton = null,
+        Widget? bottomBar = null) =>
+        new(body, appBar, floatingActionButton, bottomBar);
 }

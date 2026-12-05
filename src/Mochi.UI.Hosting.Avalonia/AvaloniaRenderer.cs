@@ -265,6 +265,23 @@ internal sealed class AvaloniaRenderer
                 Background = Brush(new UiColor(235, 238, 243)),
                 Child = CreatePanel(Orientation.Vertical)
             },
+            AppBar => new AControls.Border
+            {
+                Padding = new Thickness(16, 12),
+                Background = Brush(_theme.Primary),
+                Child = new AControls.TextBlock
+                {
+                    Foreground = Brushes.White,
+                    FontSize = 20
+                }
+            },
+            FloatingActionButton => new AControls.Button
+            {
+                Padding = new Thickness(16, 10),
+                Background = Brush(_theme.Primary),
+                Foreground = Brushes.White
+            },
+            Scaffold => CreatePanel(Orientation.Vertical),
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -455,6 +472,18 @@ internal sealed class AvaloniaRenderer
             case Tooltip tooltip when native is AControls.Panel tooltipPanel:
                 UpdateTooltip(tooltipPanel, tooltip, element);
                 break;
+            case AppBar appBar when native is AControls.TextBlock appBarText:
+                appBarText.Text = appBar.Title;
+                appBarText.Foreground = Brushes.White;
+                break;
+            case FloatingActionButton fab when native is AControls.Button fabButton:
+                fabButton.Content = fab.Label;
+                fabButton.Background = Brush(_theme.Primary);
+                fabButton.Foreground = Brushes.White;
+                break;
+            case Scaffold when native is AControls.Panel scaffoldPanel:
+                UpdateChildren(scaffoldPanel, element);
+                break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
                 break;
@@ -510,7 +539,8 @@ internal sealed class AvaloniaRenderer
             return;
         }
 
-        for (var index = 0; index < element.Children.Count; index++)
+        var childCount = Math.Min(element.Children.Count, layout.Children.Count);
+        for (var index = 0; index < childCount; index++)
         {
             var childElement = element.Children[index];
             var childLayout = layout.Children[index];

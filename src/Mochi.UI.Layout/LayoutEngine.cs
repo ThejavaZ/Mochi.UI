@@ -24,6 +24,7 @@ public static class LayoutEngine
         return widget switch
         {
             Column column => LayoutColumn(column, inner, origin, insets),
+            Scaffold scaffold => LayoutScaffold(scaffold, inner, origin, insets),
             Row row => LayoutRow(row, inner, origin, insets),
             Box box => LayoutOverlay(box, inner, origin, insets),
             Stack stack => LayoutOverlay(stack, inner, origin, insets),
@@ -119,6 +120,53 @@ public static class LayoutEngine
 
         return new LayoutNode(
             column,
+            new Rect(origin.X, origin.Y, size.Width, size.Height),
+            children);
+    }
+
+    private static LayoutNode LayoutScaffold(
+        Scaffold scaffold,
+        Constraints constraints,
+        Offset origin,
+        EdgeInsets insets) =>
+        LayoutVertical(
+            scaffold,
+            scaffold.GetChildren(),
+            constraints,
+            origin,
+            insets);
+
+    private static LayoutNode LayoutVertical(
+        Widget widget,
+        IReadOnlyList<Widget> widgets,
+        Constraints constraints,
+        Offset origin,
+        EdgeInsets insets)
+    {
+        var children = new List<LayoutNode>();
+        var y = insets.Top;
+
+        foreach (var child in widgets)
+        {
+            var childNode = LayoutWidget(
+                child,
+                new Constraints(0, constraints.MaxWidth, 0, double.PositiveInfinity),
+                new Offset(insets.Left, y));
+            children.Add(childNode);
+            y += childNode.Bounds.Height + 12;
+        }
+
+        var contentHeight = children.Count == 0 ? 0 : y - 12 + insets.Bottom;
+        var width = children.Count == 0 ? 0 : children.Max(child => child.Bounds.Width);
+        var size = ApplyFill(
+            widget,
+            constraints,
+            constraints.Constrain(new Size(
+                width + insets.Left + insets.Right,
+                contentHeight)));
+
+        return new LayoutNode(
+            widget,
             new Rect(origin.X, origin.Y, size.Width, size.Height),
             children);
     }

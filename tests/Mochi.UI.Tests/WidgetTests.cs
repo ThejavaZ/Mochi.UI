@@ -145,4 +145,18 @@ public sealed class WidgetTests
         Assert.Equal(time, timePicker.SelectedTime);
         Assert.Equal(date, calendar.SelectedDate);
     }
+
+    [Fact]
+    public void Scaffold_exposes_its_application_shell_slots()
+    {
+        var scaffold = Scaffold(
+            Text("Body"),
+            AppBar("Home"),
+            FloatingActionButton("Add", static () => { }),
+            Text("Bottom"));
+
+        Assert.Equal(4, scaffold.GetChildren().Count);
+        Assert.Equal("Home", scaffold.TopBar!.Title);
+        Assert.Equal("Add", scaffold.Fab!.Label);
+    }
 }
