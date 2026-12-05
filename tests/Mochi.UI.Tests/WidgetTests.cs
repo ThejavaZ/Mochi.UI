@@ -14,6 +14,8 @@ public sealed class WidgetTests
         Assert.NotEqual(theme.Surface, theme.Text);
         Assert.NotEqual(theme.Background, theme.Surface);
         Assert.NotEqual(default, theme.Primary);
+        Assert.True(ThemeData.Dark.IsDark);
+        Assert.NotEqual(ThemeData.Dark.Background, ThemeData.Dark.Surface);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.Themes.Fluent;
 using AControls = global::Avalonia.Controls;
@@ -60,6 +61,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
     public AvaloniaApp(ThemeData theme)
     {
         _renderer = new AvaloniaRenderer(theme);
+        RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         Styles.Add(new FluentTheme(null!));
     }
 

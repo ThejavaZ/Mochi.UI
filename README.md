@@ -52,6 +52,14 @@ MochiApplication.Create()
     .Run<App>();
 ```
 
+For dark mode:
+
+```csharp
+MochiApplication.Create()
+    .UseTheme(ThemeData.Dark)
+    .Run<App>();
+```
+
 The reconciliation sample demonstrates dynamic children and stable keys:
 
 ```bash

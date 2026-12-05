@@ -5,7 +5,7 @@ using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
 MochiApplication.Create()
-    .UseTheme(ThemeData.Default)
+    .UseTheme(ThemeData.Dark)
     .Run<LoginPage>();
 
 public sealed class LoginPage : Component

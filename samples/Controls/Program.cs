@@ -5,7 +5,7 @@ using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
 MochiApplication.Create()
-    .UseTheme(ThemeData.Default)
+    .UseTheme(ThemeData.Dark)
     .Run<ControlsPage>();
 
 public sealed class ControlsPage : Component
