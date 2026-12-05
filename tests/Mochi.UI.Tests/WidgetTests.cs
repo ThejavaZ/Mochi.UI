@@ -192,6 +192,16 @@ public sealed class WidgetTests
     }
 
     [Fact]
+    public void Scaffold_can_expose_a_bottom_sheet_slot()
+    {
+        var sheet = BottomSheet(true, static () => { }, Text("Sheet"));
+        var scaffold = Scaffold(Text("Body"), bottomSheet: sheet);
+
+        Assert.Same(sheet, scaffold.Sheet);
+        Assert.Contains(sheet, scaffold.GetChildren());
+    }
+
+    [Fact]
     public void Navigation_widgets_preserve_items_and_selection()
     {
         var bar = NavigationBar(1, null, "Home", "Settings");

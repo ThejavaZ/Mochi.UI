@@ -257,6 +257,19 @@ public static class LayoutEngine
             });
         }
 
+        if (scaffold.Sheet is not null)
+        {
+            var sheetHeight = Math.Min(280, height - topHeight - bottomHeight - 16);
+            var sheet = LayoutWidget(
+                scaffold.Sheet,
+                new Constraints(width, width, sheetHeight, sheetHeight),
+                Offset.Zero);
+            children.Add(sheet with
+            {
+                Bounds = new Rect(0, height - sheetHeight, width, sheetHeight)
+            });
+        }
+
         return new LayoutNode(
             scaffold,
             new Rect(origin.X, origin.Y, width, height),

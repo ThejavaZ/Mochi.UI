@@ -180,6 +180,20 @@ public sealed record Alert(string Message, string Severity = "Info") : Widget;
 
 public sealed record Snackbar(string Message, bool IsVisible = true) : Widget;
 
+public sealed record BottomSheet(
+    bool IsOpen,
+    IReadOnlyList<Widget> Children,
+    Action? OnClose = null) : Widget
+{
+    public BottomSheet(bool isOpen, Action? onClose, params Widget[] children) :
+        this(isOpen, (IReadOnlyList<Widget>)children, onClose) { }
+
+    public BottomSheet(bool isOpen, params Widget[] children) :
+        this(isOpen, (IReadOnlyList<Widget>)children, null) { }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
+}
+
 public sealed record Tooltip(string Message, Widget Child) : Widget
 {
     public override IReadOnlyList<Widget> GetChildren() => [Child];
@@ -196,10 +210,11 @@ public sealed record Scaffold(
     Widget? BottomBar = null,
     Drawer? SideDrawer = null,
     Dialog? ModalDialog = null,
-    Snackbar? SnackBar = null) : Widget
+    Snackbar? SnackBar = null,
+    BottomSheet? Sheet = null) : Widget
 {
     public override IReadOnlyList<Widget> GetChildren() =>
-        new Widget?[] { TopBar, Body, Fab, BottomBar, SideDrawer, ModalDialog, SnackBar }
+        new Widget?[] { TopBar, Body, Fab, BottomBar, SideDrawer, ModalDialog, SnackBar, Sheet }
             .OfType<Widget>()
             .ToArray();
 }
@@ -392,8 +407,9 @@ public static class Widgets
         Widget? bottomBar = null,
         Drawer? drawer = null,
         Dialog? dialog = null,
-        Snackbar? snackbar = null) =>
-        new(body, appBar, floatingActionButton, bottomBar, drawer, dialog, snackbar);
+        Snackbar? snackbar = null,
+        BottomSheet? bottomSheet = null) =>
+        new(body, appBar, floatingActionButton, bottomBar, drawer, dialog, snackbar, bottomSheet);
 
     public static NavigationBar NavigationBar(
         int selectedIndex = 0,
@@ -429,4 +445,10 @@ public static class Widgets
         Action? onClose = null,
         params Widget[] children) =>
         new(isOpen, title, onClose, children);
+
+    public static BottomSheet BottomSheet(
+        bool isOpen,
+        Action? onClose = null,
+        params Widget[] children) =>
+        new(isOpen, onClose, children);
 }

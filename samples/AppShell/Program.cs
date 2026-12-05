@@ -5,7 +5,7 @@ using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
 MochiApplication.Create()
-    .UseTheme(ThemeData.Dark)
+    .UseTheme(ThemeData.Default)
     .UseWindow(options =>
     {
         options.Title = "Mochi Dashboard";
@@ -25,6 +25,7 @@ public sealed class AppShellPage : Component
         var drawerOpen = UseState(false);
         var dialogOpen = UseState(false);
         var snackbarVisible = UseState(false);
+        var sheetOpen = UseState(false);
 
         return Scaffold(
             appBar: AppBar("Mochi Dashboard"),
@@ -45,7 +46,10 @@ public sealed class AppShellPage : Component
                     () => dialogOpen.Value = !dialogOpen.Value),
                 Button(
                     snackbarVisible.Value ? "Hide snackbar" : "Show snackbar",
-                    () => snackbarVisible.Value = !snackbarVisible.Value)),
+                    () => snackbarVisible.Value = !snackbarVisible.Value),
+                Button(
+                    sheetOpen.Value ? "Close sheet" : "Open sheet",
+                    () => sheetOpen.Value = !sheetOpen.Value)),
             floatingActionButton: FloatingActionButton(
                 $"＋ {fabClicks.Value}",
                 () => fabClicks.Value++),
@@ -77,6 +81,12 @@ public sealed class AppShellPage : Component
                 () => dialogOpen.Value = false,
                 Text("This dialog is hosted by Scaffold.", 16),
                 Button("Close", () => dialogOpen.Value = false)),
-            snackbar: Snackbar("Changes saved", snackbarVisible.Value));
+            snackbar: Snackbar("Changes saved", snackbarVisible.Value),
+            bottomSheet: BottomSheet(
+                sheetOpen.Value,
+                () => sheetOpen.Value = false,
+                Text("Bottom sheet", 20),
+                Text("This panel is anchored to the bottom.", 16),
+                Button("Close", () => sheetOpen.Value = false)));
     }
 }

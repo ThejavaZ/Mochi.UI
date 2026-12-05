@@ -267,6 +267,14 @@ internal sealed class AvaloniaRenderer
                 Background = Brush(new UiColor(235, 238, 243)),
                 Child = CreatePanel(Orientation.Vertical)
             },
+            BottomSheet => new AControls.Border
+            {
+                Padding = new Thickness(20),
+                Background = Brush(_theme.Surface),
+                BorderBrush = Brush(_theme.Border),
+                BorderThickness = new Thickness(1),
+                Child = CreatePanel(Orientation.Vertical)
+            },
             AppBar => new AControls.Border
             {
                 Padding = new Thickness(16, 12),
@@ -496,6 +504,10 @@ internal sealed class AvaloniaRenderer
             case Tooltip tooltip when native is AControls.Panel tooltipPanel:
                 UpdateTooltip(tooltipPanel, tooltip, element);
                 break;
+            case BottomSheet sheet when native is AControls.Panel sheetPanel:
+                root.IsVisible = sheet.IsOpen;
+                UpdateCardChildren(sheetPanel, element);
+                break;
             case AppBar appBar when native is AControls.TextBlock appBarText:
                 appBarText.Text = appBar.Title;
                 appBarText.Foreground = Brushes.White;
@@ -612,7 +624,8 @@ internal sealed class AvaloniaRenderer
             var childLayout = layout.Children[index];
 
             if (childElement.Widget is Drawer { IsOpen: true } ||
-                childElement.Widget is Dialog { IsOpen: true })
+                childElement.Widget is Dialog { IsOpen: true } ||
+                childElement.Widget is BottomSheet { IsOpen: true })
             {
                 var backdrop = canvas.Children[panelIndex++];
                 backdrop.Width = layout.Bounds.Width;
@@ -780,7 +793,15 @@ internal sealed class AvaloniaRenderer
                 }.Also(backdrop => backdrop.Click +=
                     (_, _) => dialog.OnClose?.Invoke()));
             }
-
+            else if (child.Widget is BottomSheet sheet && sheet.IsOpen)
+            {
+                panel.Children.Add(new AControls.Button
+                {
+                    Background = Brush(new UiColor(0, 0, 0, 110)),
+                    BorderThickness = new Thickness(0)
+                }.Also(backdrop => backdrop.Click +=
+                    (_, _) => sheet.OnClose?.Invoke()));
+            }
             panel.Children.Add(Render(child));
         }
     }
