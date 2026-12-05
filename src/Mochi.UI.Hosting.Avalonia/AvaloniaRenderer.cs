@@ -44,14 +44,20 @@ internal sealed class AvaloniaRenderer
                 Background = Brushes.White,
                 Foreground = Brushes.Black,
                 BorderBrush = Brushes.Gray,
-                BorderThickness = new Thickness(1)
+                BorderThickness = new Thickness(1),
+                Focusable = true,
+                IsTabStop = true,
+                IsEnabled = true
             }.Also(textBox =>
-                textBox.TextChanged += (_, _) =>
                 {
-                    if (element.Widget is TextField currentTextField)
+                    textBox.PointerPressed += (_, _) => textBox.Focus();
+                    textBox.TextChanged += (_, _) =>
                     {
-                        currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
-                    }
+                        if (element.Widget is TextField currentTextField)
+                        {
+                            currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
+                        }
+                    };
                 }),
             Checkbox => new AControls.CheckBox().Also(checkBox =>
                 checkBox.PropertyChanged += (_, args) =>

@@ -60,6 +60,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         };
         desktop.MainWindow = _window;
         _window.Show();
+        _window.Activate();
     }
 
     private void ScheduleRebuild() => _scheduler.Schedule(Rebuild);
