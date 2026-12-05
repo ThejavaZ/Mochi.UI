@@ -41,6 +41,7 @@ public sealed class AppShellPage : Component
                 "Profile"),
             drawer: Drawer(
                 drawerOpen.Value,
+                () => drawerOpen.Value = false,
                 Text("Navigation", 18),
                 Button("Home", () =>
                 {

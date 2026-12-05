@@ -220,10 +220,14 @@ public sealed record NavigationRail(
 
 public sealed record Drawer(
     bool IsOpen,
-    IReadOnlyList<Widget> Children) : Widget
+    IReadOnlyList<Widget> Children,
+    Action? OnClose = null) : Widget
 {
+    public Drawer(bool isOpen, Action? onClose, params Widget[] children) :
+        this(isOpen, (IReadOnlyList<Widget>)children, onClose) { }
+
     public Drawer(bool isOpen, params Widget[] children) :
-        this(isOpen, (IReadOnlyList<Widget>)children) { }
+        this(isOpen, (IReadOnlyList<Widget>)children, null) { }
 
     public override IReadOnlyList<Widget> GetChildren() => Children;
 }
@@ -378,5 +382,11 @@ public static class Widgets
         new(items, selectedIndex, onChanged);
 
     public static Drawer Drawer(bool isOpen, params Widget[] children) =>
-        new(isOpen, children);
+        new(isOpen, children, null);
+
+    public static Drawer Drawer(
+        bool isOpen,
+        Action? onClose,
+        params Widget[] children) =>
+        new(isOpen, children, onClose);
 }

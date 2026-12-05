@@ -500,7 +500,7 @@ internal sealed class AvaloniaRenderer
                 fabButton.Foreground = Brushes.White;
                 break;
             case Scaffold when native is AControls.Panel scaffoldPanel:
-                UpdateChildren(scaffoldPanel, element);
+                UpdateScaffoldChildren(scaffoldPanel, element);
                 break;
             case NavigationBar navigationBar when native is AControls.Panel navigationPanel:
                 UpdateNavigationBar(navigationPanel, navigationBar, horizontal: true);
@@ -567,6 +567,12 @@ internal sealed class AvaloniaRenderer
             return;
         }
 
+        if (element.Widget is Scaffold && native is AControls.Canvas canvas)
+        {
+            ApplyScaffoldLayout(canvas, element, layout);
+            return;
+        }
+
         var childCount = Math.Min(element.Children.Count, layout.Children.Count);
         for (var index = 0; index < childCount; index++)
         {
@@ -580,6 +586,36 @@ internal sealed class AvaloniaRenderer
                 AControls.Canvas.SetTop(childControl, childLayout.Bounds.Y);
             }
 
+            ApplyLayout(childElement, childLayout, childControl);
+        }
+    }
+
+    private void ApplyScaffoldLayout(
+        AControls.Canvas canvas,
+        Element element,
+        LayoutNode layout)
+    {
+        var panelIndex = 0;
+
+        for (var index = 0; index < element.Children.Count; index++)
+        {
+            var childElement = element.Children[index];
+            var childLayout = layout.Children[index];
+
+            if (childElement.Widget is Drawer { IsOpen: true })
+            {
+                var backdrop = canvas.Children[panelIndex++];
+                backdrop.Width = layout.Bounds.Width;
+                backdrop.Height = layout.Bounds.Height;
+                AControls.Canvas.SetLeft(backdrop, 0);
+                AControls.Canvas.SetTop(backdrop, 0);
+            }
+
+            var childControl = canvas.Children[panelIndex++];
+            childControl.Width = childLayout.Bounds.Width;
+            childControl.Height = childLayout.Bounds.Height;
+            AControls.Canvas.SetLeft(childControl, childLayout.Bounds.X);
+            AControls.Canvas.SetTop(childControl, childLayout.Bounds.Y);
             ApplyLayout(childElement, childLayout, childControl);
         }
     }
@@ -688,6 +724,31 @@ internal sealed class AvaloniaRenderer
             _controls[child] = control;
             Update(child, control);
             panel.Children.Add(control);
+        }
+    }
+
+    private void UpdateScaffoldChildren(
+        AControls.Panel panel,
+        Element element)
+    {
+        while (panel.Children.Count > 0)
+        {
+            panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+
+        foreach (var child in element.Children)
+        {
+            if (child.Widget is Drawer drawer && drawer.IsOpen)
+            {
+                panel.Children.Add(new AControls.Button
+                {
+                    Background = Brush(new UiColor(0, 0, 0, 90)),
+                    BorderThickness = new Thickness(0)
+                }.Also(backdrop => backdrop.Click +=
+                    (_, _) => drawer.OnClose?.Invoke()));
+            }
+
+            panel.Children.Add(Render(child));
         }
     }
 

@@ -186,9 +186,10 @@ public sealed class WidgetTests
     [Fact]
     public void Drawer_preserves_visibility_and_children()
     {
-        var drawer = Drawer(true, Text("Menu"), Text("Settings"));
+        var drawer = Drawer(true, static () => { }, Text("Menu"), Text("Settings"));
 
         Assert.True(drawer.IsOpen);
         Assert.Equal(2, drawer.GetChildren().Count);
+        Assert.NotNull(drawer.OnClose);
     }
 }
