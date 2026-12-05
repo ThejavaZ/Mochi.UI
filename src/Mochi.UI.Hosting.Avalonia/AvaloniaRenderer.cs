@@ -35,7 +35,12 @@ internal sealed class AvaloniaRenderer
             Row => CreatePanel(Orientation.Horizontal),
             Box or Stack => new AControls.Panel(),
             Spacer => new AControls.Border(),
-            TextField => new AControls.TextBox().Also(textBox =>
+            TextField => new AControls.TextBox
+            {
+                MinWidth = 240,
+                Padding = new Thickness(12, 8),
+                HorizontalAlignment = HorizontalAlignment.Center
+            }.Also(textBox =>
                 textBox.TextChanged += (_, _) =>
                 {
                     if (element.Widget is TextField currentTextField)
