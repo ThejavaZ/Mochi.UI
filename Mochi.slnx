@@ -5,6 +5,7 @@
     <Project Path="samples/Counter/Counter.csproj" />
     <Project Path="samples/HelloWorld/HelloWorld.csproj" />
     <Project Path="samples/Layout/Layout.csproj" />
+    <Project Path="samples/LayoutConstraints/LayoutConstraints.csproj" />
     <Project Path="samples/Login/Login.csproj" />
     <Project Path="samples/NativeInputProbe/NativeInputProbe.csproj" />
     <Project Path="samples/Reconciliation/Reconciliation.csproj" />
