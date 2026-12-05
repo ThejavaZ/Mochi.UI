@@ -267,7 +267,7 @@ internal sealed class AvaloniaRenderer
             case Card:
                 if (native is AControls.Panel cardPanel)
                 {
-                    UpdateChildren(cardPanel, element);
+                    UpdateCardChildren(cardPanel, element);
                 }
 
                 break;
@@ -330,6 +330,20 @@ internal sealed class AvaloniaRenderer
         while (panel.Children.Count > element.Children.Count)
         {
             panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+    }
+
+    private void UpdateCardChildren(AControls.Panel panel, Element element)
+    {
+        var controls = element.Children
+            .Select(Render)
+            .ToArray();
+
+        panel.Children.Clear();
+
+        foreach (var control in controls)
+        {
+            panel.Children.Add(control);
         }
     }
 
