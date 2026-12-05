@@ -30,6 +30,8 @@ internal sealed class AvaloniaApp<TComponent> : Application
 {
     private TComponent _component = null!;
     private AControls.Window _window = null!;
+    private readonly UpdateScheduler _scheduler =
+        new(action => Dispatcher.UIThread.Post(action));
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -39,7 +41,8 @@ internal sealed class AvaloniaApp<TComponent> : Application
         }
 
         _component = new TComponent();
-        _component.Invalidated += Rebuild;
+        _component.Invalidated += ScheduleRebuild;
+        _component.Mount();
         _window = new AControls.Window
         {
             Title = "Mochi UI MVP",
@@ -47,13 +50,19 @@ internal sealed class AvaloniaApp<TComponent> : Application
             Height = 320,
             Content = Render(_component.Rebuild())
         };
+        _window.Closed += (_, _) => _component.Unmount();
         desktop.MainWindow = _window;
         _window.Show();
     }
 
+    private void ScheduleRebuild() => _scheduler.Schedule(Rebuild);
+
     private void Rebuild()
     {
-        Dispatcher.UIThread.Post(() => _window.Content = Render(_component.Rebuild()));
+        if (_component.IsMounted)
+        {
+            _window.Content = Render(_component.Rebuild());
+        }
     }
 
     private static AControls.Control Render(Widget widget)
