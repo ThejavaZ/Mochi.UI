@@ -129,12 +129,80 @@ public static class LayoutEngine
         Constraints constraints,
         Offset origin,
         EdgeInsets insets) =>
-        LayoutVertical(
+        LayoutApplicationShell(scaffold, constraints, origin, insets);
+
+    private static LayoutNode LayoutApplicationShell(
+        Scaffold scaffold,
+        Constraints constraints,
+        Offset origin,
+        EdgeInsets insets)
+    {
+        var width = double.IsInfinity(constraints.MaxWidth)
+            ? 800
+            : constraints.MaxWidth;
+        var height = double.IsInfinity(constraints.MaxHeight)
+            ? 600
+            : constraints.MaxHeight;
+        var children = new List<LayoutNode>();
+        var topHeight = scaffold.TopBar is null ? 0 : 56;
+        var bottomHeight = scaffold.BottomBar is null ? 0 : 56;
+        var bodyHeight = Math.Max(0, height - topHeight - bottomHeight);
+
+        if (scaffold.TopBar is not null)
+        {
+            var top = LayoutWidget(
+                scaffold.TopBar,
+                new Constraints(width, width, topHeight, topHeight),
+                new Offset(0, 0));
+            children.Add(top with
+            {
+                Bounds = new Rect(0, 0, width, topHeight)
+            });
+        }
+
+        var body = LayoutWidget(
+            scaffold.Body,
+            new Constraints(width, width, bodyHeight, bodyHeight),
+            new Offset(0, topHeight));
+        children.Add(body with
+        {
+            Bounds = new Rect(0, topHeight, width, bodyHeight)
+        });
+
+        if (scaffold.Fab is not null)
+        {
+            var fabSize = 56d;
+            var fab = LayoutWidget(
+                scaffold.Fab,
+                new Constraints(fabSize, fabSize, fabSize, fabSize),
+                new Offset(width - fabSize - 24, height - bottomHeight - fabSize - 24));
+            children.Add(fab with
+            {
+                Bounds = new Rect(
+                    Math.Max(0, width - fabSize - 24),
+                    Math.Max(0, height - bottomHeight - fabSize - 24),
+                    fabSize,
+                    fabSize)
+            });
+        }
+
+        if (scaffold.BottomBar is not null)
+        {
+            var bottom = LayoutWidget(
+                scaffold.BottomBar,
+                new Constraints(width, width, bottomHeight, bottomHeight),
+                new Offset(0, height - bottomHeight));
+            children.Add(bottom with
+            {
+                Bounds = new Rect(0, height - bottomHeight, width, bottomHeight)
+            });
+        }
+
+        return new LayoutNode(
             scaffold,
-            scaffold.GetChildren(),
-            constraints,
-            origin,
-            insets);
+            new Rect(origin.X, origin.Y, width, height),
+            children);
+    }
 
     private static LayoutNode LayoutVertical(
         Widget widget,

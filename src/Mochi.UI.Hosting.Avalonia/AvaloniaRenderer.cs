@@ -281,7 +281,7 @@ internal sealed class AvaloniaRenderer
                 Background = Brush(_theme.Primary),
                 Foreground = Brushes.White
             },
-            Scaffold => CreatePanel(Orientation.Vertical),
+            Scaffold => new AControls.Canvas(),
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
