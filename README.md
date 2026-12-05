@@ -19,6 +19,12 @@ Run the sample:
 dotnet run --project samples/Counter
 ```
 
+The reconciliation sample demonstrates dynamic children:
+
+```bash
+dotnet run --project samples/Reconciliation
+```
+
 Avalonia is intentionally isolated in `Mochi.UI.Hosting.Avalonia` and is
 temporary. It will be replaced by GG.UI's own renderer after the runtime API is
 validated. The public name and namespaces remain provisional during the MVP.
