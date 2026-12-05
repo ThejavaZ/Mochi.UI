@@ -172,6 +172,16 @@ public sealed class WidgetTests
     }
 
     [Fact]
+    public void Scaffold_can_expose_a_modal_dialog_slot()
+    {
+        var dialog = Dialog(true, "Confirm", static () => { }, Text("Body"));
+        var scaffold = Scaffold(Text("Body"), dialog: dialog);
+
+        Assert.Same(dialog, scaffold.ModalDialog);
+        Assert.Contains(dialog, scaffold.GetChildren());
+    }
+
+    [Fact]
     public void Navigation_widgets_preserve_items_and_selection()
     {
         var bar = NavigationBar(1, null, "Home", "Settings");

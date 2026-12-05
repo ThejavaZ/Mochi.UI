@@ -611,7 +611,8 @@ internal sealed class AvaloniaRenderer
             var childElement = element.Children[index];
             var childLayout = layout.Children[index];
 
-            if (childElement.Widget is Drawer { IsOpen: true })
+            if (childElement.Widget is Drawer { IsOpen: true } ||
+                childElement.Widget is Dialog { IsOpen: true })
             {
                 var backdrop = canvas.Children[panelIndex++];
                 backdrop.Width = layout.Bounds.Width;
@@ -769,6 +770,15 @@ internal sealed class AvaloniaRenderer
                     BorderThickness = new Thickness(0)
                 }.Also(backdrop => backdrop.Click +=
                     (_, _) => drawer.OnClose?.Invoke()));
+            }
+            else if (child.Widget is Dialog dialog && dialog.IsOpen)
+            {
+                panel.Children.Add(new AControls.Button
+                {
+                    Background = Brush(new UiColor(0, 0, 0, 110)),
+                    BorderThickness = new Thickness(0)
+                }.Also(backdrop => backdrop.Click +=
+                    (_, _) => dialog.OnClose?.Invoke()));
             }
 
             panel.Children.Add(Render(child));

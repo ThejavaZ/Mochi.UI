@@ -160,10 +160,18 @@ public sealed record ListView(IReadOnlyList<Widget> Children) : Widget
 public sealed record Dialog(
     bool IsOpen,
     string Title,
-    IReadOnlyList<Widget> Children) : Widget
+    IReadOnlyList<Widget> Children,
+    Action? OnClose = null) : Widget
 {
+    public Dialog(
+        bool isOpen,
+        string title,
+        Action? onClose,
+        params Widget[] children) :
+        this(isOpen, title, (IReadOnlyList<Widget>)children, onClose) { }
+
     public Dialog(bool isOpen, string title, params Widget[] children) :
-        this(isOpen, title, (IReadOnlyList<Widget>)children) { }
+        this(isOpen, title, (IReadOnlyList<Widget>)children, null) { }
 
     public override IReadOnlyList<Widget> GetChildren() => Children;
 }
@@ -186,10 +194,11 @@ public sealed record Scaffold(
     AppBar? TopBar = null,
     FloatingActionButton? Fab = null,
     Widget? BottomBar = null,
-    Drawer? SideDrawer = null) : Widget
+    Drawer? SideDrawer = null,
+    Dialog? ModalDialog = null) : Widget
 {
     public override IReadOnlyList<Widget> GetChildren() =>
-        new Widget?[] { TopBar, Body, Fab, BottomBar, SideDrawer }
+        new Widget?[] { TopBar, Body, Fab, BottomBar, SideDrawer, ModalDialog }
             .OfType<Widget>()
             .ToArray();
 }
@@ -380,8 +389,9 @@ public static class Widgets
         AppBar? appBar = null,
         FloatingActionButton? floatingActionButton = null,
         Widget? bottomBar = null,
-        Drawer? drawer = null) =>
-        new(body, appBar, floatingActionButton, bottomBar, drawer);
+        Drawer? drawer = null,
+        Dialog? dialog = null) =>
+        new(body, appBar, floatingActionButton, bottomBar, drawer, dialog);
 
     public static NavigationBar NavigationBar(
         int selectedIndex = 0,
@@ -410,4 +420,11 @@ public static class Widgets
         Action? onClose,
         params Widget[] children) =>
         new(isOpen, children, onClose);
+
+    public static Dialog Dialog(
+        bool isOpen,
+        string title,
+        Action? onClose = null,
+        params Widget[] children) =>
+        new(isOpen, title, onClose, children);
 }

@@ -221,6 +221,24 @@ public static class LayoutEngine
             });
         }
 
+        if (scaffold.ModalDialog is not null)
+        {
+            var dialogWidth = Math.Min(420, width - 32);
+            var dialogHeight = Math.Min(280, height - topHeight - bottomHeight - 32);
+            var dialog = LayoutWidget(
+                scaffold.ModalDialog,
+                new Constraints(dialogWidth, dialogWidth, dialogHeight, dialogHeight),
+                Offset.Zero);
+            children.Add(dialog with
+            {
+                Bounds = new Rect(
+                    (width - dialogWidth) / 2,
+                    topHeight + (bodyHeight - dialogHeight) / 2,
+                    dialogWidth,
+                    dialogHeight)
+            });
+        }
+
         return new LayoutNode(
             scaffold,
             new Rect(origin.X, origin.Y, width, height),

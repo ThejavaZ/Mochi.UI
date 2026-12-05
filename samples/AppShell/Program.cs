@@ -23,6 +23,7 @@ public sealed class AppShellPage : Component
         var fabClicks = UseState(0);
         var selectedTab = UseState(0);
         var drawerOpen = UseState(false);
+        var dialogOpen = UseState(false);
 
         return Scaffold(
             appBar: AppBar("Mochi Dashboard"),
@@ -37,7 +38,10 @@ public sealed class AppShellPage : Component
                 Text($"FAB clicks: {fabClicks.Value}", 16),
                 Button(
                     drawerOpen.Value ? "Close drawer" : "Open drawer",
-                    () => drawerOpen.Value = !drawerOpen.Value)),
+                    () => drawerOpen.Value = !drawerOpen.Value),
+                Button(
+                    dialogOpen.Value ? "Close dialog" : "Open dialog",
+                    () => dialogOpen.Value = !dialogOpen.Value)),
             floatingActionButton: FloatingActionButton(
                 $"＋ {fabClicks.Value}",
                 () => fabClicks.Value++),
@@ -62,6 +66,12 @@ public sealed class AppShellPage : Component
                     selectedTab.Value = 1;
                     drawerOpen.Value = false;
                 }),
-                Button("Close", () => drawerOpen.Value = false)));
+                Button("Close", () => drawerOpen.Value = false)),
+            dialog: Dialog(
+                dialogOpen.Value,
+                "Mochi Dialog",
+                () => dialogOpen.Value = false,
+                Text("This dialog is hosted by Scaffold.", 16),
+                Button("Close", () => dialogOpen.Value = false)));
     }
 }
