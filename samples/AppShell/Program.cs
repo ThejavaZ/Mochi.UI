@@ -29,20 +29,29 @@ public sealed class AppShellPage : Component
                 Text($"FAB clicks: {fabClicks.Value}", 16),
                 Button(
                     drawerOpen.Value ? "Close drawer" : "Open drawer",
-                    () => drawerOpen.Value = !drawerOpen.Value),
-                Drawer(
-                    drawerOpen.Value,
-                    Text("Navigation", 18),
-                    Button("Home", () => selectedTab.Value = 0),
-                    Button("Settings", () => selectedTab.Value = 1))),
+                    () => drawerOpen.Value = !drawerOpen.Value)),
             floatingActionButton: FloatingActionButton(
-                $"＋",
+                $"＋ {fabClicks.Value}",
                 () => fabClicks.Value++),
             bottomBar: NavigationBar(
                 selectedTab.Value,
                 value => selectedTab.Value = value,
                 "Home",
                 "Settings",
-                "Profile"));
+                "Profile"),
+            drawer: Drawer(
+                drawerOpen.Value,
+                Text("Navigation", 18),
+                Button("Home", () =>
+                {
+                    selectedTab.Value = 0;
+                    drawerOpen.Value = false;
+                }),
+                Button("Settings", () =>
+                {
+                    selectedTab.Value = 1;
+                    drawerOpen.Value = false;
+                }),
+                Button("Close", () => drawerOpen.Value = false)));
     }
 }

@@ -198,6 +198,18 @@ public static class LayoutEngine
             });
         }
 
+        if (scaffold.SideDrawer is not null)
+        {
+            var drawer = LayoutWidget(
+                scaffold.SideDrawer,
+                new Constraints(280, 280, bodyHeight, bodyHeight),
+                new Offset(0, topHeight));
+            children.Add(drawer with
+            {
+                Bounds = new Rect(0, topHeight, 280, bodyHeight)
+            });
+        }
+
         return new LayoutNode(
             scaffold,
             new Rect(origin.X, origin.Y, width, height),

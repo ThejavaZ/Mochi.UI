@@ -161,6 +161,17 @@ public sealed class WidgetTests
     }
 
     [Fact]
+    public void Scaffold_can_expose_a_side_drawer_slot()
+    {
+        var scaffold = Scaffold(
+            Text("Body"),
+            drawer: Drawer(true, Text("Menu")));
+
+        Assert.Equal(2, scaffold.GetChildren().Count);
+        Assert.Same(scaffold.SideDrawer, scaffold.GetChildren()[1]);
+    }
+
+    [Fact]
     public void Navigation_widgets_preserve_items_and_selection()
     {
         var bar = NavigationBar(1, null, "Home", "Settings");

@@ -185,10 +185,11 @@ public sealed record Scaffold(
     Widget Body,
     AppBar? TopBar = null,
     FloatingActionButton? Fab = null,
-    Widget? BottomBar = null) : Widget
+    Widget? BottomBar = null,
+    Drawer? SideDrawer = null) : Widget
 {
     public override IReadOnlyList<Widget> GetChildren() =>
-        new Widget?[] { TopBar, Body, Fab, BottomBar }
+        new Widget?[] { TopBar, Body, Fab, BottomBar, SideDrawer }
             .OfType<Widget>()
             .ToArray();
 }
@@ -360,8 +361,9 @@ public static class Widgets
         Widget body,
         AppBar? appBar = null,
         FloatingActionButton? floatingActionButton = null,
-        Widget? bottomBar = null) =>
-        new(body, appBar, floatingActionButton, bottomBar);
+        Widget? bottomBar = null,
+        Drawer? drawer = null) =>
+        new(body, appBar, floatingActionButton, bottomBar, drawer);
 
     public static NavigationBar NavigationBar(
         int selectedIndex = 0,
