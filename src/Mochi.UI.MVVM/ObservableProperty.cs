@@ -4,13 +4,6 @@ using System.Runtime.CompilerServices;
 namespace Mochi.UI.MVVM;
 
 /// <summary>
-/// Marks a field for automatic property generation with change notification.
-/// Use with [ObservableProperty] on a private field in a class inheriting ObservableObject.
-/// </summary>
-[AttributeUsage(AttributeTargets.Field)]
-public sealed class ObservablePropertyAttribute : Attribute;
-
-/// <summary>
 /// Manual implementation of observable properties without source generators.
 /// Use CreateProperty to generate a reactive property from a backing field.
 /// </summary>
