@@ -557,7 +557,9 @@ internal sealed class AvaloniaRenderer
                 UpdateDrawer(drawerPanel, element);
                 break;
             case MochiButton button when native is AControls.Button avaloniaButton:
-                avaloniaButton.Content = button.Label;
+                avaloniaButton.Content = button.IsLoading ? "..." : button.Label;
+                avaloniaButton.IsEnabled = button.IsEnabled;
+                ApplyButtonVariant(avaloniaButton, button.Variant, button.IsEnabled);
                 break;
         }
 
@@ -1152,6 +1154,39 @@ internal sealed class AvaloniaRenderer
         {
             var padding = modifier.Insets;
             border.Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom);
+        }
+    }
+
+    private static void ApplyButtonVariant(
+        AControls.Button button,
+        ButtonVariant variant,
+        bool isEnabled)
+    {
+        if (!isEnabled)
+        {
+            button.Background = Brushes.Gray;
+            button.Foreground = Brushes.DarkGray;
+            return;
+        }
+
+        switch (variant)
+        {
+            case ButtonVariant.Primary:
+                button.Background = new SolidColorBrush(Color.FromRgb(45, 93, 171));
+                button.Foreground = Brushes.White;
+                break;
+            case ButtonVariant.Secondary:
+                button.Background = new SolidColorBrush(Color.FromRgb(230, 230, 235));
+                button.Foreground = new SolidColorBrush(Color.FromRgb(45, 93, 171));
+                break;
+            case ButtonVariant.Danger:
+                button.Background = new SolidColorBrush(Color.FromRgb(180, 45, 45));
+                button.Foreground = Brushes.White;
+                break;
+            case ButtonVariant.Ghost:
+                button.Background = Brushes.Transparent;
+                button.Foreground = new SolidColorBrush(Color.FromRgb(45, 93, 171));
+                break;
         }
     }
 

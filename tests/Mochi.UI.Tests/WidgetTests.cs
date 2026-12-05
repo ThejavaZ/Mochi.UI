@@ -262,4 +262,69 @@ public sealed class WidgetTests
         Assert.Equal(20, icon.Size);
         Assert.True(clicked);
     }
+
+    [Fact]
+    public void Button_defaults_to_primary_variant()
+    {
+        var button = Button("Click", static () => { });
+
+        Assert.Equal(ButtonVariant.Primary, button.Variant);
+        Assert.True(button.IsEnabled);
+        Assert.False(button.IsLoading);
+    }
+
+    [Fact]
+    public void Button_variant_can_be_changed()
+    {
+        var button = Button("Delete", static () => { })
+            .WithVariant(ButtonVariant.Danger);
+
+        Assert.Equal(ButtonVariant.Danger, button.Variant);
+    }
+
+    [Fact]
+    public void Button_enabled_state_can_be_changed()
+    {
+        var button = Button("Save", static () => { })
+            .WithEnabled(false);
+
+        Assert.False(button.IsEnabled);
+    }
+
+    [Fact]
+    public void Button_loading_state_can_be_changed()
+    {
+        var button = Button("Submit", static () => { })
+            .WithLoading(true);
+
+        Assert.True(button.IsLoading);
+    }
+
+    [Fact]
+    public void Button_factory_supports_all_options()
+    {
+        var button = Button(
+            "Save",
+            static () => { },
+            variant: ButtonVariant.Secondary,
+            isEnabled: false,
+            isLoading: true);
+
+        Assert.Equal(ButtonVariant.Secondary, button.Variant);
+        Assert.False(button.IsEnabled);
+        Assert.True(button.IsLoading);
+    }
+
+    [Fact]
+    public void Button_with_modifier_preserves_variant()
+    {
+        var button = Button(
+            Modifier.Empty.Width(200),
+            "Save",
+            static () => { })
+            .WithVariant(ButtonVariant.Danger);
+
+        Assert.Equal(ButtonVariant.Danger, button.Variant);
+        Assert.Equal(200, button.Layout.FixedWidth);
+    }
 }

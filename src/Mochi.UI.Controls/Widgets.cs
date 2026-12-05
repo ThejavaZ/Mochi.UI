@@ -82,12 +82,33 @@ public sealed record Stack(IReadOnlyList<Widget> Children) : Widget
 
 public sealed record Spacer(double Width = 0, double Height = 0) : Widget;
 
+public enum ButtonVariant
+{
+    Primary,
+    Secondary,
+    Danger,
+    Ghost
+}
+
 public sealed record Button(string Label, Action OnClick) : Widget
 {
+    public ButtonVariant Variant { get; init; } = ButtonVariant.Primary;
+    public bool IsEnabled { get; init; } = true;
+    public bool IsLoading { get; init; } = false;
+
     public Button(Modifier modifier, string label, Action onClick) : this(label, onClick)
     {
         Layout = modifier;
     }
+
+    public Button WithVariant(ButtonVariant variant) =>
+        this with { Variant = variant };
+
+    public Button WithEnabled(bool enabled) =>
+        this with { IsEnabled = enabled };
+
+    public Button WithLoading(bool loading) =>
+        this with { IsLoading = loading };
 }
 
 public sealed record TextField(
@@ -338,6 +359,22 @@ public static class Widgets
     public static Button Button(string label, Action onClick) => new(label, onClick);
 
     public static Button Button(Modifier modifier, string label, Action onClick) => new(modifier, label, onClick);
+
+    public static Button Button(
+        string label,
+        Action onClick,
+        ButtonVariant variant = ButtonVariant.Primary,
+        bool isEnabled = true,
+        bool isLoading = false)
+    {
+        var button = new Button(label, onClick);
+        return button with
+        {
+            Variant = variant,
+            IsEnabled = isEnabled,
+            IsLoading = isLoading
+        };
+    }
 
     public static TextField TextField(
         string value = "",
