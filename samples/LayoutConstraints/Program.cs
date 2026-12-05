@@ -1,6 +1,7 @@
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
 using Mochi.UI.Hosting.Avalonia;
+using Mochi.UI.Layout;
 using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
@@ -20,6 +21,9 @@ public sealed class ConstraintsPage : Component
         var intrinsicSize = new Size(600, 120);
         var constrainedSize = viewport.Constrain(intrinsicSize);
         var tightConstraints = viewport.Tighten(new Size(240, 80));
+        var layout = LayoutEngine.Layout(
+            Column(Text("First"), Text("Second")),
+            viewport);
 
         return Column(
             Modifier.Empty
@@ -34,6 +38,9 @@ public sealed class ConstraintsPage : Component
             Text(
                 $"Tight size: {tightConstraints.MinWidth} x {tightConstraints.MinHeight}",
                 14),
-            Text("These values are calculated by Mochi.Core.", 14));
+            Text($"Column size: {layout.Bounds.Width} x {layout.Bounds.Height}", 14),
+            Text($"First child Y: {layout.Children[0].Bounds.Y}", 14),
+            Text($"Second child Y: {layout.Children[1].Bounds.Y}", 14),
+            Text("These values are calculated by Mochi.UI.Layout.", 14));
     }
 }

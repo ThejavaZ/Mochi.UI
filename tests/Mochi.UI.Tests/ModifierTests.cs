@@ -1,4 +1,6 @@
 using Mochi.UI.Core;
+using Mochi.UI.Layout;
+using static Mochi.UI.Controls.Widgets;
 
 namespace Mochi.UI.Tests;
 
@@ -29,6 +31,28 @@ public sealed class ModifierTests
         Assert.Equal(240, tight.MaxWidth);
         Assert.Equal(80, tight.MinHeight);
         Assert.Equal(80, tight.MaxHeight);
+    }
+
+    [Fact]
+    public void LayoutEngine_stacks_column_children_vertically()
+    {
+        var layout = LayoutEngine.Layout(
+            Column(Text("One"), Text("Two")),
+            new Constraints(0, 400, 0, 400));
+
+        Assert.Equal(2, layout.Children.Count);
+        Assert.True(layout.Children[1].Bounds.Y > layout.Children[0].Bounds.Y);
+    }
+
+    [Fact]
+    public void LayoutEngine_places_row_children_horizontally()
+    {
+        var layout = LayoutEngine.Layout(
+            Row(Text("One"), Text("Two")),
+            new Constraints(0, 400, 0, 400));
+
+        Assert.Equal(2, layout.Children.Count);
+        Assert.True(layout.Children[1].Bounds.X > layout.Children[0].Bounds.X);
     }
 
     [Fact]

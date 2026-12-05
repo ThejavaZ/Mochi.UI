@@ -14,6 +14,7 @@
     <Project Path="src/Mochi.UI.Controls/Mochi.UI.Controls.csproj" />
     <Project Path="src/Mochi.UI.Core/Mochi.UI.Core.csproj" />
     <Project Path="src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj" />
+    <Project Path="src/Mochi.UI.Layout/Mochi.UI.Layout.csproj" />
     <Project Path="src/Mochi.UI.Runtime/Mochi.UI.Runtime.csproj" />
   </Folder>
   <Folder Name="/tests/">
