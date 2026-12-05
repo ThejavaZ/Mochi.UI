@@ -34,6 +34,14 @@ internal sealed class AvaloniaRenderer
             Row => CreatePanel(Orientation.Horizontal),
             Box or Stack => new AControls.Panel(),
             Spacer => new AControls.Border(),
+            TextField => new AControls.TextBox().Also(textBox =>
+                textBox.TextChanged += (_, _) =>
+                {
+                    if (element.Widget is TextField currentTextField)
+                    {
+                        currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
+                    }
+                }),
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -72,6 +80,15 @@ internal sealed class AvaloniaRenderer
             case Spacer spacer when native is AControls.Border spacerBorder:
                 spacerBorder.Width = spacer.Width > 0 ? spacer.Width : double.NaN;
                 spacerBorder.Height = spacer.Height > 0 ? spacer.Height : double.NaN;
+                break;
+            case TextField textField when native is AControls.TextBox textBox:
+                if (textBox.Text != textField.Value)
+                {
+                    textBox.Text = textField.Value;
+                }
+
+                textBox.PlaceholderText = textField.Placeholder;
+                textBox.PasswordChar = textField.IsPassword ? '•' : '\0';
                 break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;

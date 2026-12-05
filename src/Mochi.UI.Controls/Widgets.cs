@@ -62,6 +62,12 @@ public sealed record Button(string Label, Action OnClick) : Widget
     }
 }
 
+public sealed record TextField(
+    string Value = "",
+    string Placeholder = "",
+    Action<string>? OnChanged = null,
+    bool IsPassword = false) : Widget;
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -88,4 +94,11 @@ public static class Widgets
     public static Button Button(string label, Action onClick) => new(label, onClick);
 
     public static Button Button(Modifier modifier, string label, Action onClick) => new(modifier, label, onClick);
+
+    public static TextField TextField(
+        string value = "",
+        string placeholder = "",
+        Action<string>? onChanged = null,
+        bool isPassword = false) =>
+        new(value, placeholder, onChanged, isPassword);
 }

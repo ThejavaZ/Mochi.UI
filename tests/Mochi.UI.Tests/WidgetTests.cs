@@ -27,4 +27,18 @@ public sealed class WidgetTests
         Assert.Equal(children, Box(children).GetChildren());
         Assert.Equal(children, Stack(children).GetChildren());
     }
+
+    [Fact]
+    public void TextField_carries_value_placeholder_and_change_handler()
+    {
+        var changed = string.Empty;
+        var field = TextField("initial", "Email", value => changed = value, isPassword: true);
+
+        field.OnChanged!("updated");
+
+        Assert.Equal("initial", field.Value);
+        Assert.Equal("Email", field.Placeholder);
+        Assert.True(field.IsPassword);
+        Assert.Equal("updated", changed);
+    }
 }

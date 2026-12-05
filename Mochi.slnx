@@ -3,6 +3,7 @@
     <Project Path="samples/Counter/Counter.csproj" />
     <Project Path="samples/HelloWorld/HelloWorld.csproj" />
     <Project Path="samples/Layout/Layout.csproj" />
+    <Project Path="samples/Login/Login.csproj" />
     <Project Path="samples/Reconciliation/Reconciliation.csproj" />
   </Folder>
   <Folder Name="/src/">

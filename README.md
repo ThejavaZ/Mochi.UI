@@ -26,6 +26,12 @@ dotnet run --project samples/HelloWorld
 dotnet run --project samples/Layout
 ```
 
+The login sample demonstrates controlled text fields:
+
+```bash
+dotnet run --project samples/Login
+```
+
 The reconciliation sample demonstrates dynamic children and stable keys:
 
 ```bash
