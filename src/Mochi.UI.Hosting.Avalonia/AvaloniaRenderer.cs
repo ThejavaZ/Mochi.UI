@@ -906,12 +906,8 @@ internal sealed class AvaloniaRenderer
         var childControl = Create(child);
         _controls[child] = childControl;
         Update(child, childControl);
+        AControls.ToolTip.SetTip(childControl, tooltip.Message);
         panel.Children.Add(childControl);
-        panel.Children.Add(new AControls.TextBlock
-        {
-            Text = tooltip.Message,
-            Foreground = Brush(_theme.Text)
-        });
     }
 
     private void UpdateChildrenFromOffset(
