@@ -68,6 +68,30 @@ public sealed class ModifierTests
     }
 
     [Fact]
+    public void Main_axis_center_moves_column_children_into_free_space()
+    {
+        var layout = LayoutEngine.Layout(
+            Column(
+                Modifier.Empty
+                    .FillMaxHeightOfParent()
+                    .Align(MainAxisAlignment.Center, CrossAxisAlignment.Start),
+                Text("Centered")),
+            new Constraints(0, 300, 0, 300));
+
+        Assert.True(layout.Children[0].Bounds.Y > 0);
+    }
+
+    [Fact]
+    public void Width_modifier_overrides_intrinsic_size_within_constraints()
+    {
+        var layout = LayoutEngine.Layout(
+            Text("Small").WithLayout(Modifier.Empty.Width(200)),
+            new Constraints(0, 300, 0, 100));
+
+        Assert.Equal(200, layout.Bounds.Width);
+    }
+
+    [Fact]
     public void Padding_creates_uniform_insets()
     {
         var modifier = Modifier.Empty.Padding(24);

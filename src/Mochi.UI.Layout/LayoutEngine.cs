@@ -84,6 +84,38 @@ public static class LayoutEngine
             maxWidth + insets.Left + insets.Right,
             contentHeight));
         size = ApplyFill(column, constraints, size);
+        var availableCross = Math.Max(0, size.Width - insets.Left - insets.Right);
+        var totalChildren = children.Sum(child => child.Bounds.Height);
+        var freeSpace = Math.Max(0, size.Height - insets.Top - insets.Bottom - totalChildren - gap);
+        var (leading, distributedGap) = Distribute(
+            column.Layout.MainAxis,
+            freeSpace,
+            children.Count,
+            12);
+        y = insets.Top + leading;
+
+        for (var index = 0; index < children.Count; index++)
+        {
+            var child = children[index];
+            var childWidth = column.Layout.CrossAxis == CrossAxisAlignment.Stretch
+                ? availableCross
+                : child.Bounds.Width;
+            var childX = CrossOffset(
+                column.Layout.CrossAxis,
+                availableCross,
+                childWidth,
+                insets.Left);
+            children[index] = child with
+            {
+                Bounds = child.Bounds with
+                {
+                    X = childX,
+                    Y = y,
+                    Width = childWidth
+                }
+            };
+            y += child.Bounds.Height + distributedGap;
+        }
 
         return new LayoutNode(
             column,
@@ -145,6 +177,38 @@ public static class LayoutEngine
             contentWidth,
             maxHeight + insets.Top + insets.Bottom));
         size = ApplyFill(row, constraints, size);
+        var availableCross = Math.Max(0, size.Height - insets.Top - insets.Bottom);
+        var totalChildren = children.Sum(child => child.Bounds.Width);
+        var freeSpace = Math.Max(0, size.Width - insets.Left - insets.Right - totalChildren - gap);
+        var (leading, distributedGap) = Distribute(
+            row.Layout.MainAxis,
+            freeSpace,
+            children.Count,
+            12);
+        x = insets.Left + leading;
+
+        for (var index = 0; index < children.Count; index++)
+        {
+            var child = children[index];
+            var childHeight = row.Layout.CrossAxis == CrossAxisAlignment.Stretch
+                ? availableCross
+                : child.Bounds.Height;
+            var childY = CrossOffset(
+                row.Layout.CrossAxis,
+                availableCross,
+                childHeight,
+                insets.Top);
+            children[index] = child with
+            {
+                Bounds = child.Bounds with
+                {
+                    X = x,
+                    Y = childY,
+                    Height = childHeight
+                }
+            };
+            x += child.Bounds.Width + distributedGap;
+        }
 
         return new LayoutNode(
             row,
@@ -215,11 +279,75 @@ public static class LayoutEngine
             Math.Max(0, constraints.MaxHeight - insets.Top - insets.Bottom));
 
     private static Size ApplyFill(Widget widget, Constraints constraints, Size size) =>
-        new(
-            widget.Layout.FillMaxWidth && !double.IsInfinity(constraints.MaxWidth)
-                ? constraints.MaxWidth
-                : size.Width,
-            widget.Layout.FillMaxHeight && !double.IsInfinity(constraints.MaxHeight)
-                ? constraints.MaxHeight
-                : size.Height);
+        constraints.Constrain(new Size(
+            ResolveDimension(
+                size.Width,
+                widget.Layout.FixedWidth,
+                widget.Layout.MinimumWidth,
+                widget.Layout.MaximumWidth,
+                widget.Layout.FillMaxWidth ? constraints.MaxWidth : null),
+            ResolveDimension(
+                size.Height,
+                widget.Layout.FixedHeight,
+                widget.Layout.MinimumHeight,
+                widget.Layout.MaximumHeight,
+                widget.Layout.FillMaxHeight ? constraints.MaxHeight : null)));
+
+    private static double ResolveDimension(
+        double value,
+        double? fixedValue,
+        double? minimum,
+        double? maximum,
+        double? fillValue)
+    {
+        var resolved = fixedValue ?? fillValue ?? value;
+        if (minimum is not null)
+        {
+            resolved = Math.Max(resolved, minimum.Value);
+        }
+
+        if (maximum is not null)
+        {
+            resolved = Math.Min(resolved, maximum.Value);
+        }
+
+        return resolved;
+    }
+
+    private static (double Leading, double Gap) Distribute(
+        MainAxisAlignment alignment,
+        double freeSpace,
+        int count,
+        double baseGap)
+    {
+        if (count == 0)
+        {
+            return (0, baseGap);
+        }
+
+        return alignment switch
+        {
+            MainAxisAlignment.Center => (freeSpace / 2, baseGap),
+            MainAxisAlignment.End => (freeSpace, baseGap),
+            MainAxisAlignment.SpaceBetween when count > 1 =>
+                (0, baseGap + freeSpace / (count - 1)),
+            MainAxisAlignment.SpaceAround =>
+                (freeSpace / count / 2, baseGap + freeSpace / count),
+            MainAxisAlignment.SpaceEvenly =>
+                (freeSpace / (count + 1), baseGap + freeSpace / (count + 1)),
+            _ => (0, baseGap)
+        };
+    }
+
+    private static double CrossOffset(
+        CrossAxisAlignment alignment,
+        double available,
+        double child,
+        double start) =>
+        start + (alignment switch
+        {
+            CrossAxisAlignment.Center => (available - child) / 2,
+            CrossAxisAlignment.End => available - child,
+            _ => 0
+        });
 }

@@ -30,6 +30,24 @@ public enum LayoutAlignment
     Stretch
 }
 
+public enum MainAxisAlignment
+{
+    Start,
+    Center,
+    End,
+    SpaceBetween,
+    SpaceAround,
+    SpaceEvenly
+}
+
+public enum CrossAxisAlignment
+{
+    Start,
+    Center,
+    End,
+    Stretch
+}
+
 public sealed record Modifier
 {
     public static Modifier Empty { get; } = new();
@@ -38,6 +56,14 @@ public sealed record Modifier
     public bool FillMaxWidth { get; init; }
     public bool FillMaxHeight { get; init; }
     public double FlexWeight { get; init; }
+    public double? FixedWidth { get; init; }
+    public double? FixedHeight { get; init; }
+    public double? MinimumWidth { get; init; }
+    public double? MaximumWidth { get; init; }
+    public double? MinimumHeight { get; init; }
+    public double? MaximumHeight { get; init; }
+    public MainAxisAlignment MainAxis { get; init; } = MainAxisAlignment.Start;
+    public CrossAxisAlignment CrossAxis { get; init; } = CrossAxisAlignment.Start;
     public LayoutAlignment HorizontalAlignment { get; init; } = LayoutAlignment.Start;
     public LayoutAlignment VerticalAlignment { get; init; } = LayoutAlignment.Start;
 
@@ -58,6 +84,35 @@ public sealed record Modifier
         weight > 0
             ? this with { FlexWeight = weight }
             : throw new ArgumentOutOfRangeException(nameof(weight));
+
+    public Modifier Width(double value) => value >= 0
+        ? this with { FixedWidth = value }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public Modifier Height(double value) => value >= 0
+        ? this with { FixedHeight = value }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public Modifier MinWidth(double value) => value >= 0
+        ? this with { MinimumWidth = value }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public Modifier MaxWidth(double value) => value >= 0
+        ? this with { MaximumWidth = value }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public Modifier MinHeight(double value) => value >= 0
+        ? this with { MinimumHeight = value }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public Modifier MaxHeight(double value) => value >= 0
+        ? this with { MaximumHeight = value }
+        : throw new ArgumentOutOfRangeException(nameof(value));
+
+    public Modifier Align(
+        MainAxisAlignment mainAxis,
+        CrossAxisAlignment crossAxis) =>
+        this with { MainAxis = mainAxis, CrossAxis = crossAxis };
 
     public Modifier Center() => this with
     {
