@@ -15,6 +15,7 @@ internal sealed class AvaloniaRenderer
 {
     private readonly ThemeData _theme;
     private readonly Dictionary<Element, AControls.Control> _controls = [];
+    private int _updateDepth;
 
     public AvaloniaRenderer(ThemeData theme) => _theme = theme;
 
@@ -64,6 +65,11 @@ internal sealed class AvaloniaRenderer
                         textBox.Focus(NavigationMethod.Pointer);
                     textBox.TextChanged += (_, _) =>
                     {
+                        if (_updateDepth > 0)
+                        {
+                            return;
+                        }
+
                         if (element.Widget is TextField currentTextField)
                         {
                             currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
@@ -83,6 +89,11 @@ internal sealed class AvaloniaRenderer
             }.Also(textBox =>
                 textBox.TextChanged += (_, _) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (element.Widget is PasswordField currentPasswordField)
                     {
                         currentPasswordField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
@@ -94,6 +105,11 @@ internal sealed class AvaloniaRenderer
             }.Also(comboBox =>
                 comboBox.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "SelectedIndex" &&
                         element.Widget is Select currentSelect)
                     {
@@ -106,6 +122,11 @@ internal sealed class AvaloniaRenderer
             }.Also(datePicker =>
                 datePicker.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "SelectedDate" &&
                         element.Widget is DatePicker currentDatePicker)
                     {
@@ -118,6 +139,11 @@ internal sealed class AvaloniaRenderer
             }.Also(timePicker =>
                 timePicker.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "SelectedTime" &&
                         element.Widget is TimePicker currentTimePicker)
                     {
@@ -127,6 +153,11 @@ internal sealed class AvaloniaRenderer
             Calendar => new AControls.Calendar().Also(calendar =>
                 calendar.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "SelectedDate" &&
                         element.Widget is Calendar currentCalendar)
                     {
@@ -136,6 +167,11 @@ internal sealed class AvaloniaRenderer
             Checkbox => new AControls.CheckBox().Also(checkBox =>
                 checkBox.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "IsChecked" &&
                         element.Widget is Checkbox currentCheckbox)
                     {
@@ -145,6 +181,11 @@ internal sealed class AvaloniaRenderer
             Switch => new APrimitives.ToggleButton().Also(toggleSwitch =>
                 toggleSwitch.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "IsChecked" &&
                         element.Widget is Switch currentSwitch)
                     {
@@ -154,6 +195,11 @@ internal sealed class AvaloniaRenderer
             RadioButton => new AControls.RadioButton().Also(radioButton =>
                 radioButton.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "IsChecked" &&
                         element.Widget is RadioButton currentRadioButton)
                     {
@@ -163,6 +209,11 @@ internal sealed class AvaloniaRenderer
             Slider => new AControls.Slider().Also(slider =>
                 slider.PropertyChanged += (_, args) =>
                 {
+                    if (_updateDepth > 0)
+                    {
+                        return;
+                    }
+
                     if (args.Property.Name == "Value" &&
                         element.Widget is Slider currentSlider)
                     {
@@ -242,6 +293,19 @@ internal sealed class AvaloniaRenderer
     }
 
     private void Update(Element element, AControls.Control root)
+    {
+        _updateDepth++;
+        try
+        {
+            UpdateCore(element, root);
+        }
+        finally
+        {
+            _updateDepth--;
+        }
+    }
+
+    private void UpdateCore(Element element, AControls.Control root)
     {
         var native = GetNativeControl(root);
 
