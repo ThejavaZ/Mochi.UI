@@ -335,14 +335,16 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateCardChildren(AControls.Panel panel, Element element)
     {
-        var controls = element.Children
-            .Select(Render)
-            .ToArray();
-
-        panel.Children.Clear();
-
-        foreach (var control in controls)
+        while (panel.Children.Count > 0)
         {
+            panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+
+        foreach (var child in element.Children)
+        {
+            var control = Create(child);
+            _controls[child] = control;
+            Update(child, control);
             panel.Children.Add(control);
         }
     }
@@ -352,21 +354,26 @@ internal sealed class AvaloniaRenderer
         Dialog dialog,
         Element element)
     {
-        if (panel.Children.Count == 0)
+        while (panel.Children.Count > 0)
         {
-            panel.Children.Add(new AControls.TextBlock
-            {
-                FontSize = 20,
-                FontWeight = FontWeight.Bold
-            });
+            panel.Children.RemoveAt(panel.Children.Count - 1);
         }
 
-        if (panel.Children[0] is AControls.TextBlock title)
+        panel.Children.Add(new AControls.TextBlock
         {
-            title.Text = dialog.Title;
-        }
+            Text = dialog.Title,
+            FontSize = 20,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brush(_theme.Text)
+        });
 
-        UpdateChildrenFromOffset(panel, element.Children, 1);
+        foreach (var child in element.Children)
+        {
+            var control = Create(child);
+            _controls[child] = control;
+            Update(child, control);
+            panel.Children.Add(control);
+        }
     }
 
     private void UpdateTooltip(
@@ -374,22 +381,21 @@ internal sealed class AvaloniaRenderer
         Tooltip tooltip,
         Element element)
     {
-        while (panel.Children.Count < 2)
+        while (panel.Children.Count > 0)
         {
-            panel.Children.Add(new AControls.TextBlock());
+            panel.Children.RemoveAt(panel.Children.Count - 1);
         }
 
-        var childControl = Render(element.Children[0]);
-        if (!ReferenceEquals(panel.Children[0], childControl))
+        var child = element.Children[0];
+        var childControl = Create(child);
+        _controls[child] = childControl;
+        Update(child, childControl);
+        panel.Children.Add(childControl);
+        panel.Children.Add(new AControls.TextBlock
         {
-            panel.Children.RemoveAt(0);
-            panel.Children.Insert(0, childControl);
-        }
-
-        if (panel.Children[1] is AControls.TextBlock message)
-        {
-            message.Text = tooltip.Message;
-        }
+            Text = tooltip.Message,
+            Foreground = Brush(_theme.Text)
+        });
     }
 
     private void UpdateChildrenFromOffset(
