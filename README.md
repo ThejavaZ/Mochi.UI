@@ -38,6 +38,12 @@ The controls sample demonstrates controlled checkboxes and switches:
 dotnet run --project samples/Controls
 ```
 
+The native input probe isolates Avalonia keyboard input from Mochi's runtime:
+
+```bash
+dotnet run --project samples/NativeInputProbe
+```
+
 The reconciliation sample demonstrates dynamic children and stable keys:
 
 ```bash
