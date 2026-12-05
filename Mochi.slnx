@@ -11,4 +11,7 @@
     <Project Path="src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj" />
     <Project Path="src/Mochi.UI.Runtime/Mochi.UI.Runtime.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mochi.UI.Tests/Mochi.UI.Tests.csproj" />
+  </Folder>
 </Solution>

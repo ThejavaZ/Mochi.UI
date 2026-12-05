@@ -32,6 +32,12 @@ The reconciliation sample demonstrates dynamic children:
 dotnet run --project samples/Reconciliation
 ```
 
+Run the automated tests:
+
+```bash
+dotnet test Mochi.slnx
+```
+
 Avalonia is intentionally isolated in `Mochi.UI.Hosting.Avalonia` and is
 temporary. It will be replaced by GG.UI's own renderer after the runtime API is
 validated. The public name and namespaces remain provisional during the MVP.
