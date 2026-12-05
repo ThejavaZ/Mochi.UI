@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
@@ -114,6 +115,14 @@ internal sealed class AvaloniaApp<TComponent> : Application
             _component.Unmount();
         };
         _window.SizeChanged += (_, _) => ScheduleRebuild();
+        _window.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Escape &&
+                TryCloseTopOverlay(_elementTree.Root?.Widget))
+            {
+                args.Handled = true;
+            }
+        };
         desktop.MainWindow = _window;
         _window.Show();
         _window.Activate();
@@ -123,6 +132,38 @@ internal sealed class AvaloniaApp<TComponent> : Application
         new(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
 
     private void ScheduleRebuild() => _scheduler.Schedule(Rebuild);
+
+    private static bool TryCloseTopOverlay(Widget? widget)
+    {
+        if (widget is null)
+        {
+            return false;
+        }
+
+        var children = widget.GetChildren();
+        for (var index = children.Count - 1; index >= 0; index--)
+        {
+            if (TryCloseTopOverlay(children[index]))
+            {
+                return true;
+            }
+        }
+
+        switch (widget)
+        {
+            case BottomSheet { IsOpen: true } sheet when sheet.OnClose is not null:
+                sheet.OnClose();
+                return true;
+            case Dialog { IsOpen: true } dialog when dialog.OnClose is not null:
+                dialog.OnClose();
+                return true;
+            case Drawer { IsOpen: true } drawer when drawer.OnClose is not null:
+                drawer.OnClose();
+                return true;
+            default:
+                return false;
+        }
+    }
 
     private void Rebuild()
     {
