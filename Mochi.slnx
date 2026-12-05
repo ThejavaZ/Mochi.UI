@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/Counter/Counter.csproj" />
+    <Project Path="samples/Reconciliation/Reconciliation.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Mochi.UI.Controls/Mochi.UI.Controls.csproj" />
