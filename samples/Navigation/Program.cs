@@ -73,29 +73,15 @@ public sealed class NavigationApp : Component
                     "mochi-navigation",
                     "stack.json")));
         _navigation.Changed += RequestRebuild;
-        _navigation.BeforeNavigate += async (navigationEvent, cancellationToken) =>
-        {
-            if (navigationEvent.To == "/settings")
-            {
-                await Task.Delay(300, cancellationToken);
-            }
-            return true;
-        };
+        _navigation.BeforeNavigate += (_, _) => Task.FromResult(true);
         _navigation.NavigationFailed += error =>
             Console.WriteLine($"Navigation failed: {error}");
 
-        if (_navigation.CanRestore && _navigation.RestoreStack())
+        _navigation.Start("/");
+
+        if (DeepLink.InitialRoute is not null)
         {
-            Console.WriteLine($"Restored navigation to {_navigation.CurrentPath}");
-        }
-        else if (DeepLink.InitialRoute is not null &&
-                 _navigation.Push(DeepLink.InitialRoute))
-        {
-            Console.WriteLine($"Opened deep link: {DeepLink.InitialRoute}");
-        }
-        else
-        {
-            _navigation.Start("/");
+            _navigation.Push(DeepLink.InitialRoute);
         }
     }
 
