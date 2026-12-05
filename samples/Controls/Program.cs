@@ -58,6 +58,8 @@ public sealed class ControlsPage : Component
                 Button("Close", () => dialogOpen.Value = false)),
             Alert("Settings loaded", "Success"),
             Snackbar("Changes saved"),
+            ProgressRing(true, 28),
+            Tooltip("This is an inline tooltip", Text("Hover target", 14)),
             Text($"Accepted: {accepted.Value}", 16),
             Text($"Notifications: {notifications.Value}", 16));
     }

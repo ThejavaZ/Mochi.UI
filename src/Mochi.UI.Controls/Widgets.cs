@@ -95,6 +95,8 @@ public sealed record ProgressBar(
     double Maximum = 100,
     bool IsIndeterminate = false) : Widget;
 
+public sealed record ProgressRing(bool IsActive = true, double Size = 32) : Widget;
+
 public sealed record Divider(double Thickness = 1) : Widget;
 
 public sealed record Card(IReadOnlyList<Widget> Children) : Widget
@@ -139,6 +141,11 @@ public sealed record Dialog(
 public sealed record Alert(string Message, string Severity = "Info") : Widget;
 
 public sealed record Snackbar(string Message, bool IsVisible = true) : Widget;
+
+public sealed record Tooltip(string Message, Widget Child) : Widget
+{
+    public override IReadOnlyList<Widget> GetChildren() => [Child];
+}
 
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
@@ -208,6 +215,9 @@ public static class Widgets
 
     public static Divider Divider(double thickness = 1) => new(thickness);
 
+    public static ProgressRing ProgressRing(bool isActive = true, double size = 32) =>
+        new(isActive, size);
+
     public static Card Card(params Widget[] children) => new(children);
 
     public static Card Card(Modifier modifier, params Widget[] children) => new(modifier, children);
@@ -227,4 +237,7 @@ public static class Widgets
 
     public static Snackbar Snackbar(string message, bool isVisible = true) =>
         new(message, isVisible);
+
+    public static Tooltip Tooltip(string message, Widget child) =>
+        new(message, child);
 }

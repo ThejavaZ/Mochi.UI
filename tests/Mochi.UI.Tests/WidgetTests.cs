@@ -101,4 +101,16 @@ public sealed class WidgetTests
         Assert.Equal("Success", alert.Severity);
         Assert.False(snackbar.IsVisible);
     }
+
+    [Fact]
+    public void ProgressRing_and_tooltip_preserve_configuration()
+    {
+        var ring = ProgressRing(true, 24);
+        var tooltip = Tooltip("Help", Text("Target"));
+
+        Assert.True(ring.IsActive);
+        Assert.Equal(24, ring.Size);
+        Assert.Equal("Help", tooltip.Message);
+        Assert.Single(tooltip.GetChildren());
+    }
 }

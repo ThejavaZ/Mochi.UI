@@ -105,6 +105,12 @@ internal sealed class AvaloniaRenderer
             {
                 MinWidth = 240
             },
+            ProgressRing => new AControls.ProgressBar
+            {
+                IsIndeterminate = true,
+                Width = 32,
+                Height = 32
+            },
             Divider => new AControls.Border(),
             Card => new AControls.Border
             {
@@ -145,6 +151,12 @@ internal sealed class AvaloniaRenderer
                 {
                     Foreground = Brushes.White
                 }
+            },
+            Tooltip => new AControls.Border
+            {
+                Padding = new Thickness(8),
+                Background = Brushes.LightGray,
+                Child = CreatePanel(Orientation.Vertical)
             },
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
@@ -238,6 +250,11 @@ internal sealed class AvaloniaRenderer
                 }
 
                 break;
+            case ProgressRing ring when native is AControls.ProgressBar progressRing:
+                progressRing.IsIndeterminate = ring.IsActive;
+                progressRing.Width = ring.Size;
+                progressRing.Height = ring.Size;
+                break;
             case Divider divider when native is AControls.Border dividerBorder:
                 dividerBorder.Height = divider.Thickness;
                 dividerBorder.Background = Brushes.Gray;
@@ -273,6 +290,9 @@ internal sealed class AvaloniaRenderer
             case Snackbar snackbar when native is AControls.TextBlock snackbarText:
                 root.IsVisible = snackbar.IsVisible;
                 snackbarText.Text = snackbar.Message;
+                break;
+            case Tooltip tooltip when native is AControls.Panel tooltipPanel:
+                UpdateTooltip(tooltipPanel, tooltip, element);
                 break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
@@ -328,6 +348,29 @@ internal sealed class AvaloniaRenderer
         }
 
         UpdateChildrenFromOffset(panel, element.Children, 1);
+    }
+
+    private void UpdateTooltip(
+        AControls.Panel panel,
+        Tooltip tooltip,
+        Element element)
+    {
+        while (panel.Children.Count < 2)
+        {
+            panel.Children.Add(new AControls.TextBlock());
+        }
+
+        var childControl = Render(element.Children[0]);
+        if (!ReferenceEquals(panel.Children[0], childControl))
+        {
+            panel.Children.RemoveAt(0);
+            panel.Children.Insert(0, childControl);
+        }
+
+        if (panel.Children[1] is AControls.TextBlock message)
+        {
+            message.Text = tooltip.Message;
+        }
     }
 
     private void UpdateChildrenFromOffset(
