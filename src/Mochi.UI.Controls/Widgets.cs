@@ -68,6 +68,35 @@ public sealed record TextField(
     Action<string>? OnChanged = null,
     bool IsPassword = false) : Widget;
 
+public sealed record PasswordField(
+    string Value = "",
+    string Placeholder = "",
+    Action<string>? OnChanged = null) : Widget;
+
+public sealed record Select(
+    IReadOnlyList<string> Options,
+    int SelectedIndex = -1,
+    Action<int>? OnChanged = null) : Widget
+{
+    public Select(
+        int selectedIndex = -1,
+        Action<int>? onChanged = null,
+        params string[] options) :
+        this((IReadOnlyList<string>)options, selectedIndex, onChanged) { }
+}
+
+public sealed record DatePicker(
+    DateTime? SelectedDate = null,
+    Action<DateTime?>? OnChanged = null) : Widget;
+
+public sealed record TimePicker(
+    TimeSpan? SelectedTime = null,
+    Action<TimeSpan?>? OnChanged = null) : Widget;
+
+public sealed record Calendar(
+    DateTime? SelectedDate = null,
+    Action<DateTime?>? OnChanged = null) : Widget;
+
 public sealed record Checkbox(
     bool IsChecked = false,
     string Label = "",
@@ -180,6 +209,33 @@ public static class Widgets
         Action<string>? onChanged = null,
         bool isPassword = false) =>
         new(value, placeholder, onChanged, isPassword);
+
+    public static PasswordField PasswordField(
+        string value = "",
+        string placeholder = "",
+        Action<string>? onChanged = null) =>
+        new(value, placeholder, onChanged);
+
+    public static Select Select(
+        int selectedIndex = -1,
+        Action<int>? onChanged = null,
+        params string[] options) =>
+        new(options, selectedIndex, onChanged);
+
+    public static DatePicker DatePicker(
+        DateTime? selectedDate = null,
+        Action<DateTime?>? onChanged = null) =>
+        new(selectedDate, onChanged);
+
+    public static TimePicker TimePicker(
+        TimeSpan? selectedTime = null,
+        Action<TimeSpan?>? onChanged = null) =>
+        new(selectedTime, onChanged);
+
+    public static Calendar Calendar(
+        DateTime? selectedDate = null,
+        Action<DateTime?>? onChanged = null) =>
+        new(selectedDate, onChanged);
 
     public static Checkbox Checkbox(
         bool isChecked = false,

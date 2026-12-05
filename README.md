@@ -38,6 +38,13 @@ The controls sample demonstrates controlled checkboxes and switches:
 dotnet run --project samples/Controls
 ```
 
+The advanced inputs sample demonstrates password, select, date and time
+controls:
+
+```bash
+dotnet run --project samples/AdvancedInputs
+```
+
 The native input probe isolates Avalonia keyboard input from Mochi's runtime:
 
 ```bash

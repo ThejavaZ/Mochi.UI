@@ -125,4 +125,23 @@ public sealed class WidgetTests
         Assert.Equal("Help", tooltip.Message);
         Assert.Single(tooltip.GetChildren());
     }
+
+    [Fact]
+    public void Advanced_input_widgets_preserve_values()
+    {
+        var date = DateTime.Today;
+        var time = TimeSpan.FromHours(9);
+        var password = PasswordField("secret", "Password");
+        var select = Select(1, null, "One", "Two");
+        var datePicker = DatePicker(date);
+        var timePicker = TimePicker(time);
+        var calendar = Calendar(date);
+
+        Assert.Equal("secret", password.Value);
+        Assert.Equal(1, select.SelectedIndex);
+        Assert.Equal(2, select.Options.Count);
+        Assert.Equal(date, datePicker.SelectedDate);
+        Assert.Equal(time, timePicker.SelectedTime);
+        Assert.Equal(date, calendar.SelectedDate);
+    }
 }

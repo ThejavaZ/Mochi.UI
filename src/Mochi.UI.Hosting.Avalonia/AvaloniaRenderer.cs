@@ -70,6 +70,69 @@ internal sealed class AvaloniaRenderer
                         }
                     };
                 }),
+            PasswordField => new AControls.TextBox
+            {
+                MinWidth = 240,
+                Height = 40,
+                Padding = new Thickness(12, 8),
+                PasswordChar = '•',
+                Background = Brush(_theme.Surface),
+                Foreground = Brush(_theme.Text),
+                BorderBrush = Brush(_theme.Border),
+                BorderThickness = new Thickness(1)
+            }.Also(textBox =>
+                textBox.TextChanged += (_, _) =>
+                {
+                    if (element.Widget is PasswordField currentPasswordField)
+                    {
+                        currentPasswordField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
+                    }
+                }),
+            Select => new AControls.ComboBox
+            {
+                MinWidth = 240
+            }.Also(comboBox =>
+                comboBox.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "SelectedIndex" &&
+                        element.Widget is Select currentSelect)
+                    {
+                        currentSelect.OnChanged?.Invoke(comboBox.SelectedIndex);
+                    }
+                }),
+            DatePicker => new AControls.DatePicker
+            {
+                MinWidth = 240
+            }.Also(datePicker =>
+                datePicker.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "SelectedDate" &&
+                        element.Widget is DatePicker currentDatePicker)
+                    {
+                        currentDatePicker.OnChanged?.Invoke(datePicker.SelectedDate?.DateTime);
+                    }
+                }),
+            TimePicker => new AControls.TimePicker
+            {
+                MinWidth = 240
+            }.Also(timePicker =>
+                timePicker.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "SelectedTime" &&
+                        element.Widget is TimePicker currentTimePicker)
+                    {
+                        currentTimePicker.OnChanged?.Invoke(timePicker.SelectedTime);
+                    }
+                }),
+            Calendar => new AControls.Calendar().Also(calendar =>
+                calendar.PropertyChanged += (_, args) =>
+                {
+                    if (args.Property.Name == "SelectedDate" &&
+                        element.Widget is Calendar currentCalendar)
+                    {
+                        currentCalendar.OnChanged?.Invoke(calendar.SelectedDate);
+                    }
+                }),
             Checkbox => new AControls.CheckBox().Also(checkBox =>
                 checkBox.PropertyChanged += (_, args) =>
                 {
@@ -210,6 +273,44 @@ internal sealed class AvaloniaRenderer
 
                 textBox.PlaceholderText = textField.Placeholder;
                 textBox.PasswordChar = textField.IsPassword ? '•' : '\0';
+                break;
+            case PasswordField passwordField when native is AControls.TextBox passwordBox:
+                if (passwordBox.Text != passwordField.Value)
+                {
+                    passwordBox.Text = passwordField.Value;
+                }
+
+                passwordBox.PlaceholderText = passwordField.Placeholder;
+                passwordBox.PasswordChar = '•';
+                break;
+            case Select select when native is AControls.ComboBox comboBox:
+                comboBox.ItemsSource = select.Options;
+                if (comboBox.SelectedIndex != select.SelectedIndex)
+                {
+                    comboBox.SelectedIndex = select.SelectedIndex;
+                }
+
+                break;
+            case DatePicker datePicker when native is AControls.DatePicker avaloniaDatePicker:
+                if (avaloniaDatePicker.SelectedDate != datePicker.SelectedDate)
+                {
+                    avaloniaDatePicker.SelectedDate = datePicker.SelectedDate;
+                }
+
+                break;
+            case TimePicker timePicker when native is AControls.TimePicker avaloniaTimePicker:
+                if (avaloniaTimePicker.SelectedTime != timePicker.SelectedTime)
+                {
+                    avaloniaTimePicker.SelectedTime = timePicker.SelectedTime;
+                }
+
+                break;
+            case Calendar calendar when native is AControls.Calendar avaloniaCalendar:
+                if (avaloniaCalendar.SelectedDate != calendar.SelectedDate)
+                {
+                    avaloniaCalendar.SelectedDate = calendar.SelectedDate;
+                }
+
                 break;
             case Checkbox checkbox when native is AControls.CheckBox checkBox:
                 checkBox.Content = checkbox.Label;
