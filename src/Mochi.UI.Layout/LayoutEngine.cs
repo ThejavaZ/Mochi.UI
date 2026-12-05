@@ -145,8 +145,12 @@ public static class LayoutEngine
             : constraints.MaxHeight;
         var children = new List<LayoutNode>();
         var topHeight = scaffold.TopBar is null ? 0 : 56;
-        var bottomHeight = scaffold.BottomBar is null ? 0 : 56;
+        var desktopRail = scaffold.BottomBar is AdaptiveNavigation adaptive &&
+                          width >= adaptive.Breakpoint;
+        var railWidth = desktopRail ? 88 : 0;
+        var bottomHeight = scaffold.BottomBar is null || desktopRail ? 0 : 56;
         var bodyHeight = Math.Max(0, height - topHeight - bottomHeight);
+        var bodyWidth = Math.Max(0, width - railWidth);
 
         if (scaffold.TopBar is not null)
         {
@@ -162,11 +166,11 @@ public static class LayoutEngine
 
         var body = LayoutWidget(
             scaffold.Body,
-            new Constraints(width, width, bodyHeight, bodyHeight),
-            new Offset(0, topHeight));
+            new Constraints(bodyWidth, bodyWidth, bodyHeight, bodyHeight),
+            new Offset(railWidth, topHeight));
         children.Add(body with
         {
-            Bounds = new Rect(0, topHeight, width, bodyHeight)
+            Bounds = new Rect(railWidth, topHeight, bodyWidth, bodyHeight)
         });
 
         if (scaffold.Fab is not null)
@@ -175,11 +179,11 @@ public static class LayoutEngine
             var fab = LayoutWidget(
                 scaffold.Fab,
                 new Constraints(fabSize, fabSize, fabSize, fabSize),
-                new Offset(width - fabSize - 24, height - bottomHeight - fabSize - 24));
+                new Offset(bodyWidth - fabSize - 24, height - bottomHeight - fabSize - 24));
             children.Add(fab with
             {
                 Bounds = new Rect(
-                    Math.Max(0, width - fabSize - 24),
+                    Math.Max(railWidth, width - fabSize - 24),
                     Math.Max(0, height - bottomHeight - fabSize - 24),
                     fabSize,
                     fabSize)
@@ -188,13 +192,20 @@ public static class LayoutEngine
 
         if (scaffold.BottomBar is not null)
         {
+            var navigationWidth = desktopRail ? railWidth : width;
+            var navigationHeight = desktopRail ? bodyHeight : bottomHeight;
+            var navigationY = desktopRail ? topHeight : height - bottomHeight;
             var bottom = LayoutWidget(
                 scaffold.BottomBar,
-                new Constraints(width, width, bottomHeight, bottomHeight),
-                new Offset(0, height - bottomHeight));
+                new Constraints(
+                    navigationWidth,
+                    navigationWidth,
+                    navigationHeight,
+                    navigationHeight),
+                new Offset(0, navigationY));
             children.Add(bottom with
             {
-                Bounds = new Rect(0, height - bottomHeight, width, bottomHeight)
+                Bounds = new Rect(0, navigationY, navigationWidth, navigationHeight)
             });
         }
 
