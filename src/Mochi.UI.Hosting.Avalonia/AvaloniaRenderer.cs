@@ -280,7 +280,14 @@ internal sealed class AvaloniaRenderer
                 Padding = new Thickness(16, 10),
                 Background = Brush(_theme.Primary),
                 Foreground = Brushes.White
-            },
+            }.Also(button =>
+                button.Click += (_, _) =>
+                {
+                    if (element.Widget is FloatingActionButton currentFab)
+                    {
+                        currentFab.OnClick();
+                    }
+                }),
             Scaffold => new AControls.Canvas(),
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
