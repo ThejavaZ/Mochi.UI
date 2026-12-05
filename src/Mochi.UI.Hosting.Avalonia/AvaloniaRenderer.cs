@@ -1,6 +1,7 @@
 using Avalonia;
 using AControls = global::Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using APrimitives = global::Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -113,6 +114,15 @@ internal sealed class AvaloniaRenderer
                 BorderThickness = new Thickness(1),
                 Child = CreatePanel(Orientation.Vertical)
             },
+            Image => new AControls.Image
+            {
+                Stretch = Stretch.Uniform
+            },
+            ScrollView or ListView => new AControls.ScrollViewer
+            {
+                VerticalScrollBarVisibility = APrimitives.ScrollBarVisibility.Auto,
+                Content = CreatePanel(Orientation.Vertical)
+            },
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -216,6 +226,20 @@ internal sealed class AvaloniaRenderer
                 }
 
                 break;
+            case Image image when native is AControls.Image avaloniaImage:
+                avaloniaImage.Width = image.Width > 0 ? image.Width : double.NaN;
+                avaloniaImage.Height = image.Height > 0 ? image.Height : double.NaN;
+                avaloniaImage.Source = LoadBitmap(image.Source);
+                break;
+            case ScrollView:
+            case ListView:
+                if (native is AControls.ScrollViewer scrollViewer &&
+                    scrollViewer.Content is AControls.Panel scrollPanel)
+                {
+                    UpdateChildren(scrollPanel, element);
+                }
+
+                break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
                 break;
@@ -256,6 +280,20 @@ internal sealed class AvaloniaRenderer
             Orientation = orientation,
             Spacing = 12
         };
+
+    private static Bitmap? LoadBitmap(string source)
+    {
+        try
+        {
+            return File.Exists(source)
+                ? new Bitmap(source)
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 
     private static AControls.Control ApplyModifier(
         AControls.Control control,

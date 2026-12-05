@@ -45,6 +45,10 @@ public sealed class ControlsPage : Component
                 Text("Card content", 16),
                 Divider(),
                 Text("Reusable surface", 14)),
+            ListView(
+                Enumerable.Range(1, 8)
+                    .Select(index => (Widget)Text($"List item {index}", 14))
+                    .ToArray()),
             Text($"Accepted: {accepted.Value}", 16),
             Text($"Notifications: {notifications.Value}", 16));
     }

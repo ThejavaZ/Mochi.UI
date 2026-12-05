@@ -109,6 +109,22 @@ public sealed record Card(IReadOnlyList<Widget> Children) : Widget
     public override IReadOnlyList<Widget> GetChildren() => Children;
 }
 
+public sealed record Image(string Source, double Width = 0, double Height = 0) : Widget;
+
+public sealed record ScrollView(IReadOnlyList<Widget> Children) : Widget
+{
+    public ScrollView(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
+}
+
+public sealed record ListView(IReadOnlyList<Widget> Children) : Widget
+{
+    public ListView(params Widget[] children) : this((IReadOnlyList<Widget>)children) { }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
+}
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -180,4 +196,11 @@ public static class Widgets
     public static Card Card(params Widget[] children) => new(children);
 
     public static Card Card(Modifier modifier, params Widget[] children) => new(modifier, children);
+
+    public static Image Image(string source, double width = 0, double height = 0) =>
+        new(source, width, height);
+
+    public static ScrollView ScrollView(params Widget[] children) => new(children);
+
+    public static ListView ListView(params Widget[] children) => new(children);
 }

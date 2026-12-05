@@ -76,4 +76,16 @@ public sealed class WidgetTests
         Assert.Equal(100, progress.Maximum);
         Assert.Single(card.GetChildren());
     }
+
+    [Fact]
+    public void Image_and_collection_widgets_preserve_content()
+    {
+        var image = Image("avatar.png", 120, 80);
+        var children = new Widget[] { Text("One"), Text("Two") };
+
+        Assert.Equal("avatar.png", image.Source);
+        Assert.Equal(120, image.Width);
+        Assert.Equal(children, ScrollView(children).GetChildren());
+        Assert.Equal(children, ListView(children).GetChildren());
+    }
 }
