@@ -15,6 +15,7 @@ internal sealed class AvaloniaRenderer
 {
     private readonly ThemeData _theme;
     private readonly Dictionary<Element, AControls.Control> _controls = [];
+    private readonly Dictionary<Element, bool> _passwordVisibility = [];
     private int _updateDepth;
 
     public AvaloniaRenderer(ThemeData theme) => _theme = theme;
@@ -76,29 +77,7 @@ internal sealed class AvaloniaRenderer
                         }
                     };
                 }),
-            PasswordField => new AControls.TextBox
-            {
-                MinWidth = 240,
-                Height = 40,
-                Padding = new Thickness(12, 8),
-                PasswordChar = '•',
-                Background = Brush(_theme.Surface),
-                Foreground = Brush(_theme.Text),
-                BorderBrush = Brush(_theme.Border),
-                BorderThickness = new Thickness(1)
-            }.Also(textBox =>
-                textBox.TextChanged += (_, _) =>
-                {
-                    if (_updateDepth > 0)
-                    {
-                        return;
-                    }
-
-                    if (element.Widget is PasswordField currentPasswordField)
-                    {
-                        currentPasswordField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
-                    }
-                }),
+            PasswordField => CreatePasswordField(element),
             Select => new AControls.ComboBox
             {
                 MinWidth = 240
@@ -338,6 +317,9 @@ internal sealed class AvaloniaRenderer
                 textBox.PlaceholderText = textField.Placeholder;
                 textBox.PasswordChar = textField.IsPassword ? '•' : '\0';
                 break;
+            case PasswordField passwordField when native is AControls.Grid passwordGrid:
+                UpdatePasswordField(passwordGrid, element, passwordField);
+                break;
             case PasswordField passwordField when native is AControls.TextBox passwordBox:
                 if (passwordBox.Text != passwordField.Value)
                 {
@@ -512,6 +494,86 @@ internal sealed class AvaloniaRenderer
             Update(child, control);
             panel.Children.Add(control);
         }
+    }
+
+    private AControls.Grid CreatePasswordField(Element element)
+    {
+        _passwordVisibility[element] = false;
+
+        var textBox = new AControls.TextBox
+        {
+            Height = 40,
+            Padding = new Thickness(12, 8),
+            PasswordChar = '•',
+            Background = Brush(_theme.Surface),
+            Foreground = Brush(_theme.Text),
+            BorderBrush = Brush(_theme.Border),
+            BorderThickness = new Thickness(1),
+            Focusable = true,
+            IsTabStop = true,
+            IsHitTestVisible = true
+        };
+
+        textBox.TextChanged += (_, _) =>
+        {
+            if (_updateDepth > 0)
+            {
+                return;
+            }
+
+            if (element.Widget is PasswordField currentPasswordField)
+            {
+                currentPasswordField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
+            }
+        };
+
+        var revealButton = new AControls.Button
+        {
+            Content = "👁",
+            Width = 44,
+            Height = 40
+        };
+        revealButton.Click += (_, _) =>
+        {
+            _passwordVisibility[element] = !_passwordVisibility[element];
+            UpdatePasswordField(
+                (AControls.Grid)_controls[element],
+                element,
+                (PasswordField)element.Widget);
+        };
+
+        var grid = new AControls.Grid
+        {
+            MinWidth = 240,
+            ColumnDefinitions = new AControls.ColumnDefinitions("*,Auto")
+        };
+        grid.Children.Add(textBox);
+        grid.Children.Add(revealButton);
+        AControls.Grid.SetColumn(revealButton, 1);
+        return grid;
+    }
+
+    private void UpdatePasswordField(
+        AControls.Grid grid,
+        Element element,
+        PasswordField passwordField)
+    {
+        if (grid.Children[0] is not AControls.TextBox textBox ||
+            grid.Children[1] is not AControls.Button revealButton)
+        {
+            return;
+        }
+
+        if (textBox.Text != passwordField.Value)
+        {
+            textBox.Text = passwordField.Value;
+        }
+
+        textBox.PlaceholderText = passwordField.Placeholder;
+        var isRevealed = _passwordVisibility.GetValueOrDefault(element);
+        textBox.PasswordChar = isRevealed ? '\0' : '•';
+        revealButton.Content = isRevealed ? "🙈" : "👁";
+        revealButton.IsVisible = passwordField.ShowRevealButton;
     }
 
     private void UpdateDialog(

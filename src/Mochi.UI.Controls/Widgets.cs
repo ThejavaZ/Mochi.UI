@@ -71,7 +71,8 @@ public sealed record TextField(
 public sealed record PasswordField(
     string Value = "",
     string Placeholder = "",
-    Action<string>? OnChanged = null) : Widget;
+    Action<string>? OnChanged = null,
+    bool ShowRevealButton = true) : Widget;
 
 public sealed record Select(
     IReadOnlyList<string> Options,
@@ -213,8 +214,9 @@ public static class Widgets
     public static PasswordField PasswordField(
         string value = "",
         string placeholder = "",
-        Action<string>? onChanged = null) =>
-        new(value, placeholder, onChanged);
+        Action<string>? onChanged = null,
+        bool showRevealButton = true) =>
+        new(value, placeholder, onChanged, showRevealButton);
 
     public static Select Select(
         int selectedIndex = -1,

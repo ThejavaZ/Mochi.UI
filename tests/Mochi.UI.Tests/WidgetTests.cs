@@ -138,6 +138,7 @@ public sealed class WidgetTests
         var calendar = Calendar(date);
 
         Assert.Equal("secret", password.Value);
+        Assert.True(password.ShowRevealButton);
         Assert.Equal(1, select.SelectedIndex);
         Assert.Equal(2, select.Options.Count);
         Assert.Equal(date, datePicker.SelectedDate);
