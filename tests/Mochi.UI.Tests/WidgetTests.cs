@@ -182,6 +182,16 @@ public sealed class WidgetTests
     }
 
     [Fact]
+    public void Scaffold_can_expose_a_snackbar_overlay_slot()
+    {
+        var snackbar = Snackbar("Saved", true);
+        var scaffold = Scaffold(Text("Body"), snackbar: snackbar);
+
+        Assert.Same(snackbar, scaffold.SnackBar);
+        Assert.Contains(snackbar, scaffold.GetChildren());
+    }
+
+    [Fact]
     public void Navigation_widgets_preserve_items_and_selection()
     {
         var bar = NavigationBar(1, null, "Home", "Settings");

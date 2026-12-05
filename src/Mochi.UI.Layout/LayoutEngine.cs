@@ -239,6 +239,24 @@ public static class LayoutEngine
             });
         }
 
+        if (scaffold.SnackBar is not null)
+        {
+            var snackbarWidth = Math.Min(360, width - 32);
+            var snackbarHeight = 56d;
+            var snackbar = LayoutWidget(
+                scaffold.SnackBar,
+                new Constraints(snackbarWidth, snackbarWidth, snackbarHeight, snackbarHeight),
+                Offset.Zero);
+            children.Add(snackbar with
+            {
+                Bounds = new Rect(
+                    (width - snackbarWidth) / 2,
+                    height - bottomHeight - snackbarHeight - 16,
+                    snackbarWidth,
+                    snackbarHeight)
+            });
+        }
+
         return new LayoutNode(
             scaffold,
             new Rect(origin.X, origin.Y, width, height),
