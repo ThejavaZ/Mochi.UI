@@ -110,6 +110,25 @@ public sealed class ModifierTests
     }
 
     [Fact]
+    public void Adaptive_navigation_moves_to_a_rail_on_wide_viewports()
+    {
+        var layout = LayoutEngine.Layout(
+            Scaffold(
+                Text("Body"),
+                bottomBar: AdaptiveNavigation(
+                    0,
+                    700,
+                    null,
+                    "Home",
+                    "Settings")),
+            new Constraints(0, 900, 0, 600));
+
+        Assert.Equal(88, layout.Children[0].Bounds.X);
+        Assert.Equal(88, layout.Children[1].Bounds.Width);
+        Assert.Equal(0, layout.Children[1].Bounds.Y);
+    }
+
+    [Fact]
     public void Padding_creates_uniform_insets()
     {
         var modifier = Modifier.Empty.Padding(24);
