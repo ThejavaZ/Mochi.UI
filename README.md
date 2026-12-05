@@ -59,6 +59,10 @@ MochiApplication.Create()
     .Run<App>();
 ```
 
+The layout engine foundation is based on framework-owned geometry and
+constraints. It is currently being introduced incrementally and does not yet
+replace Avalonia's layout pass.
+
 For dark mode:
 
 ```csharp
