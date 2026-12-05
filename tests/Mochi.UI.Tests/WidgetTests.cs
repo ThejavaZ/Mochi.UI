@@ -88,4 +88,17 @@ public sealed class WidgetTests
         Assert.Equal(children, ScrollView(children).GetChildren());
         Assert.Equal(children, ListView(children).GetChildren());
     }
+
+    [Fact]
+    public void Feedback_widgets_preserve_visibility_and_content()
+    {
+        var dialog = Dialog(false, "Confirm", Text("Body"));
+        var alert = Alert("Saved", "Success");
+        var snackbar = Snackbar("Done", false);
+
+        Assert.False(dialog.IsOpen);
+        Assert.Single(dialog.GetChildren());
+        Assert.Equal("Success", alert.Severity);
+        Assert.False(snackbar.IsVisible);
+    }
 }

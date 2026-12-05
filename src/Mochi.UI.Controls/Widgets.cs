@@ -125,6 +125,21 @@ public sealed record ListView(IReadOnlyList<Widget> Children) : Widget
     public override IReadOnlyList<Widget> GetChildren() => Children;
 }
 
+public sealed record Dialog(
+    bool IsOpen,
+    string Title,
+    IReadOnlyList<Widget> Children) : Widget
+{
+    public Dialog(bool isOpen, string title, params Widget[] children) :
+        this(isOpen, title, (IReadOnlyList<Widget>)children) { }
+
+    public override IReadOnlyList<Widget> GetChildren() => Children;
+}
+
+public sealed record Alert(string Message, string Severity = "Info") : Widget;
+
+public sealed record Snackbar(string Message, bool IsVisible = true) : Widget;
+
 /// <summary>Declarative factories for creating Mochi widgets without constructor noise.</summary>
 public static class Widgets
 {
@@ -203,4 +218,13 @@ public static class Widgets
     public static ScrollView ScrollView(params Widget[] children) => new(children);
 
     public static ListView ListView(params Widget[] children) => new(children);
+
+    public static Dialog Dialog(bool isOpen, string title, params Widget[] children) =>
+        new(isOpen, title, children);
+
+    public static Alert Alert(string message, string severity = "Info") =>
+        new(message, severity);
+
+    public static Snackbar Snackbar(string message, bool isVisible = true) =>
+        new(message, isVisible);
 }

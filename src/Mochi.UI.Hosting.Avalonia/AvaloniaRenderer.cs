@@ -123,6 +123,29 @@ internal sealed class AvaloniaRenderer
                 VerticalScrollBarVisibility = APrimitives.ScrollBarVisibility.Auto,
                 Content = CreatePanel(Orientation.Vertical)
             },
+            Dialog => new AControls.Border
+            {
+                Padding = new Thickness(20),
+                Background = Brushes.White,
+                BorderBrush = Brushes.Gray,
+                BorderThickness = new Thickness(1),
+                Child = CreatePanel(Orientation.Vertical)
+            },
+            Alert => new AControls.Border
+            {
+                Padding = new Thickness(12),
+                Background = Brushes.LightYellow,
+                Child = new AControls.TextBlock()
+            },
+            Snackbar => new AControls.Border
+            {
+                Padding = new Thickness(12),
+                Background = Brushes.DimGray,
+                Child = new AControls.TextBlock
+                {
+                    Foreground = Brushes.White
+                }
+            },
             MochiButton => new AControls.Button().Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -240,6 +263,17 @@ internal sealed class AvaloniaRenderer
                 }
 
                 break;
+            case Dialog dialog when native is AControls.Panel dialogPanel:
+                root.IsVisible = dialog.IsOpen;
+                UpdateDialog(dialogPanel, dialog, element);
+                break;
+            case Alert alert when native is AControls.TextBlock alertText:
+                alertText.Text = $"[{alert.Severity}] {alert.Message}";
+                break;
+            case Snackbar snackbar when native is AControls.TextBlock snackbarText:
+                root.IsVisible = snackbar.IsVisible;
+                snackbarText.Text = snackbar.Message;
+                break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.Label;
                 break;
@@ -269,6 +303,58 @@ internal sealed class AvaloniaRenderer
         }
 
         while (panel.Children.Count > element.Children.Count)
+        {
+            panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+    }
+
+    private void UpdateDialog(
+        AControls.Panel panel,
+        Dialog dialog,
+        Element element)
+    {
+        if (panel.Children.Count == 0)
+        {
+            panel.Children.Add(new AControls.TextBlock
+            {
+                FontSize = 20,
+                FontWeight = FontWeight.Bold
+            });
+        }
+
+        if (panel.Children[0] is AControls.TextBlock title)
+        {
+            title.Text = dialog.Title;
+        }
+
+        UpdateChildrenFromOffset(panel, element.Children, 1);
+    }
+
+    private void UpdateChildrenFromOffset(
+        AControls.Panel panel,
+        IList<Element> children,
+        int offset)
+    {
+        for (var index = 0; index < children.Count; index++)
+        {
+            var childControl = Render(children[index]);
+            var targetIndex = index + offset;
+
+            if (targetIndex < panel.Children.Count)
+            {
+                if (!ReferenceEquals(panel.Children[targetIndex], childControl))
+                {
+                    panel.Children.RemoveAt(targetIndex);
+                    panel.Children.Insert(targetIndex, childControl);
+                }
+            }
+            else
+            {
+                panel.Children.Add(childControl);
+            }
+        }
+
+        while (panel.Children.Count > children.Count + offset)
         {
             panel.Children.RemoveAt(panel.Children.Count - 1);
         }

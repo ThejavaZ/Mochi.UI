@@ -12,6 +12,7 @@ public sealed class ControlsPage : Component
     {
         var accepted = UseState(false);
         var notifications = UseState(true);
+        var dialogOpen = UseState(false);
 
         return Column(
             Modifier.Empty
@@ -49,6 +50,14 @@ public sealed class ControlsPage : Component
                 Enumerable.Range(1, 8)
                     .Select(index => (Widget)Text($"List item {index}", 14))
                     .ToArray()),
+            Button("Open dialog", () => dialogOpen.Value = true),
+            Dialog(
+                dialogOpen.Value,
+                "Confirmation",
+                Text("This is an inline dialog.", 14),
+                Button("Close", () => dialogOpen.Value = false)),
+            Alert("Settings loaded", "Success"),
+            Snackbar("Changes saved"),
             Text($"Accepted: {accepted.Value}", 16),
             Text($"Notifications: {notifications.Value}", 16));
     }
