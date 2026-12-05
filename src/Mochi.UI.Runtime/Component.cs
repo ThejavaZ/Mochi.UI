@@ -151,24 +151,63 @@ public sealed class ElementTree
 
     private static void ReconcileChildren(Element parent, IReadOnlyList<Widget> widgets)
     {
-        var sharedCount = Math.Min(parent.Children.Count, widgets.Count);
+        var existing = parent.Children.ToArray();
+        var used = new HashSet<Element>();
+        var next = new List<Element>(widgets.Count);
+        var keys = new HashSet<string>();
 
-        for (var index = 0; index < sharedCount; index++)
+        for (var index = 0; index < widgets.Count; index++)
         {
-            parent.Children[index] = Reconcile(parent.Children[index], widgets[index], parent);
+            var widget = widgets[index];
+            var key = widget.Key;
+
+            if (key is not null && !keys.Add(key))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate key '{key}' found among sibling widgets.");
+            }
+
+            var candidate = FindCandidate(existing, used, index, key);
+            var element = Reconcile(candidate, widget, parent);
+            used.Add(element);
+            next.Add(element);
         }
 
-        for (var index = sharedCount; index < widgets.Count; index++)
+        foreach (var oldElement in existing)
         {
-            parent.Children.Add(CreateElement(widgets[index], parent));
+            if (!used.Contains(oldElement))
+            {
+                oldElement.Unmount();
+            }
         }
 
-        while (parent.Children.Count > widgets.Count)
+        parent.Children.Clear();
+        foreach (var element in next)
         {
-            var lastIndex = parent.Children.Count - 1;
-            parent.Children[lastIndex].Unmount();
-            parent.Children.RemoveAt(lastIndex);
+            parent.Children.Add(element);
         }
+    }
+
+    private static Element? FindCandidate(
+        IReadOnlyList<Element> existing,
+        ISet<Element> used,
+        int index,
+        string? key)
+    {
+        if (key is not null)
+        {
+            return existing.FirstOrDefault(
+                element => !used.Contains(element) && element.Widget.Key == key);
+        }
+
+        if (index < existing.Count &&
+            !used.Contains(existing[index]) &&
+            existing[index].Widget.Key is null)
+        {
+            return existing[index];
+        }
+
+        return null;
     }
 
     private static Element CreateElement(Widget widget, Element? parent)

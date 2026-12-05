@@ -26,7 +26,7 @@ dotnet run --project samples/HelloWorld
 dotnet run --project samples/Layout
 ```
 
-The reconciliation sample demonstrates dynamic children:
+The reconciliation sample demonstrates dynamic children and stable keys:
 
 ```bash
 dotnet run --project samples/Reconciliation

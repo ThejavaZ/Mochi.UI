@@ -4,8 +4,15 @@ namespace Mochi.UI.Core;
 public abstract record Widget
 {
     public Modifier Layout { get; init; } = Modifier.Empty;
+    public string? Key { get; init; }
 
     public virtual IReadOnlyList<Widget> GetChildren() => [];
+
+    public Widget WithKey(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        return this with { Key = key };
+    }
 }
 
 public sealed record EdgeInsets(double Left, double Top, double Right, double Bottom)

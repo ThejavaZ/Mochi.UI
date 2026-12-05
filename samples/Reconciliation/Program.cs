@@ -29,10 +29,12 @@ public sealed class ReconciliationPage : Component
                 Button("Remove item", () =>
                     items.Value = items.Value.Length > 0
                         ? items.Value[..^1]
-                        : items.Value)),
+                        : items.Value),
+                Button("Reverse", () =>
+                    items.Value = items.Value.Reverse().ToArray())),
             Column(
                 items.Value
-                    .Select(item => (Widget)Text(item, 18))
+                    .Select(item => Text(item, 18).WithKey(item))
                     .ToArray()));
     }
 }

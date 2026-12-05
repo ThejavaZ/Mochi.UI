@@ -56,6 +56,40 @@ public sealed class RuntimeTests
         Assert.Equal("Changed", ((Button)secondChild.Widget).Label);
     }
 
+    [Fact]
+    public void ElementTree_reuses_keyed_elements_when_order_changes()
+    {
+        var tree = new ElementTree();
+        tree.Mount(Column(
+            Text("Alpha").WithKey("alpha"),
+            Text("Beta").WithKey("beta")));
+
+        var alpha = tree.Root!.Children[0];
+        var beta = tree.Root.Children[1];
+
+        tree.Update(Column(
+            Text("Beta updated").WithKey("beta"),
+            Text("Alpha updated").WithKey("alpha")));
+
+        Assert.Same(beta, tree.Root!.Children[0]);
+        Assert.Same(alpha, tree.Root.Children[1]);
+        Assert.Equal("Beta updated", ((Text)beta.Widget).Value);
+        Assert.Equal("Alpha updated", ((Text)alpha.Widget).Value);
+    }
+
+    [Fact]
+    public void ElementTree_rejects_duplicate_sibling_keys()
+    {
+        var tree = new ElementTree();
+        tree.Mount(Column(Text("Initial")));
+
+        var update = () => tree.Update(Column(
+            Text("One").WithKey("duplicate"),
+            Text("Two").WithKey("duplicate")));
+
+        Assert.Throws<InvalidOperationException>(update);
+    }
+
     private sealed class CounterComponent : Component
     {
         private State<int>? _state;
