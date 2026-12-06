@@ -354,10 +354,12 @@ internal sealed class AvaloniaRenderer
             },
             MochiButton => new AControls.Button
             {
-                Padding = new Thickness(24, 12),
+                Padding = new Thickness(20, 10),
                 CornerRadius = new CornerRadius(8),
-                FontSize = 15,
-                FontWeight = AFontWeight.Medium
+                FontSize = 14,
+                FontWeight = AFontWeight.Medium,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center
             }.Also(button =>
                 button.Click += (_, _) =>
                 {
@@ -616,6 +618,12 @@ internal sealed class AvaloniaRenderer
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.IsLoading ? "..." : button.Label;
                 avaloniaButton.IsEnabled = button.IsEnabled;
+                avaloniaButton.FontSize = 14;
+                avaloniaButton.FontWeight = AFontWeight.Medium;
+                avaloniaButton.Padding = new Thickness(20, 10);
+                avaloniaButton.CornerRadius = new CornerRadius(8);
+                avaloniaButton.HorizontalContentAlignment = HorizontalAlignment.Center;
+                avaloniaButton.VerticalContentAlignment = VerticalAlignment.Center;
                 ApplyButtonVariant(avaloniaButton, button.Variant, button.IsEnabled);
                 break;
         }
