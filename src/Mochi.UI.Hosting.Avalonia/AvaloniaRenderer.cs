@@ -589,8 +589,8 @@ internal sealed class AvaloniaRenderer
                 root.IsVisible = sheet.IsOpen;
                 UpdateCardChildren(sheetPanel, element);
                 break;
-            case AppBar appBar when native is AControls.Border appBarBorder:
-                UpdateAppBar(appBarBorder, appBar, element);
+            case AppBar appBar when native is AControls.DockPanel dockPanel:
+                UpdateAppBar(appBar, element, dockPanel);
                 break;
             case FloatingActionButton fab when native is AControls.Button fabButton:
                 fabButton.Content = Glyph(fab.Icon);
@@ -737,15 +737,10 @@ internal sealed class AvaloniaRenderer
     }
 
     private void UpdateAppBar(
-        AControls.Border appBarBorder,
         AppBar appBar,
-        Element element)
+        Element element,
+        AControls.DockPanel dockPanel)
     {
-        if (appBarBorder.Child is not AControls.DockPanel dockPanel)
-        {
-            return;
-        }
-
         dockPanel.Children.Clear();
 
         // Leading (back button) - dock left
@@ -791,7 +786,6 @@ internal sealed class AvaloniaRenderer
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(16, 0)
         };
-
         if (appBar.CenterTitle)
         {
             title.HorizontalAlignment = HorizontalAlignment.Center;
