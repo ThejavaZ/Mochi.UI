@@ -748,7 +748,7 @@ internal sealed class AvaloniaRenderer
 
         dockPanel.Children.Clear();
 
-        // Leading (back button)
+        // Leading (back button) - dock left
         if (appBar.ShowBackButton)
         {
             var back = CreateBackButton(appBar);
@@ -756,25 +756,7 @@ internal sealed class AvaloniaRenderer
             dockPanel.Children.Add(back);
         }
 
-        // Title
-        var title = new AControls.TextBlock
-        {
-            Text = appBar.Title,
-            Foreground = Brushes.White,
-            FontSize = 20,
-            FontWeight = AFontWeight.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(16, 0)
-        };
-
-        if (appBar.CenterTitle)
-        {
-            title.HorizontalAlignment = HorizontalAlignment.Center;
-        }
-
-        dockPanel.Children.Add(title);
-
-        // Actions (right side)
+        // Actions - dock right (must be before title for LastChildFill to work)
         if (appBar.Actions.Count > 0)
         {
             var actionsPanel = new AControls.StackPanel
@@ -798,6 +780,24 @@ internal sealed class AvaloniaRenderer
             AControls.DockPanel.SetDock(actionsPanel, AControls.Dock.Right);
             dockPanel.Children.Add(actionsPanel);
         }
+
+        // Title - last child fills remaining space
+        var title = new AControls.TextBlock
+        {
+            Text = appBar.Title,
+            Foreground = Brushes.White,
+            FontSize = 20,
+            FontWeight = AFontWeight.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(16, 0)
+        };
+
+        if (appBar.CenterTitle)
+        {
+            title.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+
+        dockPanel.Children.Add(title);
     }
 
     private AControls.Button CreateBackButton(AppBar appBar)
