@@ -336,11 +336,24 @@ public sealed record Scaffold(
             .ToArray();
 }
 
+/// <summary>
+/// Maximum items allowed in navigation bars per mobile design guidelines.
+/// </summary>
+public static class NavigationLimits
+{
+    public const int MaxItems = 5;
+}
+
 public sealed record NavigationBar(
     IReadOnlyList<string> Items,
     int SelectedIndex = 0,
     Action<int>? OnChanged = null) : Widget
 {
+    public IReadOnlyList<string> EffectiveItems =>
+        Items.Count > NavigationLimits.MaxItems
+            ? Items.Take(NavigationLimits.MaxItems).ToArray()
+            : Items;
+
     public NavigationBar(
         int selectedIndex = 0,
         Action<int>? onChanged = null,
@@ -353,6 +366,11 @@ public sealed record NavigationRail(
     int SelectedIndex = 0,
     Action<int>? OnChanged = null) : Widget
 {
+    public IReadOnlyList<string> EffectiveItems =>
+        Items.Count > NavigationLimits.MaxItems
+            ? Items.Take(NavigationLimits.MaxItems).ToArray()
+            : Items;
+
     public NavigationRail(
         int selectedIndex = 0,
         Action<int>? onChanged = null,
@@ -366,6 +384,11 @@ public sealed record AdaptiveNavigation(
     double Breakpoint = 700,
     Action<int>? OnChanged = null) : Widget
 {
+    public IReadOnlyList<string> EffectiveItems =>
+        Items.Count > NavigationLimits.MaxItems
+            ? Items.Take(NavigationLimits.MaxItems).ToArray()
+            : Items;
+
     public AdaptiveNavigation(
         int selectedIndex = 0,
         double breakpoint = 700,

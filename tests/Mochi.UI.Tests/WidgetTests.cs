@@ -224,6 +224,45 @@ public sealed class WidgetTests
     }
 
     [Fact]
+    public void NavigationBar_limits_items_to_five()
+    {
+        var bar = NavigationBar(
+            0, null,
+            "Home", "Search", "Cart", "Profile", "Settings", "Extra");
+
+        Assert.Equal(6, bar.Items.Count);
+        Assert.Equal(5, bar.EffectiveItems.Count);
+    }
+
+    [Fact]
+    public void NavigationBar_keeps_five_or_fewer_items()
+    {
+        var bar = NavigationBar(0, null, "Home", "Search", "Cart");
+
+        Assert.Equal(3, bar.EffectiveItems.Count);
+    }
+
+    [Fact]
+    public void NavigationRail_limits_items_to_five()
+    {
+        var rail = NavigationRail(
+            0, null,
+            "Home", "Search", "Cart", "Profile", "Settings", "Extra");
+
+        Assert.Equal(5, rail.EffectiveItems.Count);
+    }
+
+    [Fact]
+    public void AdaptiveNavigation_limits_items_to_five()
+    {
+        var nav = AdaptiveNavigation(
+            0, 700, null,
+            "Home", "Search", "Cart", "Profile", "Settings", "Extra");
+
+        Assert.Equal(5, nav.EffectiveItems.Count);
+    }
+
+    [Fact]
     public void Drawer_preserves_visibility_and_children()
     {
         var drawer = Drawer(true, static () => { }, Text("Menu"), Text("Settings"));

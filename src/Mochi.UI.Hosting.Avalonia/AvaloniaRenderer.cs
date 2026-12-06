@@ -963,7 +963,7 @@ internal sealed class AvaloniaRenderer
         bool horizontal) =>
         UpdateNavigationItems(
             panel,
-            navigationBar.Items,
+            navigationBar.EffectiveItems,
             navigationBar.SelectedIndex,
             navigationBar.OnChanged);
 
@@ -973,7 +973,7 @@ internal sealed class AvaloniaRenderer
         bool horizontal) =>
         UpdateNavigationItems(
             panel,
-            navigationRail.Items,
+            navigationRail.EffectiveItems,
             navigationRail.SelectedIndex,
             navigationRail.OnChanged);
 
@@ -986,7 +986,7 @@ internal sealed class AvaloniaRenderer
             : Orientation.Vertical;
         UpdateNavigationItems(
             panel,
-            navigation.Items,
+            navigation.EffectiveItems,
             navigation.SelectedIndex,
             navigation.OnChanged);
     }
