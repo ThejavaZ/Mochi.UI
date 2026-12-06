@@ -358,6 +358,8 @@ internal sealed class AvaloniaRenderer
                 CornerRadius = new CornerRadius(8),
                 FontSize = 14,
                 FontWeight = AFontWeight.Medium,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 VerticalContentAlignment = VerticalAlignment.Center
             }.Also(button =>
@@ -663,14 +665,19 @@ internal sealed class AvaloniaRenderer
         AControls.Control root)
     {
         var native = GetNativeControl(root);
-        if (double.IsFinite(layout.Bounds.Width))
-        {
-            root.Width = layout.Bounds.Width;
-        }
 
-        if (double.IsFinite(layout.Bounds.Height))
+        // Buttons size to their content, don't force width/height
+        if (element.Widget is not MochiButton)
         {
-            root.Height = layout.Bounds.Height;
+            if (double.IsFinite(layout.Bounds.Width))
+            {
+                root.Width = layout.Bounds.Width;
+            }
+
+            if (double.IsFinite(layout.Bounds.Height))
+            {
+                root.Height = layout.Bounds.Height;
+            }
         }
 
         if (element.Widget is AnimatedContent && layout.Children.Count > 0)
