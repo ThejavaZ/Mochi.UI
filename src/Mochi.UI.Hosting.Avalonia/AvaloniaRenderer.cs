@@ -341,7 +341,9 @@ internal sealed class AvaloniaRenderer
             NavigationRail => CreateNavigationBar(element, horizontal: false),
             AdaptiveNavigation => new AControls.StackPanel
             {
-                Background = Brush(_theme.Surface)
+                Background = Brush(_theme.Surface),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Bottom
             },
             Drawer => new AControls.Border
             {
@@ -981,9 +983,24 @@ internal sealed class AvaloniaRenderer
         AControls.StackPanel panel,
         AdaptiveNavigation navigation)
     {
-        panel.Orientation = _viewportWidth < navigation.Breakpoint
+        var isMobile = _viewportWidth < navigation.Breakpoint;
+        panel.Orientation = isMobile
             ? Orientation.Horizontal
             : Orientation.Vertical;
+
+        if (isMobile)
+        {
+            // Mobile: fill width, items evenly distributed
+            panel.HorizontalAlignment = HorizontalAlignment.Stretch;
+            panel.VerticalAlignment = VerticalAlignment.Bottom;
+        }
+        else
+        {
+            // Desktop: natural width as side rail
+            panel.HorizontalAlignment = HorizontalAlignment.Left;
+            panel.VerticalAlignment = VerticalAlignment.Top;
+        }
+
         UpdateNavigationItems(
             panel,
             navigation.EffectiveItems,
@@ -1002,6 +1019,9 @@ internal sealed class AvaloniaRenderer
             panel.Children.RemoveAt(panel.Children.Count - 1);
         }
 
+        var isHorizontal = panel is AControls.StackPanel stackPanel &&
+                           stackPanel.Orientation == Orientation.Horizontal;
+
         for (var index = 0; index < items.Count; index++)
         {
             var itemIndex = index;
@@ -1012,11 +1032,18 @@ internal sealed class AvaloniaRenderer
                     : items[index],
                 Background = index == selectedIndex
                     ? Brush(_theme.Primary)
-                    : Brush(_theme.Surface),
+                    : Brushes.Transparent,
                 Foreground = index == selectedIndex
                     ? Brushes.White
-                    : Brush(_theme.Text),
-                Padding = new Thickness(12, 8)
+                    : Brush(_theme.MutedText),
+                Padding = new Thickness(12, 8),
+                CornerRadius = new CornerRadius(0),
+                HorizontalAlignment = isHorizontal
+                    ? HorizontalAlignment.Stretch
+                    : HorizontalAlignment.Left,
+                HorizontalContentAlignment = isHorizontal
+                    ? HorizontalAlignment.Center
+                    : HorizontalAlignment.Left
             }.Also(button => button.Click += (_, _) => onChanged?.Invoke(itemIndex)));
         }
     }
