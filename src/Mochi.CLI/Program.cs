@@ -62,54 +62,7 @@ createCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(createNameArg)!;
     var template = parseResult.GetValue(createTemplateOption) ?? "counter";
-
-    Console.WriteLine($"Creating '{name}' from template '{template}'...");
-
-    var dir = Path.Combine(Directory.GetCurrentDirectory(), name);
-    if (Directory.Exists(dir))
-    {
-        Console.Error.WriteLine($"  Directory '{name}' already exists.");
-        return;
-    }
-
-    Directory.CreateDirectory(dir);
-
-    var csproj = $"""
-        <Project Sdk="Microsoft.NET.Sdk">
-          <PropertyGroup>
-            <OutputType>Exe</OutputType>
-            <TargetFramework>net10.0</TargetFramework>
-            <ImplicitUsings>enable</ImplicitUsings>
-            <Nullable>enable</Nullable>
-          </PropertyGroup>
-          <ItemGroup>
-            <PackageReference Include="Mochi.UI.Core" Version="0.1.0" />
-            <PackageReference Include="Mochi.UI.Runtime" Version="0.1.0" />
-            <PackageReference Include="Mochi.UI.Controls" Version="0.1.0" />
-            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.0" />
-            <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
-          </ItemGroup>
-        </Project>
-        """;
-    File.WriteAllText(Path.Combine(dir, $"{name}.csproj"), csproj);
-
-    var programContent = template switch
-    {
-        "counter" => CounterTemplate(),
-        "dashboard" => DashboardTemplate(),
-        _ => MinimalTemplate()
-    };
-    File.WriteAllText(Path.Combine(dir, "Program.cs"), programContent);
-
-    Console.WriteLine();
-    Console.WriteLine($"  Created {name}/");
-    Console.WriteLine($"    {name}.csproj");
-    Console.WriteLine("    Program.cs");
-    Console.WriteLine();
-    Console.WriteLine("Next steps:");
-    Console.WriteLine($"  cd {name}");
-    Console.WriteLine("  dotnet run");
-    Console.WriteLine();
+    CreateProject(name, template);
 });
 rootCommand.Subcommands.Add(createCommand);
 
@@ -255,7 +208,275 @@ testCommand.SetAction(_ =>
 });
 rootCommand.Subcommands.Add(testCommand);
 
+// ── mochi new (alias for create) ──────────────────────────────
+var newCommand = new Command("new", "Alias for create");
+var newNameArg = new Argument<string>("name");
+newCommand.Arguments.Add(newNameArg);
+var newTemplateOption = new Option<string>("--template", ["-t"]);
+newTemplateOption.DefaultValueFactory = _ => "counter";
+newCommand.Options.Add(newTemplateOption);
+
+newCommand.SetAction(parseResult =>
+{
+    var name = parseResult.GetValue(newNameArg)!;
+    var template = parseResult.GetValue(newTemplateOption) ?? "counter";
+    CreateProject(name, template);
+});
+rootCommand.Subcommands.Add(newCommand);
+
+// ── mochi add ──────────────────────────────────────────────────
+var addCommand = new Command("add", "Add a NuGet package dependency");
+var addPackageArg = new Argument<string>("package");
+addCommand.Arguments.Add(addPackageArg);
+var addVersionOption = new Option<string>("--version", ["-v"]);
+addCommand.Options.Add(addVersionOption);
+
+addCommand.SetAction(parseResult =>
+{
+    var package = parseResult.GetValue(addPackageArg)!;
+    var version = parseResult.GetValue(addVersionOption);
+
+    var project = FindProject();
+    if (project is null)
+    {
+        Console.Error.WriteLine("  No .csproj found.");
+        return;
+    }
+
+    var args = version is not null
+        ? $"add \"{project}\" package {package} --version {version}"
+        : $"add \"{project}\" package {package}";
+
+    Console.WriteLine($"Adding {package}...");
+    RunProcess("dotnet", args);
+});
+rootCommand.Subcommands.Add(addCommand);
+
+// ── mochi remove ───────────────────────────────────────────────
+var removeCommand = new Command("remove", "Remove a NuGet package dependency");
+var removePackageArg = new Argument<string>("package");
+removeCommand.Arguments.Add(removePackageArg);
+
+removeCommand.SetAction(parseResult =>
+{
+    var package = parseResult.GetValue(removePackageArg)!;
+    var project = FindProject();
+    if (project is null)
+    {
+        Console.Error.WriteLine("  No .csproj found.");
+        return;
+    }
+
+    Console.WriteLine($"Removing {package}...");
+    RunProcess("dotnet", $"remove \"{project}\" package {package}");
+});
+rootCommand.Subcommands.Add(removeCommand);
+
+// ── mochi clean ────────────────────────────────────────────────
+var cleanCommand = new Command("clean", "Clean build artifacts (bin/obj)");
+cleanCommand.SetAction(_ =>
+{
+    var dir = Directory.GetCurrentDirectory();
+    var cleaned = 0;
+
+    foreach (var sub in Directory.GetDirectories(dir, "*", SearchOption.AllDirectories))
+    {
+        var name = Path.GetFileName(sub);
+        if (name is "bin" or "obj")
+        {
+            try
+            {
+                Directory.Delete(sub, true);
+                Console.WriteLine($"  Cleaned {sub}");
+                cleaned++;
+            }
+            catch { /* ignore */ }
+        }
+    }
+
+    Console.WriteLine();
+    Console.WriteLine(cleaned > 0
+        ? $"  Cleaned {cleaned} directories."
+        : "  Nothing to clean.");
+});
+rootCommand.Subcommands.Add(cleanCommand);
+
+// ── mochi make:component ──────────────────────────────────────
+var makeComponentCommand = new Command("make:component", "Generate a new component");
+var componentArg = new Argument<string>("name");
+makeComponentCommand.Arguments.Add(componentArg);
+
+makeComponentCommand.SetAction(parseResult =>
+{
+    var name = parseResult.GetValue(componentArg)!;
+    var dir = Path.Combine(Directory.GetCurrentDirectory(), "Components");
+    Directory.CreateDirectory(dir);
+
+    var filePath = Path.Combine(dir, $"{name}.cs");
+    File.WriteAllText(filePath, ComponentTemplate(name));
+
+    Console.WriteLine($"  Created Components/{name}.cs");
+});
+rootCommand.Subcommands.Add(makeComponentCommand);
+
+// ── mochi make:page ───────────────────────────────────────────
+var makePageCommand = new Command("make:page", "Generate a new page");
+var pageArg = new Argument<string>("name");
+makePageCommand.Arguments.Add(pageArg);
+
+makePageCommand.SetAction(parseResult =>
+{
+    var name = parseResult.GetValue(pageArg)!;
+    var dir = Path.Combine(Directory.GetCurrentDirectory(), "Pages");
+    Directory.CreateDirectory(dir);
+
+    var filePath = Path.Combine(dir, $"{name}.cs");
+    File.WriteAllText(filePath, PageTemplate(name));
+
+    Console.WriteLine($"  Created Pages/{name}.cs");
+});
+rootCommand.Subcommands.Add(makePageCommand);
+
+// ── mochi make:viewmodel ──────────────────────────────────────
+var makeVmCommand = new Command("make:viewmodel", "Generate a new ViewModel");
+var vmArg = new Argument<string>("name");
+makeVmCommand.Arguments.Add(vmArg);
+
+makeVmCommand.SetAction(parseResult =>
+{
+    var name = parseResult.GetValue(vmArg)!;
+    var dir = Path.Combine(Directory.GetCurrentDirectory(), "ViewModels");
+    Directory.CreateDirectory(dir);
+
+    var filePath = Path.Combine(dir, $"{name}.cs");
+    File.WriteAllText(filePath, ViewModelTemplate(name));
+
+    Console.WriteLine($"  Created ViewModels/{name}.cs");
+});
+rootCommand.Subcommands.Add(makeVmCommand);
+
+// ── mochi analyze ──────────────────────────────────────────────
+var analyzeCommand = new Command("analyze", "Run code analysis on the project");
+analyzeCommand.SetAction(_ =>
+{
+    var project = FindProject();
+    if (project is null)
+    {
+        Console.Error.WriteLine("  No .csproj found.");
+        return;
+    }
+
+    Console.WriteLine("Running analysis...");
+    RunProcess("dotnet", $"build \"{project}\" --verbosity normal 2>&1 | grep -i warning || true");
+});
+rootCommand.Subcommands.Add(analyzeCommand);
+
+// ── mochi format ───────────────────────────────────────────────
+var formatCommand = new Command("format", "Format code with dotnet format");
+formatCommand.SetAction(_ =>
+{
+    var solution = FindSolution();
+    if (solution is null)
+    {
+        Console.Error.WriteLine("  No solution found.");
+        return;
+    }
+
+    Console.WriteLine("Formatting code...");
+    RunProcess("dotnet", $"format \"{solution}\"");
+});
+rootCommand.Subcommands.Add(formatCommand);
+
+// ── mochi publish ──────────────────────────────────────────────
+var publishCommand = new Command("publish", "Pack and publish to NuGet");
+var publishDryRunOption = new Option<bool>("--dry-run");
+publishCommand.Options.Add(publishDryRunOption);
+
+publishCommand.SetAction(parseResult =>
+{
+    var dryRun = parseResult.GetValue(publishDryRunOption);
+    var solution = FindSolution();
+    if (solution is null)
+    {
+        Console.Error.WriteLine("  No solution found.");
+        return;
+    }
+
+    var outputDir = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "nuget");
+    Directory.CreateDirectory(outputDir);
+
+    Console.WriteLine($"Packing to {outputDir}...");
+    RunProcess("dotnet", $"pack \"{solution}\" --configuration Release --output \"{outputDir}\"");
+
+    if (dryRun)
+    {
+        Console.WriteLine();
+        Console.WriteLine("Dry run complete. Packages in:");
+        foreach (var f in Directory.GetFiles(outputDir, "*.nupkg"))
+        {
+            Console.WriteLine($"  {Path.GetFileName(f)}");
+        }
+    }
+    else
+    {
+        Console.WriteLine();
+        Console.WriteLine("To publish, run:");
+        Console.WriteLine($"  for p in {outputDir}/*.nupkg; do dotnet nuget push \"$p\" --source https://api.nuget.org/v3/index.json --skip-duplicate; done");
+    }
+});
+rootCommand.Subcommands.Add(publishCommand);
+
 // ── Helpers ────────────────────────────────────────────────────
+void CreateProject(string name, string template)
+{
+    Console.WriteLine($"Creating '{name}' from template '{template}'...");
+
+    var dir = Path.Combine(Directory.GetCurrentDirectory(), name);
+    if (Directory.Exists(dir))
+    {
+        Console.Error.WriteLine($"  Directory '{name}' already exists.");
+        return;
+    }
+
+    Directory.CreateDirectory(dir);
+
+    var csproj = """
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <OutputType>Exe</OutputType>
+            <TargetFramework>net10.0</TargetFramework>
+            <ImplicitUsings>enable</ImplicitUsings>
+            <Nullable>enable</Nullable>
+          </PropertyGroup>
+          <ItemGroup>
+            <PackageReference Include="Mochi.UI.Core" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Runtime" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Controls" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.0" />
+            <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+          </ItemGroup>
+        </Project>
+        """;
+    File.WriteAllText(Path.Combine(dir, $"{name}.csproj"), csproj);
+
+    var programContent = template switch
+    {
+        "counter" => CounterTemplate(),
+        "dashboard" => DashboardTemplate(),
+        _ => MinimalTemplate()
+    };
+    File.WriteAllText(Path.Combine(dir, "Program.cs"), programContent);
+
+    Console.WriteLine();
+    Console.WriteLine($"  Created {name}/");
+    Console.WriteLine($"    {name}.csproj");
+    Console.WriteLine("    Program.cs");
+    Console.WriteLine();
+    Console.WriteLine("Next steps:");
+    Console.WriteLine($"  cd {name}");
+    Console.WriteLine("  mochi run");
+    Console.WriteLine();
+}
 string? FindProject()
 {
     var dir = Directory.GetCurrentDirectory();
@@ -314,6 +535,49 @@ void RunProcess(string command, string args)
     using var process = Process.Start(psi);
     process?.WaitForExit();
 }
+
+string ComponentTemplate(string name) => $$"""
+    using Mochi.UI.Core;
+    using Mochi.UI.Controls;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class {{name}} : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Text("{{name}}"));
+    }
+    """;
+
+string PageTemplate(string name) => $$"""
+    using Mochi.UI.Core;
+    using Mochi.UI.Controls;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class {{name}} : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Modifier.Empty
+                    .FillMaxSize()
+                    .Padding(24),
+                Text("{{name}}", 28));
+    }
+    """;
+
+string ViewModelTemplate(string name) => $$"""
+    using Mochi.UI.MVVM;
+
+    public sealed class {{name}} : ViewModel
+    {
+        private string _title = "";
+        public string Title
+        {
+            get => _title;
+            set => SetProperty(ref _title, value);
+        }
+    }
+    """;
 
 string MinimalTemplate() => """
     using Mochi.UI.Core;

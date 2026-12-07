@@ -2,7 +2,7 @@
 
 Command-line interface for the Mochi UI framework.
 
-The `mochi` tool helps you create, run, build, and test Mochi applications.
+The `mochi` tool helps you create, run, build, test, and manage Mochi applications.
 
 ## Installation
 
@@ -12,43 +12,15 @@ dotnet tool install --global Mochi.CLI
 
 ## Commands
 
-### mochi version
+### Project Creation
 
-Show the Mochi CLI version:
-
-```bash
-mochi version
-# Mochi CLI 0.1.0
-# .NET 10.0.15
-```
-
-### mochi doctor
-
-Diagnose your development environment:
-
-```bash
-mochi doctor
-```
-
-Output:
-```text
-  Mochi Environment Check
-  =======================
-
-  [  OK] .NET SDK        10.0.15
-  [  OK] dotnet CLI      10.0.404
-  [  OK] Git             2.43.0
-
-  3 passed, 0 failed.
-```
-
-### mochi create
+#### mochi new / mochi create
 
 Create a new Mochi project:
 
 ```bash
-mochi create MyApp
-mochi create MyApp --template counter
+mochi new MyApp
+mochi new MyApp --template counter
 mochi create MyApp --template dashboard
 ```
 
@@ -67,7 +39,11 @@ MyApp/
 └── Program.cs
 ```
 
-### mochi run
+---
+
+### Development
+
+#### mochi run
 
 Run the current project:
 
@@ -77,7 +53,7 @@ mochi run
 
 Automatically finds the `.csproj` in the current directory or parent directories.
 
-### mochi dev
+#### mochi dev
 
 Run with hot reload:
 
@@ -91,7 +67,7 @@ mochi dev --project samples/Counter/Counter.csproj
 - Applies .NET Hot Reload when possible
 - Restarts when hot reload can't handle the change
 
-### mochi build
+#### mochi build
 
 Build the project:
 
@@ -100,7 +76,7 @@ mochi build
 mochi build --configuration Release
 ```
 
-### mochi test
+#### mochi test
 
 Run tests:
 
@@ -108,20 +84,158 @@ Run tests:
 mochi test
 ```
 
-Finds the solution file and runs `dotnet test`.
+#### mochi clean
 
-## Project Structure
+Clean build artifacts:
 
 ```bash
-MyApp/
-├── MyApp.csproj        # Project file
-├── Program.cs          # Entry point
-├── Pages/              # Page components
-├── Components/         # Reusable components
-├── Assets/             # Images, fonts
-└── Themes/             # Custom themes
+mochi clean
 ```
 
-## Dependencies
+Removes all `bin/` and `obj/` directories.
 
-None. This is a standalone CLI tool.
+---
+
+### Dependencies
+
+#### mochi add
+
+Add a NuGet package:
+
+```bash
+mochi add Mochi.UI.MVVM
+mochi add SomePackage --version 2.0.0
+```
+
+#### mochi remove
+
+Remove a NuGet package:
+
+```bash
+mochi remove SomePackage
+```
+
+---
+
+### Code Generation
+
+#### mochi make:component
+
+Generate a reusable component:
+
+```bash
+mochi make:component UserCard
+```
+
+Creates `Components/UserCard.cs`.
+
+#### mochi make:page
+
+Generate a page component:
+
+```bash
+mochi make:page Dashboard
+```
+
+Creates `Pages/Dashboard.cs`.
+
+#### mochi make:viewmodel
+
+Generate a ViewModel:
+
+```bash
+mochi make:viewmodel LoginViewModel
+```
+
+Creates `ViewModels/LoginViewModel.cs`.
+
+---
+
+### Quality
+
+#### mochi analyze
+
+Run code analysis:
+
+```bash
+mochi analyze
+```
+
+#### mochi format
+
+Format code with `dotnet format`:
+
+```bash
+mochi format
+```
+
+---
+
+### Publishing
+
+#### mochi publish
+
+Pack NuGet packages:
+
+```bash
+mochi publish --dry-run   # Pack only, show packages
+mochi publish             # Pack and show publish command
+```
+
+---
+
+### Environment
+
+#### mochi version
+
+Show version:
+
+```bash
+mochi version
+# Mochi CLI 0.1.0
+# .NET 10.0.15
+```
+
+#### mochi doctor
+
+Diagnose environment:
+
+```bash
+mochi doctor
+```
+
+Output:
+```text
+  Mochi Environment Check
+  =======================
+
+  [  OK] .NET SDK        10.0.15
+  [  OK] dotnet CLI      10.0.404
+  [  OK] Git             2.43.0
+
+  3 passed, 0 failed.
+```
+
+---
+
+## Full Command Reference
+
+| Command | Description |
+|---------|-------------|
+| `mochi new <name>` | Create project (alias for create) |
+| `mochi create <name>` | Create project |
+| `mochi run` | Run project |
+| `mochi dev` | Run with hot reload |
+| `mochi build` | Build project |
+| `mochi test` | Run tests |
+| `mochi clean` | Clean bin/obj |
+| `mochi add <pkg>` | Add NuGet dependency |
+| `mochi remove <pkg>` | Remove NuGet dependency |
+| `mochi make:component <name>` | Generate component |
+| `mochi make:page <name>` | Generate page |
+| `mochi make:viewmodel <name>` | Generate ViewModel |
+| `mochi analyze` | Code analysis |
+| `mochi format` | Format code |
+| `mochi publish` | Pack for NuGet |
+| `mochi doctor` | Diagnose environment |
+| `mochi version` | Show version |
