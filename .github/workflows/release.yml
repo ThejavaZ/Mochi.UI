@@ -5,39 +5,63 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: read
+
 jobs:
-  release:
+  publish:
+    name: Pack and publish to NuGet
     runs-on: ubuntu-latest
+
     permissions:
-      contents: write
-      id-token: write  # Required for NuGet Trusted Publishing
+      contents: read
+      id-token: write
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: 10.0.x
 
-      - name: Extract version from tag
+      - name: Resolve version
         id: version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release version '$version'."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $version"
 
-      - name: Build
-        run: dotnet build Mochi.slnx --configuration Release
+      - name: Restore dependencies
+        run: dotnet restore Mochi.slnx
 
-      - name: Test
+      - name: Build solution
+        run: dotnet build Mochi.slnx --configuration Release --no-restore
+
+      - name: Run tests
         run: dotnet test Mochi.slnx --configuration Release --no-build
 
-      - name: Pack
+      - name: Pack packages
         run: |
-          mkdir -p artifacts/nuget
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          for project in src/Mochi.UI.Core src/Mochi.UI.Runtime src/Mochi.UI.Controls src/Mochi.UI.Layout src/Mochi.UI.Navigation src/Mochi.UI.MVVM src/Mochi.UI.Hosting.Avalonia src/Mochi.CLI; do
-            dotnet pack "$project" --configuration Release --output artifacts/nuget --no-build \
-              -p:GeneratePackageOnBuild=true \
+          mkdir -p artifacts/packages
+          VERSION="${{ steps.version.outputs.version }}"
+          for project in \
+            src/Mochi.UI.Core/Mochi.UI.Core.csproj \
+            src/Mochi.UI.Runtime/Mochi.UI.Runtime.csproj \
+            src/Mochi.UI.Controls/Mochi.UI.Controls.csproj \
+            src/Mochi.UI.Layout/Mochi.UI.Layout.csproj \
+            src/Mochi.UI.Navigation/Mochi.UI.Navigation.csproj \
+            src/Mochi.UI.MVVM/Mochi.UI.MVVM.csproj \
+            src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj \
+            src/Mochi.CLI/Mochi.CLI.csproj; do
+            dotnet pack "$project" --configuration Release --no-build --output artifacts/packages \
               -p:Version="$VERSION"
           done
 
@@ -46,14 +70,31 @@ jobs:
         with:
           name: nuget-packages
           path: |
-            artifacts/nuget/*.nupkg
-            artifacts/nuget/*.snupkg
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
 
-      - name: Publish to NuGet (Trusted Publishing)
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ThejavaZ
+
+      - name: Publish to NuGet.org
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          for nupkg in artifacts/nuget/*.nupkg; do
-            echo "Publishing $(basename "$nupkg")..."
-            dotnet nuget push "$nupkg" \
+          set -euo pipefail
+
+          if [ -z "${NUGET_API_KEY:-}" ]; then
+            echo "::error::NuGet login did not return a temporary API key."
+            exit 1
+          fi
+
+          for package in artifacts/packages/*.nupkg; do
+            echo "Publishing $(basename "$package")..."
+            dotnet nuget push "$package" \
+              --api-key "$NUGET_API_KEY" \
               --source https://api.nuget.org/v3/index.json \
               --skip-duplicate
           done
@@ -63,5 +104,5 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            artifacts/nuget/*.nupkg
-            artifacts/nuget/*.snupkg
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
