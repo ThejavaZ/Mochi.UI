@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
+      id-token: write  # Required for NuGet Trusted Publishing
 
     steps:
       - name: Checkout
@@ -45,16 +45,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nuget-packages
-          path: artifacts/nuget/*.nupkg
+          path: |
+            artifacts/nuget/*.nupkg
+            artifacts/nuget/*.snupkg
 
-      - name: Publish to NuGet
-        if: ${{ secrets.NUGET_API_KEY != '' }}
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+      - name: Publish to NuGet (Trusted Publishing)
         run: |
           for nupkg in artifacts/nuget/*.nupkg; do
+            echo "Publishing $(basename "$nupkg")..."
             dotnet nuget push "$nupkg" \
-              --api-key "$NUGET_API_KEY" \
               --source https://api.nuget.org/v3/index.json \
               --skip-duplicate
           done
