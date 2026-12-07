@@ -83,10 +83,10 @@ createCommand.SetAction(parseResult =>
             <Nullable>enable</Nullable>
           </PropertyGroup>
           <ItemGroup>
-            <ProjectReference Include="..\..\..\src\Mochi.UI.Core\Mochi.UI.Core.csproj" />
-            <ProjectReference Include="..\..\..\src\Mochi.UI.Runtime\Mochi.UI.Runtime.csproj" />
-            <ProjectReference Include="..\..\..\src\Mochi.UI.Controls\Mochi.UI.Controls.csproj" />
-            <ProjectReference Include="..\..\..\src\Mochi.UI.Hosting.Avalonia\Mochi.UI.Hosting.Avalonia.csproj" />
+            <PackageReference Include="Mochi.UI.Core" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Runtime" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Controls" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.0" />
             <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
           </ItemGroup>
         </Project>
