@@ -25,9 +25,8 @@
     <ProjectReference Include="..\..\src\Mochi.UI.Layout\Mochi.UI.Layout.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Navigation\Mochi.UI.Navigation.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.MVVM\Mochi.UI.MVVM.csproj" />
-    <ProjectReference Include="..\..\src\Mochi.UI.MVVM.Generators\Mochi.UI.MVVM.Generators.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Mochi.UI.MVVM.Generators\Mochi.UI.MVVM.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\Mochi.UI.Animation\Mochi.UI.Animation.csproj" />
   </ItemGroup>
 
 </Project>
