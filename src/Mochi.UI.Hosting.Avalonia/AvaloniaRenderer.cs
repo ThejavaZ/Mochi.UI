@@ -61,6 +61,7 @@ internal sealed class AvaloniaRenderer
         {
             Text => new AControls.TextBlock(),
             AnimatedContent => CreateAnimatedContent(element),
+            AnimatedWidget => CreateAnimatedWidget(element),
             Icon icon => new AControls.TextBlock
             {
                 Text = Glyph(icon.Kind),
@@ -394,6 +395,14 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateCore(Element element, AControls.Control root)
     {
+        if (element.Widget is AnimatedWidget animatedWidget &&
+            root is AControls.Border animatedWidgetBorder)
+        {
+            UpdateAnimatedWidget(animatedWidget, element, animatedWidgetBorder);
+            UpdateModifier(root, element.Widget.Layout);
+            return;
+        }
+
         if (element.Widget is AnimatedContent animated &&
             root is AControls.Border animatedBorder)
         {
@@ -857,6 +866,52 @@ internal sealed class AvaloniaRenderer
         {
             Child = control
         };
+    }
+
+    private AControls.Border CreateAnimatedWidget(Element element)
+    {
+        var child = element.Children[0];
+        var control = Create(child);
+        _controls[child] = control;
+        return new AControls.Border
+        {
+            Child = control
+        };
+    }
+
+    private void UpdateAnimatedWidget(
+        AnimatedWidget animated,
+        Element element,
+        AControls.Border container)
+    {
+        var childControl = Render(element.Children[0]);
+        if (!ReferenceEquals(container.Child, childControl))
+        {
+            container.Child = childControl;
+        }
+
+        // Apply opacity
+        container.Opacity = animated.Opacity;
+
+        // Apply translation and scale via render transform
+        var transform = new TransformGroup();
+        if (animated.TranslateX != 0 || animated.TranslateY != 0)
+        {
+            transform.Children.Add(new TranslateTransform(
+                animated.TranslateX,
+                animated.TranslateY));
+        }
+
+        if (animated.Scale != 1.0)
+        {
+            transform.Children.Add(new ScaleTransform(
+                animated.Scale,
+                animated.Scale));
+        }
+
+        container.RenderTransform = transform.Children.Count > 0
+            ? transform
+            : null;
     }
 
     private void UpdateAnimatedContent(

@@ -1122,4 +1122,29 @@ public static class Widgets
         Action? onClose = null,
         params Widget[] children) =>
         new(isOpen, onClose, children);
+
+    /// <summary>Creates an <see cref="AnimatedWidget"/> wrapper.</summary>
+    public static AnimatedWidget Animated(
+        Widget child,
+        double opacity = 1.0,
+        double translateX = 0,
+        double translateY = 0,
+        double scale = 1.0) =>
+        new(child, opacity, translateX, translateY, scale);
+
+    /// <summary>Creates a fade-in animated widget.</summary>
+    public static AnimatedWidget FadeIn(Widget child, double progress) =>
+        AnimatedWidgets.FadeIn(child, progress);
+
+    /// <summary>Creates a slide-in animated widget.</summary>
+    public static AnimatedWidget SlideIn(
+        Widget child,
+        double progress,
+        double fromX = 100,
+        double fromY = 0) =>
+        AnimatedWidgets.SlideIn(child, progress, fromX, fromY);
+
+    /// <summary>Creates a scale-in animated widget.</summary>
+    public static AnimatedWidget ScaleIn(Widget child, double progress) =>
+        AnimatedWidgets.ScaleIn(child, progress);
 }
