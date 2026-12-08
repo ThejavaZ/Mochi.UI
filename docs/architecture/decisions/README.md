@@ -1,0 +1,63 @@
+# Architecture Decision Records
+
+This directory contains Architecture Decision Records (ADRs) for Mochi.UI.
+
+ADRs document significant architectural decisions, their context, and their
+consequences.
+
+## Format
+
+Each ADR follows this structure:
+
+1. **Status** — Proposed, Accepted, Deprecated, Superseded
+2. **Context** — The problem or situation
+3. **Decision** — What was decided
+4. **Consequences** — Positive and negative outcomes
+5. **Alternatives Considered** — Other options evaluated
+6. **Exit Criteria** — When this decision should be revisited
+
+## Index
+
+| ADR | Title | Status |
+|-----|-------|--------|
+| [0001](0001-avalonia-temporary-backend.md) | Avalonia as Temporary Rendering Backend | Accepted |
+
+## Creating an ADR
+
+1. Copy the template below
+2. Fill in the sections
+3. Add to the index above
+4. Create a PR
+
+```markdown
+# ADR-XXXX: Title
+
+## Status
+
+Accepted
+
+## Context
+
+The problem or situation.
+
+## Decision
+
+What was decided.
+
+## Consequences
+
+### Positive
+- ...
+
+### Negative
+- ...
+
+## Alternatives Considered
+
+1. Option A — why not chosen
+2. Option B — why not chosen
+
+## Exit Criteria
+
+When this decision should be revisited.
+```
