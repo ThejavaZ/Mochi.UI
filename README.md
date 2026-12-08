@@ -4,6 +4,7 @@
 > and modern applications using nothing but C#.
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
+[![NuGet](https://img.shields.io/nuget/v/Mochi.UI.Core.svg)](https://www.nuget.org/profiles/ThejavaZ)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Why Mochi?
@@ -40,7 +41,7 @@ public sealed class CounterPage : Component
 - **Layout Engine** — Own constraint-based layout system.
 - **Theming** — Light and dark themes with design tokens.
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
-- **CLI** — `mochi` command-line tool for project management.
+- **CLI** — `mochi` command-line tool with 17 commands.
 - **No XAML** — Everything in pure C#.
 
 ## Quick Start
@@ -51,25 +52,54 @@ public sealed class CounterPage : Component
 dotnet tool install --global Mochi.CLI
 ```
 
-### Create a project
+### Create and run a project
 
 ```bash
-mochi create MyApp --template counter
+mochi new MyApp --template counter
 cd MyApp
-dotnet run
+mochi run
 ```
 
-### Or start from scratch
+### With hot reload
 
 ```bash
-mkdir MyApp && cd MyApp
-dotnet new console -n MyApp
-dotnet add reference ../../src/Mochi.UI.Core
-dotnet add reference ../../src/Mochi.UI.Runtime
-dotnet add reference ../../src/Mochi.UI.Controls
-dotnet add reference ../../src/Mochi.UI.Hosting.Avalonia
-dotnet add package Avalonia.Desktop
+mochi dev
 ```
+
+## CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `mochi new <name>` | Create project |
+| `mochi create <name>` | Create project (alias) |
+| `mochi run` | Run project |
+| `mochi dev` | Run with hot reload |
+| `mochi build` | Build project |
+| `mochi test` | Run tests |
+| `mochi clean` | Clean bin/obj |
+| `mochi add <pkg>` | Add NuGet dependency |
+| `mochi remove <pkg>` | Remove NuGet dependency |
+| `mochi make:component <name>` | Generate component |
+| `mochi make:page <name>` | Generate page |
+| `mochi make:viewmodel <name>` | Generate ViewModel |
+| `mochi analyze` | Code analysis |
+| `mochi format` | Format code |
+| `mochi publish` | Pack for NuGet |
+| `mochi doctor` | Diagnose environment |
+| `mochi version` | Show version |
+
+## NuGet Packages
+
+| Package | Description |
+|---------|-------------|
+| [Mochi.UI.Core](https://www.nuget.org/packages/Mochi.UI.Core) | Widgets, geometry, modifiers, themes |
+| [Mochi.UI.Runtime](https://www.nuget.org/packages/Mochi.UI.Runtime) | State, lifecycle, element tree |
+| [Mochi.UI.Controls](https://www.nuget.org/packages/Mochi.UI.Controls) | UI controls and composition |
+| [Mochi.UI.Layout](https://www.nuget.org/packages/Mochi.UI.Layout) | Constraint-based layout engine |
+| [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation) | Routes, stack, transitions |
+| [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM) | ObservableObject, commands, validation |
+| [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend |
+| [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI) | Command-line tool |
 
 ## Project Structure
 
@@ -98,37 +128,10 @@ Mochi.UI/
 │   ├── Reconciliation/             # Dynamic lists
 │   └── LayoutConstraints/          # Layout engine playground
 ├── tests/
-│   └── Mochi.UI.Tests/             # xUnit test suite
-└── docs/                           # Documentation (planned)
+│   └── Mochi.UI.Tests/             # 105 xUnit tests
+├── docs/                           # Architecture, API reference, guides
+└── scripts/                        # Publish scripts
 ```
-
-## Architecture
-
-Mochi follows a layered architecture:
-
-```
-Application Layer     Components, ViewModels, Themes
-       ↓
-Declarative UI        Widgets, Composition, Modifiers
-       ↓
-State Runtime         UseState, Effects, Lifecycle
-       ↓
-UI Runtime            Widget Tree → Element Tree → Render Tree
-       ↓
-Layout Engine         Constraints, Measure, Arrange
-       ↓
-Rendering             Painter, Text, Images, Shapes
-       ↓
-Platform              Windowing, Input, DPI, Clipboard
-```
-
-### Key Design Decisions
-
-- **Avalonia as temporary backend** — The renderer is isolated and replaceable.
-- **Own layout engine** — Constraints-based, not dependent on Avalonia.
-- **Reactive by default** — `UseState` triggers automatic UI updates.
-- **MVVM optional** — Use it if you want, skip it if you don't.
-- **No XAML** — Everything is C#.
 
 ## Samples
 
@@ -158,17 +161,12 @@ dotnet run --project samples/Counter
 dotnet test Mochi.slnx
 ```
 
-## CLI Commands
+## Documentation
 
-| Command | Description |
-|---------|-------------|
-| `mochi create <name>` | Create a new project |
-| `mochi run` | Run the current project |
-| `mochi dev` | Run with hot reload |
-| `mochi build` | Build the project |
-| `mochi test` | Run tests |
-| `mochi doctor` | Diagnose environment |
-| `mochi version` | Show version |
+- [Getting Started](docs/getting-started.md)
+- [Architecture](docs/architecture.md)
+- [API Reference](docs/api-reference.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Roadmap
 
