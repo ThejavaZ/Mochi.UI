@@ -39,7 +39,7 @@ public abstract class Component
 
     protected virtual void OnUnmount() { }
 
-    protected State<T> UseState<T>(T initialValue)
+    public State<T> UseState<T>(T initialValue)
     {
         var index = _stateCursor++;
 
@@ -63,7 +63,7 @@ public abstract class Component
         return Build();
     }
 
-    protected void RequestRebuild()
+    public void RequestRebuild()
     {
         if (IsMounted)
         {
@@ -71,6 +71,41 @@ public abstract class Component
         }
     }
 
+    /// <summary>Whether an animation is currently running on this component.</summary>
+    public bool IsAnimating { get; set; }
+
+    /// <summary>Starts an async animation that updates state over time.</summary>
+    internal async void StartAnimation(
+        double from,
+        double to,
+        TimeSpan duration,
+        Func<double, double> easing,
+        State<double> state,
+        Action<double>? onComplete)
+    {
+        IsAnimating = true;
+        var startTime = DateTime.UtcNow;
+
+        while (IsAnimating)
+        {
+            var elapsed = DateTime.UtcNow - startTime;
+            var rawProgress = Math.Min(1, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
+            var eased = easing(rawProgress);
+            var value = from + (to - from) * eased;
+
+            state.Value = value;
+
+            if (rawProgress >= 1)
+            {
+                IsAnimating = false;
+                onComplete?.Invoke(value);
+                break;
+            }
+
+            await Task.Delay(16);
+            RequestRebuild();
+        }
+    }
 }
 
 public sealed class UpdateScheduler(Action<Action> post)

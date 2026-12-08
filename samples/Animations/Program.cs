@@ -1,4 +1,5 @@
-﻿using Mochi.UI.Controls;
+﻿using Mochi.UI.Animation;
+using Mochi.UI.Controls;
 using Mochi.UI.Core;
 using Mochi.UI.Hosting.Avalonia;
 using Mochi.UI.Runtime;
@@ -13,61 +14,49 @@ public sealed class AnimationsPage : Component
 {
     public override Widget Build()
     {
-        var opacity = UseState(1.0);
-        var translateX = UseState(0.0);
-        var scale = UseState(1.0);
+        // These animate automatically over time
+        var fade = this.UseAnimate(0.0, 1.0, TimeSpan.FromMilliseconds(600));
+        var slide = this.UseAnimate(-100.0, 0.0, TimeSpan.FromMilliseconds(500));
+        var scale = this.UseAnimate(0.8, 1.0, TimeSpan.FromMilliseconds(400));
 
         return Column(
             Modifier.Empty
                 .FillMaxSize()
                 .Padding(24),
-            Text("Animations", 28),
-            Text("Tap buttons to see effects", 16),
+            Text("Mochi Animations", 28),
+            Text("Watch the cards animate on load", 16),
             Divider(),
 
-            // Fade
-            Text("Fade", 18),
-            Row(
-                Button("Fade In", () => opacity.Value = 1.0),
-                Button("Fade Out", () => opacity.Value = 0.0)),
+            // Fade animation
+            Text($"Fade: {fade.Value:F2}", 18),
             FadeIn(
                 Card(
-                    Text("This card fades", 16),
+                    Text("This card fades in", 16),
                     Divider(),
-                    Text($"Opacity: {opacity.Value:F2}", 14)),
-                opacity.Value),
+                    Text("Opacity animates from 0 to 1", 14)),
+                fade.Value),
 
             Divider(),
 
-            // Slide
-            Text("Slide", 18),
-            Row(
-                Button("Slide Right", () => translateX.Value = 50),
-                Button("Slide Left", () => translateX.Value = -50),
-                Button("Center", () => translateX.Value = 0)),
+            // Slide animation
+            Text($"Slide: {slide.Value:F0}px", 18),
             SlideIn(
                 Card(
-                    Text("This card slides", 16),
+                    Text("This card slides in", 16),
                     Divider(),
-                    Text($"TranslateX: {translateX.Value:F0}px", 14)),
+                    Text("Slides from -100 to 0", 14)),
                 1.0,
-                fromX: translateX.Value),
+                fromX: -slide.Value),
 
             Divider(),
 
-            // Scale
-            Text("Scale", 18),
-            Row(
-                Button("Scale Up", () => scale.Value = 1.3),
-                Button("Scale Down", () => scale.Value = 0.7),
-                Button("Normal", () => scale.Value = 1.0)),
+            // Scale animation
+            Text($"Scale: {scale.Value:F2}x", 18),
             ScaleIn(
                 Card(
-                    Text("This card scales", 16),
+                    Text("This card scales in", 16),
                     Divider(),
-                    Text($"Scale: {scale.Value:F2}x", 14)),
-                1.0)
-                .WithScale(scale.Value)
-                .WithOpacity(1.0));
+                    Text("Scales from 0.8 to 1.0", 14)),
+                (scale.Value - 0.8) / 0.2));
     }
 }
