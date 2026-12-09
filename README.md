@@ -104,55 +104,55 @@ See [MVVM Guide](docs/guides/mvvm.md) for the manual approach and full details.
 
 ## CLI Commands
 
-| Command | Description |
-|---------|-------------|
-| `mochi new <name>` | Create project |
-| `mochi run` | Run project |
-| `mochi dev` | Run with hot reload |
-| `mochi build` | Build project |
-| `mochi test` | Run tests |
-| `mochi clean` | Clean bin/obj |
-| `mochi add <pkg>` | Add NuGet dependency |
-| `mochi remove <pkg>` | Remove NuGet dependency |
-| `mochi make:component <name>` | Generate component |
-| `mochi make:page <name>` | Generate page |
-| `mochi make:viewmodel <name>` | Generate ViewModel |
-| `mochi analyze` | Code analysis |
-| `mochi format` | Format code |
-| `mochi publish` | Pack for NuGet |
-| `mochi doctor` | Diagnose environment |
-| `mochi version` | Show version |
+| Command                       | Description             |
+| ----------------------------- | ----------------------- |
+| `mochi new <name>`            | Create project          |
+| `mochi run`                   | Run project             |
+| `mochi dev`                   | Run with hot reload     |
+| `mochi build`                 | Build project           |
+| `mochi test`                  | Run tests               |
+| `mochi clean`                 | Clean bin/obj           |
+| `mochi add <pkg>`             | Add NuGet dependency    |
+| `mochi remove <pkg>`          | Remove NuGet dependency |
+| `mochi make:component <name>` | Generate component      |
+| `mochi make:page <name>`      | Generate page           |
+| `mochi make:viewmodel <name>` | Generate ViewModel      |
+| `mochi analyze`               | Code analysis           |
+| `mochi format`                | Format code             |
+| `mochi publish`               | Pack for NuGet          |
+| `mochi doctor`                | Diagnose environment    |
+| `mochi version`               | Show version            |
 
 ## NuGet Packages
 
-| Package | Description |
-|---------|-------------|
-| [Mochi.UI.Core](https://www.nuget.org/packages/Mochi.UI.Core) | Widgets, geometry, modifiers, themes |
-| [Mochi.UI.Runtime](https://www.nuget.org/packages/Mochi.UI.Runtime) | State, lifecycle, element tree |
-| [Mochi.UI.Controls](https://www.nuget.org/packages/Mochi.UI.Controls) | UI controls and composition |
-| [Mochi.UI.Layout](https://www.nuget.org/packages/Mochi.UI.Layout) | Constraint-based layout engine |
-| [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation) | Routes, stack, transitions |
-| [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM) | ObservableObject, commands, validation |
-| [Mochi.UI.Animation](https://www.nuget.org/packages/Mochi.UI.Animation) | Animations, easing, gestures |
-| [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend |
-| [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI) | Command-line tool |
+| Package                                                                               | Description                            |
+| ------------------------------------------------------------------------------------- | -------------------------------------- |
+| [Mochi.UI.Core](https://www.nuget.org/packages/Mochi.UI.Core)                         | Widgets, geometry, modifiers, themes   |
+| [Mochi.UI.Runtime](https://www.nuget.org/packages/Mochi.UI.Runtime)                   | State, lifecycle, element tree         |
+| [Mochi.UI.Controls](https://www.nuget.org/packages/Mochi.UI.Controls)                 | UI controls and composition            |
+| [Mochi.UI.Layout](https://www.nuget.org/packages/Mochi.UI.Layout)                     | Constraint-based layout engine         |
+| [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation)             | Routes, stack, transitions             |
+| [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM)                         | ObservableObject, commands, validation |
+| [Mochi.UI.Animation](https://www.nuget.org/packages/Mochi.UI.Animation)               | Animations, easing, gestures           |
+| [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend             |
+| [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI)                                 | Command-line tool                      |
 
 ## Samples
 
-| Sample | Demonstrates |
-|--------|-------------|
-| [HelloWorld](samples/HelloWorld) | Minimal app |
-| [Counter](samples/Counter) | Reactive state |
-| [Layout](samples/Layout) | Rows, columns, modifiers |
-| [Login](samples/Login) | Text fields, password |
-| [LoginMvvm](samples/LoginMvvm) | MVVM with validation |
-| [Controls](samples/Controls) | Full control gallery |
-| [AdvancedInputs](samples/AdvancedInputs) | Form controls |
-| [AppShell](samples/AppShell) | Scaffold, AppBar, FAB |
-| [Navigation](samples/Navigation) | Routes, Pokemon API |
-| [Reconciliation](samples/Reconciliation) | Dynamic lists |
-| [Animations](samples/Animations) | Fade, slide, scale |
-| [LayoutConstraints](samples/LayoutConstraints) | Layout engine |
+| Sample                                         | Demonstrates             |
+| ---------------------------------------------- | ------------------------ |
+| [HelloWorld](samples/HelloWorld)               | Minimal app              |
+| [Counter](samples/Counter)                     | Reactive state           |
+| [Layout](samples/Layout)                       | Rows, columns, modifiers |
+| [Login](samples/Login)                         | Text fields, password    |
+| [LoginMvvm](samples/LoginMvvm)                 | MVVM with validation     |
+| [Controls](samples/Controls)                   | Full control gallery     |
+| [AdvancedInputs](samples/AdvancedInputs)       | Form controls            |
+| [AppShell](samples/AppShell)                   | Scaffold, AppBar, FAB    |
+| [Navigation](samples/Navigation)               | Routes, Pokemon API      |
+| [Reconciliation](samples/Reconciliation)       | Dynamic lists            |
+| [Animations](samples/Animations)               | Fade, slide, scale       |
+| [LayoutConstraints](samples/LayoutConstraints) | Layout engine            |
 
 ```bash
 dotnet run --project samples/Counter
