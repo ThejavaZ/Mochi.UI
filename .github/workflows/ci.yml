@@ -28,8 +28,20 @@ jobs:
       - name: Build
         run: dotnet build Mochi.slnx --configuration Release --no-restore
 
-      - name: Test
-        run: dotnet test Mochi.slnx --configuration Release --no-build --verbosity normal
+      - name: Test with coverage
+        run: |
+          dotnet test Mochi.slnx --configuration Release --no-build \
+            --verbosity normal \
+            --collect:"XPlat Code Coverage" \
+            --results-directory ./coverage \
+            --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/**/*.xml
+          retention-days: 7
 
       - name: Pack
         run: |

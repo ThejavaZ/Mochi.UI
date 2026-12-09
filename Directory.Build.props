@@ -6,12 +6,12 @@
     <Company>Mochi</Company>
     <Product>Mochi.UI</Product>
     <Copyright>Copyright (c) 2026 Javier Sarmiento</Copyright>
-    <LicenseExpression>MIT</LicenseExpression>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/ThejavaZ/Mochi.UI</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ThejavaZ/Mochi.UI</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>mochi;ui;declarative;reactive;cross-platform;dotnet;avalonia</PackageTags>
+    <PackageReadmeFile Condition="Exists('$(MSBuildProjectDirectory)\README.md')">README.md</PackageReadmeFile>
 
     <!-- Versioning -->
     <Version>0.1.0</Version>
@@ -38,5 +38,11 @@
     <EnableSourceControlManagerQueries>true</EnableSourceControlManagerQueries>
   </PropertyGroup>
 
+  <!-- Include README.md in NuGet package if it exists -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\README.md')">
+    <None Include="$(MSBuildProjectDirectory)\README.md"
+          Pack="true"
+          PackagePath="\" />
+  </ItemGroup>
 
 </Project>
