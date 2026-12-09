@@ -1,11 +1,30 @@
-# Mochi.UI
+<p align="center">
+  <img src="assets/branding/logo.webp" alt="Mochi.UI" width="400" />
+</p>
 
-> Cross-platform declarative UI framework for .NET. Build beautiful, reactive
-> and modern applications using nothing but C#.
+<h1 align="center">Mochi.UI</h1>
 
-[![.NET](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
-[![NuGet](https://img.shields.io/nuget/v/Mochi.UI.Core.svg)](https://www.nuget.org/profiles/ThejavaZ)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<p align="center">
+  Cross-platform declarative UI framework for .NET.<br/>
+  Build beautiful, reactive and modern applications using nothing but C#.
+</p>
+
+<p align="center">
+  <a href="https://www.nuget.org/profiles/ThejavaZ">
+    <img src="https://img.shields.io/nuget/v/Mochi.UI.Core.svg?label=NuGet" alt="NuGet" />
+  </a>
+  <a href="https://dotnet.microsoft.com/">
+    <img src="https://img.shields.io/badge/.NET-10.0-purple" alt=".NET" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" />
+  </a>
+  <a href="https://github.com/ThejavaZ/Mochi.UI/actions">
+    <img src="https://github.com/ThejavaZ/Mochi.UI/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
+</p>
+
+---
 
 ## Why Mochi?
 
@@ -31,6 +50,16 @@ public sealed class CounterPage : Component
 }
 ```
 
+## Quick Start
+
+```bash
+dotnet tool install --global Mochi.CLI
+
+mochi new MyApp --template counter
+cd MyApp
+mochi run
+```
+
 ## Features
 
 - **Declarative UI** — Describe what you want, not how to draw it.
@@ -40,38 +69,16 @@ public sealed class CounterPage : Component
 - **Navigation** — Routes, parameters, guards, transitions, deep links.
 - **Layout Engine** — Own constraint-based layout system.
 - **Theming** — Light and dark themes with design tokens.
+- **Animations** — Fade, slide, scale with easing functions.
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
 - **CLI** — `mochi` command-line tool with 17 commands.
 - **No XAML** — Everything in pure C#.
-
-## Quick Start
-
-### Install the CLI
-
-```bash
-dotnet tool install --global Mochi.CLI
-```
-
-### Create and run a project
-
-```bash
-mochi new MyApp --template counter
-cd MyApp
-mochi run
-```
-
-### With hot reload
-
-```bash
-mochi dev
-```
 
 ## CLI Commands
 
 | Command | Description |
 |---------|-------------|
 | `mochi new <name>` | Create project |
-| `mochi create <name>` | Create project (alias) |
 | `mochi run` | Run project |
 | `mochi dev` | Run with hot reload |
 | `mochi build` | Build project |
@@ -98,75 +105,62 @@ mochi dev
 | [Mochi.UI.Layout](https://www.nuget.org/packages/Mochi.UI.Layout) | Constraint-based layout engine |
 | [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation) | Routes, stack, transitions |
 | [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM) | ObservableObject, commands, validation |
+| [Mochi.UI.Animation](https://www.nuget.org/packages/Mochi.UI.Animation) | Animations, easing, gestures |
 | [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend |
 | [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI) | Command-line tool |
-
-## Project Structure
-
-```
-Mochi.UI/
-├── src/
-│   ├── Mochi.UI.Core/              # Widgets, geometry, constraints, themes
-│   ├── Mochi.UI.Runtime/           # State, lifecycle, element tree
-│   ├── Mochi.UI.Controls/          # UI controls and composition
-│   ├── Mochi.UI.Layout/            # Constraint-based layout engine
-│   ├── Mochi.UI.Hosting.Avalonia/  # Temporary Avalonia backend
-│   ├── Mochi.UI.Navigation/        # Routes, stack, guards, transitions
-│   ├── Mochi.UI.MVVM/              # ObservableObject, commands, validation
-│   ├── Mochi.UI.MVVM.Generators/   # Source generators (planned)
-│   └── Mochi.CLI/                  # mochi command-line tool
-├── samples/
-│   ├── HelloWorld/                 # Minimal app
-│   ├── Counter/                    # Reactive state
-│   ├── Layout/                     # Layout widgets
-│   ├── Login/                      # Text fields
-│   ├── LoginMvvm/                  # MVVM with validation
-│   ├── Controls/                   # Control gallery
-│   ├── AdvancedInputs/             # Form controls
-│   ├── AppShell/                   # Scaffold, AppBar, FAB
-│   ├── Navigation/                 # Routes and Pokemon API
-│   ├── Reconciliation/             # Dynamic lists
-│   └── LayoutConstraints/          # Layout engine playground
-├── tests/
-│   └── Mochi.UI.Tests/             # 105 xUnit tests
-├── docs/                           # Architecture, API reference, guides
-└── scripts/                        # Publish scripts
-```
 
 ## Samples
 
 | Sample | Demonstrates |
 |--------|-------------|
-| `HelloWorld` | Minimal app |
-| `Counter` | Reactive state with `UseState` |
-| `Layout` | Rows, columns, modifiers |
-| `Login` | Text fields, password |
-| `LoginMvvm` | MVVM, validation, commands |
-| `Controls` | Full control gallery |
-| `AdvancedInputs` | Select, date, time, calendar |
-| `AppShell` | Scaffold, AppBar, FAB, navigation |
-| `Navigation` | Routes, parameters, Pokemon API |
-| `Reconciliation` | Dynamic lists with keys |
-| `LayoutConstraints` | Layout engine calculations |
-
-Run any sample:
+| [HelloWorld](samples/HelloWorld) | Minimal app |
+| [Counter](samples/Counter) | Reactive state |
+| [Layout](samples/Layout) | Rows, columns, modifiers |
+| [Login](samples/Login) | Text fields, password |
+| [LoginMvvm](samples/LoginMvvm) | MVVM with validation |
+| [Controls](samples/Controls) | Full control gallery |
+| [AdvancedInputs](samples/AdvancedInputs) | Form controls |
+| [AppShell](samples/AppShell) | Scaffold, AppBar, FAB |
+| [Navigation](samples/Navigation) | Routes, Pokemon API |
+| [Reconciliation](samples/Reconciliation) | Dynamic lists |
+| [Animations](samples/Animations) | Fade, slide, scale |
+| [LayoutConstraints](samples/LayoutConstraints) | Layout engine |
 
 ```bash
 dotnet run --project samples/Counter
 ```
+
+## Architecture
+
+```
+Application Layer     Components, ViewModels, Themes
+       ↓
+Declarative UI        Widgets, Composition, Modifiers
+       ↓
+State Runtime         UseState, Effects, Lifecycle
+       ↓
+UI Runtime            Widget Tree → Element Tree → Render Tree
+       ↓
+Layout Engine         Constraints, Measure, Arrange
+       ↓
+Rendering             Painter, Text, Images, Shapes
+       ↓
+Platform              Windowing, Input, DPI, Clipboard
+```
+
+## Documentation
+
+- [Getting Started](docs/getting-started/quick-start.md)
+- [Architecture](docs/architecture/overview.md)
+- [API Reference](docs/api/README.md)
+- [Guides](docs/guides/state-management.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Testing
 
 ```bash
 dotnet test Mochi.slnx
 ```
-
-## Documentation
-
-- [Getting Started](docs/getting-started.md)
-- [Architecture](docs/architecture.md)
-- [API Reference](docs/api-reference.md)
-- [Contributing](CONTRIBUTING.md)
 
 ## Roadmap
 
@@ -179,7 +173,7 @@ dotnet test Mochi.slnx
 - [x] Phase 6: Application shell
 - [x] Phase 7: Navigation and routing
 - [x] Phase 8: MVVM, validation, binding
-- [ ] Phase 9: Animations and gestures
+- [x] Phase 9: Animations and gestures
 - [ ] Phase 10: Accessibility
 - [ ] Phase 11: Advanced hot reload
 - [ ] Phase 12: Own renderer (replace Avalonia)
@@ -199,3 +193,9 @@ MIT — see [LICENSE](LICENSE).
 - [Flutter](https://flutter.dev/) — Architectural inspiration
 - [Jetpack Compose](https://developer.android.com/jetpack/compose) — API inspiration
 - [Laranet](https://github.com/ThejavaZ/Laranet) — HTTP client used in samples
+
+---
+
+<p align="center">
+  Built with ❤️ by <a href="https://github.com/ThejavaZ">ThejavaZ</a>
+</p>

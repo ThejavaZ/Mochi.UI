@@ -4,24 +4,31 @@ Brand assets for Mochi.UI.
 
 ## Files
 
-- `logo.svg` — Primary logo
-- `logo-dark.svg` — Logo for dark backgrounds
-- `logo-light.svg` — Logo for light backgrounds
-- `icon.svg` — App icon / favicon
-- `banner.png` — Social media banner
+| File | Description |
+|------|-------------|
+| `logo.webp` | Primary logo (light background) |
+| `logo-dark.webp` | Logo for dark backgrounds |
+| `icon.webp` | App icon / favicon |
+| `banner.webp` | Social media banner |
+| `banner-dark.webp` | Banner for dark backgrounds |
+| `social-preview.webp` | Open Graph social preview |
+| `linkedin.webp` | LinkedIn banner |
+| `nuget-icon.webp` | NuGet package icon |
+| `mochi-ui-nuget-icon-128.png` | NuGet icon 128x128 |
+| `mochi-ui-nuget-icon-512.png` | NuGet icon 512x512 |
 
 ## Usage
 
 ### In README
 
 ```markdown
-![Mochi.UI Logo](assets/branding/logo.svg)
+![Mochi.UI Logo](assets/branding/logo.webp)
 ```
 
 ### As Favicon
 
 ```html
-<link rel="icon" href="assets/branding/icon.svg" />
+<link rel="icon" href="assets/branding/icon.webp" />
 ```
 
 ### In NuGet
@@ -30,6 +37,16 @@ Reference in `.csproj`:
 
 ```xml
 <PackageIcon>icon.png</PackageIcon>
+<None Include="..\..\assets\branding\mochi-ui-nuget-icon-128.png"
+      Pack="true" PackagePath="icon.png" />
+```
+
+### Social Media
+
+Use `social-preview.webp` for Open Graph tags:
+
+```html
+<meta property="og:image" content="assets/branding/social-preview.webp" />
 ```
 
 ## Guidelines
