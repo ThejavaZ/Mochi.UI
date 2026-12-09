@@ -570,7 +570,8 @@ public sealed record Dialog(
     bool IsOpen,
     string Title,
     IReadOnlyList<Widget> Children,
-    Action? OnClose = null) : Widget
+    Action? OnClose = null,
+    bool FocusTrap = true) : Widget
 {
     /// <summary>Creates a Dialog with children.</summary>
     public Dialog(
@@ -583,6 +584,10 @@ public sealed record Dialog(
     /// <summary>Creates a Dialog without close callback.</summary>
     public Dialog(bool isOpen, string title, params Widget[] children) :
         this(isOpen, title, (IReadOnlyList<Widget>)children, null) { }
+
+    /// <summary>Creates a copy with focus trapping enabled or disabled.</summary>
+    public Dialog WithFocusTrap(bool enabled = true) =>
+        this with { FocusTrap = enabled };
 
     /// <inheritdoc/>
     public override IReadOnlyList<Widget> GetChildren() => Children;

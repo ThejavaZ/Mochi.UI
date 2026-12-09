@@ -121,6 +121,20 @@ internal sealed class AvaloniaApp<TComponent> : Application
                 TryCloseTopOverlay(_elementTree.Root?.Widget))
             {
                 args.Handled = true;
+                return;
+            }
+
+            if (args.Key == Key.Tab)
+            {
+                var shift = args.KeyModifiers.HasFlag(KeyModifiers.Shift);
+                var focused = shift
+                    ? _renderer.FocusManager.FocusPrevious()
+                    : _renderer.FocusManager.FocusNext();
+
+                if (focused is not null)
+                {
+                    args.Handled = true;
+                }
             }
         };
         desktop.MainWindow = _window;

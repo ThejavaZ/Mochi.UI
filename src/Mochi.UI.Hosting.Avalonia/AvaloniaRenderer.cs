@@ -26,6 +26,7 @@ internal sealed class AvaloniaRenderer
     private readonly Dictionary<Element, bool> _passwordVisibility = [];
     private int _updateDepth;
     private double _viewportWidth = 480;
+    public readonly Mochi.UI.Core.FocusManager FocusManager = new();
 
     public AvaloniaRenderer(ThemeData theme) => _theme = theme;
 

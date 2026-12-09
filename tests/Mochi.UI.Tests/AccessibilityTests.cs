@@ -1,3 +1,4 @@
+using Mochi.UI.Controls;
 using Mochi.UI.Core;
 
 namespace Mochi.UI.Tests;
@@ -168,5 +169,22 @@ public sealed class AccessibilityTests
 
         Assert.False(info.IsFocusable);
         Assert.Equal(-1, info.TabIndex);
+    }
+
+    [Fact]
+    public void Dialog_defaults_to_focus_trap()
+    {
+        var dialog = new Mochi.UI.Controls.Dialog(true, "Title", new Text("Body"));
+
+        Assert.True(dialog.FocusTrap);
+    }
+
+    [Fact]
+    public void Dialog_focus_trap_can_be_disabled()
+    {
+        var dialog = new Mochi.UI.Controls.Dialog(true, "Title", new Text("Body"))
+            .WithFocusTrap(false);
+
+        Assert.False(dialog.FocusTrap);
     }
 }
