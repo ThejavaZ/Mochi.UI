@@ -85,13 +85,16 @@ rootCommand.Subcommands.Add(runCommand);
 
 // ── mochi dev ──────────────────────────────────────────────────
 var devCommand = new Command("dev", "Run with hot reload");
-var devProjectOption = new Option<string>(
-    "--project", ["-p"]);
+var devProjectOption = new Option<string>("--project", ["-p"]);
+var devNoHotReloadOption = new Option<bool>("--no-hot-reload");
 devCommand.Options.Add(devProjectOption);
+devCommand.Options.Add(devNoHotReloadOption);
 
 devCommand.SetAction(parseResult =>
 {
     var project = parseResult.GetValue(devProjectOption) ?? FindProject();
+    var noHotReload = parseResult.GetValue(devNoHotReloadOption);
+
     if (project is null)
     {
         Console.Error.WriteLine("  No .csproj found. Run 'mochi create' first.");
@@ -99,29 +102,39 @@ devCommand.SetAction(parseResult =>
     }
 
     var projectName = Path.GetFileNameWithoutExtension(project);
+    var projectDir = Path.GetDirectoryName(project)!;
 
     Console.WriteLine();
     Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.WriteLine("  ┌─────────────────────────────────┐");
-    Console.WriteLine("  │  Mochi Dev — Hot Reload         │");
-    Console.WriteLine("  └─────────────────────────────────┘");
+    Console.WriteLine("  ╔══════════════════════════════════╗");
+    Console.WriteLine("  ║       Mochi Dev — Hot Reload     ║");
+    Console.WriteLine("  ╚══════════════════════════════════╝");
     Console.ResetColor();
     Console.WriteLine();
-    Console.WriteLine($"  Project:  {projectName}");
-    Console.WriteLine($"  Watching: {Path.GetDirectoryName(project)}");
+    Console.WriteLine($"  Project:   {projectName}");
+    Console.WriteLine($"  Directory: {projectDir}");
+    Console.WriteLine($"  Mode:      {(noHotReload ? "Run only" : "Hot Reload")}");
     Console.WriteLine();
     Console.ForegroundColor = ConsoleColor.DarkGray;
-    Console.WriteLine("  Editing files will trigger a rebuild.");
-    Console.WriteLine("  Press Ctrl+C to stop.");
+    Console.WriteLine("  Commands:");
+    Console.WriteLine("    Ctrl+C     Stop");
+    if (!noHotReload)
+    {
+        Console.WriteLine("    Ctrl+R     Restart app");
+        Console.WriteLine("    Ctrl+Shift+R  Restart without rebuild");
+    }
     Console.ResetColor();
     Console.WriteLine();
 
-    // Use dotnet watch for file watching + hot reload
-    var psi = new ProcessStartInfo("dotnet", $"watch run --project \"{project}\"")
+    var args = noHotReload
+        ? $"run --project \"{project}\""
+        : $"watch run --project \"{project}\"";
+
+    var psi = new ProcessStartInfo("dotnet", args)
     {
         UseShellExecute = false,
-        RedirectStandardOutput = false,
-        RedirectStandardError = false
+        RedirectStandardOutput = true,
+        RedirectStandardError = true
     };
 
     using var process = Process.Start(psi);
@@ -131,42 +144,73 @@ devCommand.SetAction(parseResult =>
         return;
     }
 
-    // Print Mochi-styled output
     var startTime = DateTime.Now;
+    var buildCount = 0;
+    var errorCount = 0;
+
+    void WriteLine(string text, ConsoleColor color)
+    {
+        var elapsed = (DateTime.Now - startTime).TotalSeconds;
+        Console.ForegroundColor = color;
+        Console.WriteLine($"  [{elapsed:F1}s] {text}");
+        Console.ResetColor();
+    }
+
     process.OutputDataReceived += (_, e) =>
     {
         if (e.Data is null) return;
-        var elapsed = (DateTime.Now - startTime).TotalSeconds;
+        var line = e.Data.Trim();
 
-        if (e.Data.Contains("Build succeeded") ||
-            e.Data.Contains("Build started"))
+        if (string.IsNullOrWhiteSpace(line)) return;
+
+        if (line.Contains("Build succeeded") || line.Contains("Build started"))
         {
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"  [{elapsed:F1}s] {e.Data.Trim()}");
-            Console.ResetColor();
+            buildCount++;
+            WriteLine($"Build #{buildCount} ✓", ConsoleColor.Green);
         }
-        else if (e.Data.Contains("error") ||
-                 e.Data.Contains("Error"))
+        else if (line.Contains("error CS") || line.Contains("error NU"))
         {
-            Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"  [{elapsed:F1}s] {e.Data.Trim()}");
-            Console.ResetColor();
+            errorCount++;
+            WriteLine(line, ConsoleColor.Red);
         }
-        else if (e.Data.Contains("watch") ||
-                 e.Data.Contains("Hot reload") ||
-                 e.Data.Contains("Restarting"))
+        else if (line.Contains("Hot reload") || line.Contains("hot reload"))
         {
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.WriteLine($"  [{elapsed:F1}s] {e.Data.Trim()}");
-            Console.ResetColor();
+            WriteLine("🔥 Hot reload applied", ConsoleColor.Cyan);
         }
-        else if (!string.IsNullOrWhiteSpace(e.Data))
+        else if (line.Contains("Restarting") || line.Contains("restart"))
         {
-            Console.WriteLine($"  {e.Data}");
+            WriteLine("🔄 Restarting...", ConsoleColor.Yellow);
+        }
+        else if (line.Contains("watch") && line.Contains("Loaded"))
+        {
+            WriteLine(line, ConsoleColor.DarkGray);
+        }
+        else if (line.Contains("watch") || line.Contains("dotnet watch"))
+        {
+            // Skip noisy dotnet watch lines
+        }
+        else if (!string.IsNullOrWhiteSpace(line))
+        {
+            WriteLine(line, ConsoleColor.White);
+        }
+    };
+
+    process.ErrorDataReceived += (_, e) =>
+    {
+        if (e.Data is null) return;
+        var line = e.Data.Trim();
+        if (!string.IsNullOrWhiteSpace(line))
+        {
+            WriteLine(line, ConsoleColor.Red);
         }
     };
 
     process.WaitForExit();
+
+    Console.WriteLine();
+    Console.ForegroundColor = ConsoleColor.DarkGray;
+    Console.WriteLine($"  Session: {buildCount} builds, {errorCount} errors");
+    Console.ResetColor();
 });
 rootCommand.Subcommands.Add(devCommand);
 
