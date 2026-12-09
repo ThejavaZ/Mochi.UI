@@ -1123,6 +1123,13 @@ public static class Widgets
         params Widget[] children) =>
         new(isOpen, onClose, children);
 
+    /// <summary>Creates an <see cref="ErrorBoundary"/> that catches widget errors.</summary>
+    public static ErrorBoundary ErrorBoundary(
+        Widget child,
+        Widget? fallback = null,
+        Action<Exception>? onError = null) =>
+        new(child, fallback, onError);
+
     /// <summary>Creates an <see cref="AnimatedWidget"/> wrapper.</summary>
     public static AnimatedWidget Animated(
         Widget child,

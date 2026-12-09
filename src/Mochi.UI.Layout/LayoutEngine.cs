@@ -26,6 +26,11 @@ public static class LayoutEngine
             Column column => LayoutColumn(column, inner, origin, insets),
             AnimatedContent animated => LayoutAnimatedContent(animated, inner, origin, insets),
             AnimatedWidget animatedWidget => LayoutAnimatedWidget(animatedWidget, inner, origin, insets),
+            ErrorBoundary errorBoundary => LayoutWidget(
+                errorBoundary.HasError && errorBoundary.Fallback is not null
+                    ? errorBoundary.Fallback
+                    : errorBoundary.Child,
+                inner, origin),
             Scaffold scaffold => LayoutScaffold(scaffold, inner, origin, insets),
             Row row => LayoutRow(row, inner, origin, insets),
             Box box => LayoutOverlay(box, inner, origin, insets),

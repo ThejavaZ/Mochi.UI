@@ -62,6 +62,7 @@ internal sealed class AvaloniaRenderer
             Text => new AControls.TextBlock(),
             AnimatedContent => CreateAnimatedContent(element),
             AnimatedWidget => CreateAnimatedWidget(element),
+            ErrorBoundary => CreateErrorBoundary(element),
             Icon icon => new AControls.TextBlock
             {
                 Text = Glyph(icon.Kind),
@@ -395,6 +396,14 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateCore(Element element, AControls.Control root)
     {
+        if (element.Widget is ErrorBoundary errorBoundary &&
+            root is AControls.Border errorBoundaryBorder)
+        {
+            UpdateErrorBoundary(errorBoundary, element, errorBoundaryBorder);
+            UpdateModifier(root, element.Widget.Layout);
+            return;
+        }
+
         if (element.Widget is AnimatedWidget animatedWidget &&
             root is AControls.Border animatedWidgetBorder)
         {
@@ -866,6 +875,38 @@ internal sealed class AvaloniaRenderer
         {
             Child = control
         };
+    }
+
+    private AControls.Border CreateErrorBoundary(Element element)
+    {
+        var child = element.Children[0];
+        var control = Create(child);
+        _controls[child] = control;
+        return new AControls.Border
+        {
+            Child = control
+        };
+    }
+
+    private void UpdateErrorBoundary(
+        ErrorBoundary boundary,
+        Element element,
+        AControls.Border container)
+    {
+        if (boundary.HasError && boundary.Fallback is not null)
+        {
+            var fallbackControl = Create(element.Children[0]);
+            _controls[element.Children[0]] = fallbackControl;
+            container.Child = fallbackControl;
+        }
+        else
+        {
+            var childControl = Render(element.Children[0]);
+            if (!ReferenceEquals(container.Child, childControl))
+            {
+                container.Child = childControl;
+            }
+        }
     }
 
     private AControls.Border CreateAnimatedWidget(Element element)
