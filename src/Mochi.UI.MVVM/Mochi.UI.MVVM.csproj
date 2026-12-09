@@ -10,9 +10,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Mochi.UI.Core\Mochi.UI.Core.csproj" />
-    <ProjectReference Include="..\Mochi.UI.MVVM.Generators\Mochi.UI.MVVM.Generators.csproj"
-                      OutputItemType="Analyzer"
-                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Reference the source generator as an analyzer -->
+  <ItemGroup>
+    <Analyzer Include="..\Mochi.UI.MVVM.Generators\bin\Release\netstandard2.0\Mochi.UI.MVVM.Generators.dll" />
   </ItemGroup>
 
 </Project>

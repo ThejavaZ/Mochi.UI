@@ -20,31 +20,58 @@ public sealed class GeneratorTests
     }
 
     [Fact]
-    public void Manual_observable_property_works()
+    public void Observable_property_notifies_on_change()
     {
-        var vm = new ManualViewModel();
+        var vm = new TestViewModel();
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
         vm.Name = "Updated";
 
-        Assert.Contains(nameof(ManualViewModel.Name), raised);
+        Assert.Contains(nameof(TestViewModel.Name), raised);
         Assert.Equal("Updated", vm.Name);
     }
 
     [Fact]
-    public void Manual_relay_command_works()
+    public void Observable_property_does_not_raise_on_same_value()
     {
-        var vm = new ManualViewModel();
-        var executed = false;
-        vm.TestCommand = new RelayCommand(() => executed = true);
+        var vm = new TestViewModel { Name = "Same" };
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 
-        vm.TestCommand.Execute(null);
+        vm.Name = "Same";
+
+        Assert.Empty(raised);
+    }
+
+    [Fact]
+    public void RelayCommand_executes_action()
+    {
+        var executed = false;
+        var command = new RelayCommand(() => executed = true);
+
+        command.Execute(null);
 
         Assert.True(executed);
     }
 
-    private sealed class ManualViewModel : ObservableObject
+    [Fact]
+    public void AsyncRelayCommand_prevents_concurrent_execution()
+    {
+        var executionCount = 0;
+        var command = new AsyncRelayCommand(async () =>
+        {
+            executionCount++;
+            await Task.Delay(50);
+        });
+
+        command.Execute(null);
+        command.Execute(null); // Should be ignored while first is running
+
+        Assert.Equal(1, executionCount);
+    }
+
+    private sealed class TestViewModel : ObservableObject
     {
         private string _name = "";
 
@@ -53,7 +80,5 @@ public sealed class GeneratorTests
             get => _name;
             set => SetProperty(ref _name, value);
         }
-
-        public ICommand TestCommand { get; set; } = null!;
     }
 }
