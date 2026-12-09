@@ -647,6 +647,14 @@ public sealed record Tooltip(string Message, Widget Child) : Widget
 }
 
 /// <summary>
+/// A statistics display card showing a metric value and change indicator.
+/// </summary>
+/// <param name="Label">The metric label.</param>
+/// <param name="Value">The metric value to display.</param>
+/// <param name="Change">Change indicator (e.g. "+12%", "-2%").</param>
+public sealed record StatCard(string Label, string Value, string Change) : Widget;
+
+/// <summary>
 /// A top app bar with title, leading widget, and action buttons.
 /// </summary>
 /// <param name="Title">The bar title text.</param>
@@ -1134,6 +1142,10 @@ public static class Widgets
         Widget? fallback = null,
         Action<Exception>? onError = null) =>
         new(child, fallback, onError);
+
+    /// <summary>Creates a <see cref="StatCard"/> widget.</summary>
+    public static StatCard StatCard(string label, string value, string change) =>
+        new(label, value, change);
 
     /// <summary>Creates an <see cref="AnimatedWidget"/> wrapper.</summary>
     public static AnimatedWidget Animated(

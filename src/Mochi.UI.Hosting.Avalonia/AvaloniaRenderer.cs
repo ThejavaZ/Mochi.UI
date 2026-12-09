@@ -64,6 +64,7 @@ internal sealed class AvaloniaRenderer
             AnimatedContent => CreateAnimatedContent(element),
             AnimatedWidget => CreateAnimatedWidget(element),
             ErrorBoundary => CreateErrorBoundary(element),
+            StatCard => CreateStatCard(element),
             Icon icon => new AControls.TextBlock
             {
                 Text = Glyph(icon.Kind),
@@ -638,6 +639,25 @@ internal sealed class AvaloniaRenderer
                 root.IsVisible = drawer.IsOpen;
                 UpdateDrawer(drawerPanel, element);
                 break;
+            case StatCard stat when native is AControls.Border statBorder:
+                if (statBorder.Child is AControls.StackPanel statPanel)
+                {
+                    if (statPanel.Children.Count >= 3)
+                    {
+                        if (statPanel.Children[0] is AControls.TextBlock label)
+                            label.Text = stat.Label;
+                        if (statPanel.Children[1] is AControls.TextBlock value)
+                            value.Text = stat.Value;
+                        if (statPanel.Children[2] is AControls.TextBlock change)
+                        {
+                            change.Text = stat.Change;
+                            change.Foreground = stat.Change.StartsWith('+')
+                                ? new SolidColorBrush(Color.FromArgb(100, 255, 150, 100))
+                                : new SolidColorBrush(Color.FromArgb(255, 255, 100, 100));
+                        }
+                    }
+                }
+                break;
             case MochiButton button when native is AControls.Button avaloniaButton:
                 avaloniaButton.Content = button.IsLoading ? "..." : button.Label;
                 avaloniaButton.IsEnabled = button.IsEnabled;
@@ -875,6 +895,52 @@ internal sealed class AvaloniaRenderer
         return new AControls.Border
         {
             Child = control
+        };
+    }
+
+    private AControls.Border CreateStatCard(Element element)
+    {
+        if (element.Widget is not StatCard stat)
+        {
+            return new AControls.Border();
+        }
+
+        return new AControls.Border
+        {
+            Padding = new Thickness(16),
+            CornerRadius = new CornerRadius(8),
+            Background = Brush(_theme.Surface),
+            BorderBrush = Brush(_theme.Border),
+            BorderThickness = new Thickness(1),
+            MinWidth = 160,
+            Child = new AControls.StackPanel
+            {
+                Spacing = 4,
+                Children =
+                {
+                    new AControls.TextBlock
+                    {
+                        Text = stat.Label,
+                        FontSize = 14,
+                        Foreground = Brush(_theme.MutedText)
+                    },
+                    new AControls.TextBlock
+                    {
+                        Text = stat.Value,
+                        FontSize = 28,
+                        FontWeight = AFontWeight.Bold,
+                        Foreground = Brush(_theme.Text)
+                    },
+                    new AControls.TextBlock
+                    {
+                        Text = stat.Change,
+                        FontSize = 14,
+                        Foreground = stat.Change.StartsWith('+')
+                            ? new SolidColorBrush(Color.FromArgb(100, 255, 150, 100))
+                            : new SolidColorBrush(Color.FromArgb(255, 255, 100, 100))
+                    }
+                }
+            }
         };
     }
 

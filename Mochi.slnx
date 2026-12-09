@@ -5,6 +5,7 @@
     <Project Path="samples/AppShell/AppShell.csproj" />
     <Project Path="samples/Controls/Controls.csproj" />
     <Project Path="samples/Counter/Counter.csproj" />
+    <Project Path="samples/Dashboard/Dashboard.csproj" />
     <Project Path="samples/HelloWorld/HelloWorld.csproj" />
     <Project Path="samples/Layout/Layout.csproj" />
     <Project Path="samples/LayoutConstraints/LayoutConstraints.csproj" />
