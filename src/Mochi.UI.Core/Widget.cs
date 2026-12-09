@@ -5,6 +5,7 @@ public abstract record Widget
 {
     public Modifier Layout { get; init; } = Modifier.Empty;
     public string? Key { get; init; }
+    public AccessibilityInfo Accessibility { get; init; } = new();
 
     public virtual IReadOnlyList<Widget> GetChildren() => [];
 
@@ -15,6 +16,15 @@ public abstract record Widget
     }
 
     public Widget WithLayout(Modifier modifier) => this with { Layout = modifier };
+
+    public Widget WithAccessibilityLabel(string label) =>
+        this with { Accessibility = Accessibility.WithLabel(label) };
+
+    public Widget WithHint(string hint) =>
+        this with { Accessibility = Accessibility.WithHint(hint) };
+
+    public Widget AsLiveRegion(LivePoliteness politeness = LivePoliteness.Polite) =>
+        this with { Accessibility = Accessibility.AsLiveRegion(politeness) };
 }
 
 public sealed record EdgeInsets(double Left, double Top, double Right, double Bottom)
