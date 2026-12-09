@@ -2,7 +2,9 @@
 
 MVVM support for Mochi UI applications.
 
-This package provides observable objects, commands, validation, and data binding for the Model-View-ViewModel pattern.
+This package provides observable objects, commands, validation, and data binding
+for the Model-View-ViewModel pattern — similar to CommunityToolkit.Mvvm but
+built into Mochi.
 
 ## Installation
 
@@ -11,6 +13,8 @@ dotnet add package Mochi.UI.MVVM
 ```
 
 ## Quick Start
+
+### Manual approach
 
 ```csharp
 using Mochi.UI.MVVM;
@@ -35,6 +39,42 @@ public sealed class LoginViewModel : ViewModel
     }
 }
 ```
+
+### Attribute approach (Source Generator)
+
+With `[ObservableProperty]` and `[RelayCommand]`, the boilerplate disappears:
+
+```csharp
+using Mochi.UI.MVVM;
+
+public partial class LoginViewModel : ViewModel
+{
+    [ObservableProperty]
+    private string _email = "";
+
+    [ObservableProperty]
+    private string _password = "";
+
+    [RelayCommand]
+    private async Task LoginAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            await Task.Delay(1000);
+        }, "Login failed");
+    }
+}
+```
+
+The source generator automatically creates:
+
+| Generated | From |
+|-----------|------|
+| `Email` property | `[ObservableProperty] private string _email` |
+| `Password` property | `[ObservableProperty] private string _password` |
+| `LoginCommand` | `[RelayCommand] private async Task LoginAsync()` |
+
+> **Note:** The class must be declared as `partial` for the generator to work.
 
 ## ObservableObject
 
@@ -106,6 +146,64 @@ public AsyncRelayCommand SubmitCommand =>
 ```
 
 Prevents concurrent execution automatically.
+
+## Attributes (Source Generator)
+
+### [ObservableProperty]
+
+Generates a public property from a private backing field:
+
+```csharp
+public partial class MyViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _name = "";
+
+    [ObservableProperty]
+    private int _count;
+}
+```
+
+Generates:
+
+```csharp
+public string Name
+{
+    get => _name;
+    set
+    {
+        if (EqualityComparer<string>.Default.Equals(_name, value)) return;
+        _name = value;
+        OnPropertyChanged(nameof(Name));
+    }
+}
+```
+
+**Naming convention:** `_fieldName` → `FieldName`
+
+### [RelayCommand]
+
+Generates an `ICommand` from a method:
+
+```csharp
+public partial class MyViewModel : ViewModel
+{
+    [RelayCommand]
+    private void Save() { /* ... */ }
+
+    [RelayCommand]
+    private async Task LoadAsync() { /* ... */ }
+}
+```
+
+Generates:
+
+```csharp
+public ICommand SaveCommand => new RelayCommand(Save);
+public ICommand LoadCommand => new AsyncRelayCommand(LoadAsync);
+```
+
+**Naming convention:** `MethodName` → `MethodNameCommand`
 
 ## Validation
 
@@ -183,6 +281,27 @@ binding.Value = "new@email.com"; // Write to ViewModel
 binding.Value;                     // Read from ViewModel
 ```
 
+## Comparison: Manual vs Attributes
+
+| Aspect | Manual | Attributes |
+|--------|--------|------------|
+| Property boilerplate | Write getter/setter | `[ObservableProperty]` |
+| Command boilerplate | Create `RelayCommand` | `[RelayCommand]` |
+| Requires `partial` | No | Yes |
+| Compile-time safety | Yes | Yes |
+| Intellisense | Full | Full |
+| Debugging | Direct | Can inspect generated code |
+
+**When to use manual:**
+- Simple ViewModels with 1-2 properties
+- When you need custom property logic
+- When you don't want `partial` classes
+
+**When to use attributes:**
+- ViewModels with many properties
+- Reducing boilerplate
+- Following CommunityToolkit patterns
+
 ## Key Types
 
 | Type | Description |
@@ -196,6 +315,8 @@ binding.Value;                     // Read from ViewModel
 | `ValidationResult` | Validation outcome |
 | `Binding<T>` | One-way binding |
 | `TwoWayBinding<T>` | Two-way binding |
+| `[ObservableProperty]` | Attribute for source generator |
+| `[RelayCommand]` | Attribute for source generator |
 
 ## Dependencies
 

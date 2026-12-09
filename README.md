@@ -74,6 +74,34 @@ mochi run
 - **CLI** — `mochi` command-line tool with 17 commands.
 - **No XAML** — Everything in pure C#.
 
+## MVVM with Attributes
+
+Like CommunityToolkit.Mvvm, Mochi supports source generators to reduce boilerplate:
+
+```csharp
+public partial class LoginViewModel : ViewModel
+{
+    [ObservableProperty]
+    private string _email = "";
+
+    [ObservableProperty]
+    private string _password = "";
+
+    [RelayCommand]
+    private async Task LoginAsync()
+    {
+        await ExecuteAsync(async () =>
+        {
+            await Task.Delay(1000);
+        }, "Login failed");
+    }
+}
+```
+
+The generator creates `Email`, `Password`, and `LoginCommand` automatically.
+
+See [MVVM Guide](docs/guides/mvvm.md) for the manual approach and full details.
+
 ## CLI Commands
 
 | Command | Description |
