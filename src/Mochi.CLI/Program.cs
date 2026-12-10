@@ -359,13 +359,16 @@ makeComponentCommand.Arguments.Add(componentArg);
 makeComponentCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(componentArg)!;
-    var dir = Path.Combine(Directory.GetCurrentDirectory(), "Components");
+    if (!TryGetProjectDir(out var baseDir)) return;
+
+    var dir = Path.Combine(baseDir, "Components");
     Directory.CreateDirectory(dir);
 
     var filePath = Path.Combine(dir, $"{name}.cs");
     File.WriteAllText(filePath, ComponentTemplate(name));
 
     Console.WriteLine($"  Created Components/{name}.cs");
+    Console.WriteLine($"  Tip: use it from your page with {name}()");
 });
 rootCommand.Subcommands.Add(makeComponentCommand);
 
@@ -377,13 +380,16 @@ makePageCommand.Arguments.Add(pageArg);
 makePageCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(pageArg)!;
-    var dir = Path.Combine(Directory.GetCurrentDirectory(), "Pages");
+    if (!TryGetProjectDir(out var baseDir)) return;
+
+    var dir = Path.Combine(baseDir, "Pages");
     Directory.CreateDirectory(dir);
 
     var filePath = Path.Combine(dir, $"{name}.cs");
     File.WriteAllText(filePath, PageTemplate(name));
 
     Console.WriteLine($"  Created Pages/{name}.cs");
+    Console.WriteLine($"  Tip: run it with MochiApplication.Create().Run<{name}>()");
 });
 rootCommand.Subcommands.Add(makePageCommand);
 
@@ -395,13 +401,16 @@ makeVmCommand.Arguments.Add(vmArg);
 makeVmCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(vmArg)!;
-    var dir = Path.Combine(Directory.GetCurrentDirectory(), "ViewModels");
+    if (!TryGetProjectDir(out var baseDir)) return;
+
+    var dir = Path.Combine(baseDir, "ViewModels");
     Directory.CreateDirectory(dir);
 
     var filePath = Path.Combine(dir, $"{name}.cs");
     File.WriteAllText(filePath, ViewModelTemplate(name));
 
     Console.WriteLine($"  Created ViewModels/{name}.cs");
+    Console.WriteLine("  Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).");
 });
 rootCommand.Subcommands.Add(makeVmCommand);
 
@@ -477,6 +486,20 @@ publishCommand.SetAction(parseResult =>
 rootCommand.Subcommands.Add(publishCommand);
 
 // ── Helpers ────────────────────────────────────────────────────
+bool TryGetProjectDir(out string dir)
+{
+    var project = FindProject();
+    if (project is null)
+    {
+        Console.Error.WriteLine("  No .csproj found. Run this inside a Mochi project.");
+        dir = "";
+        return false;
+    }
+
+    dir = Path.GetDirectoryName(project)!;
+    return true;
+}
+
 void CreateProject(string name, string template)
 {
     Console.WriteLine($"Creating '{name}' from template '{template}'...");
@@ -502,6 +525,9 @@ void CreateProject(string name, string template)
             <PackageReference Include="Mochi.UI.Core" Version="0.1.0" />
             <PackageReference Include="Mochi.UI.Runtime" Version="0.1.0" />
             <PackageReference Include="Mochi.UI.Controls" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Layout" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.Navigation" Version="0.1.0" />
+            <PackageReference Include="Mochi.UI.MVVM" Version="0.1.0" />
             <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.0" />
             <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
           </ItemGroup>
@@ -509,18 +535,29 @@ void CreateProject(string name, string template)
         """;
     File.WriteAllText(Path.Combine(dir, $"{name}.csproj"), csproj);
 
-    var programContent = template switch
+    // Structured architecture: bootstrap + Pages + Components + ViewModels
+    var (pageName, pageContent) = template switch
     {
-        "counter" => CounterTemplate(),
-        "dashboard" => DashboardTemplate(),
-        _ => MinimalTemplate()
+        "counter" => ("CounterPage", CounterPageTemplate()),
+        "dashboard" => ("DashboardPage", DashboardPageTemplate()),
+        _ => ("AppPage", AppPageTemplate())
     };
-    File.WriteAllText(Path.Combine(dir, "Program.cs"), programContent);
+
+    File.WriteAllText(Path.Combine(dir, "Program.cs"), BootstrapTemplate(name, pageName));
+
+    Directory.CreateDirectory(Path.Combine(dir, "Pages"));
+    File.WriteAllText(Path.Combine(dir, "Pages", $"{pageName}.cs"), pageContent);
+
+    Directory.CreateDirectory(Path.Combine(dir, "Components"));
+    Directory.CreateDirectory(Path.Combine(dir, "ViewModels"));
 
     Console.WriteLine();
     Console.WriteLine($"  Created {name}/");
     Console.WriteLine($"    {name}.csproj");
-    Console.WriteLine("    Program.cs");
+    Console.WriteLine("    Program.cs            # bootstrap");
+    Console.WriteLine($"    Pages/{pageName}.cs");
+    Console.WriteLine("    Components/           # mochi make:component <name>");
+    Console.WriteLine("    ViewModels/           # mochi make:viewmodel <name>");
     Console.WriteLine();
     Console.WriteLine("Next steps:");
     Console.WriteLine($"  cd {name}");
@@ -589,6 +626,7 @@ void RunProcess(string command, string args)
 string ComponentTemplate(string name) => $$"""
     using Mochi.UI.Core;
     using Mochi.UI.Controls;
+    using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
 
     public sealed class {{name}} : Component
@@ -602,6 +640,7 @@ string ComponentTemplate(string name) => $$"""
 string PageTemplate(string name) => $$"""
     using Mochi.UI.Core;
     using Mochi.UI.Controls;
+    using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
 
     public sealed class {{name}} : Component
@@ -618,27 +657,28 @@ string PageTemplate(string name) => $$"""
 string ViewModelTemplate(string name) => $$"""
     using Mochi.UI.MVVM;
 
-    public sealed class {{name}} : ViewModel
+    public partial class {{name}} : ViewModel
     {
+        [ObservableProperty]
         private string _title = "";
-        public string Title
-        {
-            get => _title;
-            set => SetProperty(ref _title, value);
-        }
     }
     """;
 
-string MinimalTemplate() => """
+string BootstrapTemplate(string projectName, string pageName) => $$"""
     using Mochi.UI.Core;
-    using Mochi.UI.Controls;
     using Mochi.UI.Hosting.Avalonia;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
 
     MochiApplication.Create()
         .UseTheme(ThemeData.Dark)
-        .Run<AppPage>();
+        .UseWindow(options => options.Title = "{{projectName}}")
+        .Run<{{pageName}}>();
+    """;
+
+string AppPageTemplate() => """
+    using Mochi.UI.Core;
+    using Mochi.UI.Controls;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
 
     public sealed class AppPage : Component
     {
@@ -651,16 +691,11 @@ string MinimalTemplate() => """
     }
     """;
 
-string CounterTemplate() => """
+string CounterPageTemplate() => """
     using Mochi.UI.Core;
     using Mochi.UI.Controls;
-    using Mochi.UI.Hosting.Avalonia;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
-
-    MochiApplication.Create()
-        .UseTheme(ThemeData.Dark)
-        .Run<CounterPage>();
 
     public sealed class CounterPage : Component
     {
@@ -679,30 +714,24 @@ string CounterTemplate() => """
     }
     """;
 
-string DashboardTemplate() => """
+string DashboardPageTemplate() => """
     using Mochi.UI.Core;
     using Mochi.UI.Controls;
-    using Mochi.UI.Hosting.Avalonia;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
-
-    MochiApplication.Create()
-        .UseTheme(ThemeData.Dark)
-        .UseWindow(options => options.Title = "Dashboard")
-        .Run<DashboardPage>();
 
     public sealed class DashboardPage : Component
     {
         public override Widget Build() =>
             Scaffold(
-                appBar: AppBar("Dashboard"),
+                topBar: AppBar("Dashboard"),
                 body: Column(
                     Modifier.Empty.Padding(24),
                     Text("Welcome!", 28),
                     Card(
                         Text("Getting started", 18),
                         Divider(),
-                        Text("Edit Program.cs to build your app.", 14))),
+                        Text("Edit Pages/DashboardPage.cs to build your app.", 14))),
                 bottomBar: AdaptiveNavigation(
                     0,
                     700,
