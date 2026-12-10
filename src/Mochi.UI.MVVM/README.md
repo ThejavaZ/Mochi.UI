@@ -14,33 +14,7 @@ dotnet add package Mochi.UI.MVVM
 
 ## Quick Start
 
-### Manual approach
-
-```csharp
-using Mochi.UI.MVVM;
-
-public sealed class LoginViewModel : ViewModel
-{
-    private string _email = "";
-    public string Email
-    {
-        get => _email;
-        set => SetProperty(ref _email, value);
-    }
-
-    public RelayCommand LoginCommand => new(Login, () => !IsBusy);
-
-    private async void Login()
-    {
-        await ExecuteAsync(async () =>
-        {
-            await Task.Delay(1000);
-        }, "Login failed");
-    }
-}
-```
-
-### Attribute approach (Source Generator)
+### Attribute approach (Source Generator) — recommended
 
 With `[ObservableProperty]` and `[RelayCommand]`, the boilerplate disappears:
 
@@ -74,7 +48,37 @@ The source generator automatically creates:
 | `Password` property | `[ObservableProperty] private string _password` |
 | `LoginCommand` | `[RelayCommand] private async Task LoginAsync()` |
 
-> **Note:** The class must be declared as `partial` for the generator to work.
+> **Requirements:** the class must be declared `partial` and inherit from
+> `ObservableObject` (or `ViewModel`).
+>
+> **No setup needed:** the source generator ships inside the `Mochi.UI.MVVM`
+> package — it runs as soon as you install it.
+
+### Manual approach
+
+```csharp
+using Mochi.UI.MVVM;
+
+public sealed class LoginViewModel : ViewModel
+{
+    private string _email = "";
+    public string Email
+    {
+        get => _email;
+        set => SetProperty(ref _email, value);
+    }
+
+    public RelayCommand LoginCommand => new(Login, () => !IsBusy);
+
+    private async void Login()
+    {
+        await ExecuteAsync(async () =>
+        {
+            await Task.Delay(1000);
+        }, "Login failed");
+    }
+}
+```
 
 ## ObservableObject
 
@@ -149,6 +153,9 @@ Prevents concurrent execution automatically.
 
 ## Attributes (Source Generator)
 
+The generator ships inside the `Mochi.UI.MVVM` NuGet package and runs at
+compile time. No configuration or extra package is needed.
+
 ### [ObservableProperty]
 
 Generates a public property from a private backing field:
@@ -181,6 +188,12 @@ public string Name
 
 **Naming convention:** `_fieldName` → `FieldName`
 
+**Requirements:**
+- Class must be declared `partial`
+- Class must inherit `ObservableObject` or `ViewModel` — fields in classes
+  outside this hierarchy are ignored
+- Raise `PropertyChanged` only when the value actually changes (no-op on same value)
+
 ### [RelayCommand]
 
 Generates an `ICommand` from a method:
@@ -193,17 +206,54 @@ public partial class MyViewModel : ViewModel
 
     [RelayCommand]
     private async Task LoadAsync() { /* ... */ }
+
+    [RelayCommand]
+    private void Select(Item item) { /* ... */ }
 }
 ```
 
 Generates:
 
 ```csharp
-public ICommand SaveCommand => new RelayCommand(Save);
-public ICommand LoadCommand => new AsyncRelayCommand(LoadAsync);
+private RelayCommand? _saveCommand;
+public ICommand SaveCommand => _saveCommand ??= new RelayCommand(Save);
+
+private AsyncRelayCommand? _loadCommand;
+public ICommand LoadCommand => _loadCommand ??= new AsyncRelayCommand(LoadAsync);
+
+private RelayCommand<Item>? _selectCommand;
+public ICommand SelectCommand => _selectCommand ??= new RelayCommand<Item>(Select);
 ```
 
-**Naming convention:** `MethodName` → `MethodNameCommand`
+**Naming convention:**
+
+| Method | Generated property |
+|--------|--------------------|
+| `Save()` | `SaveCommand` |
+| `LoadAsync()` | `LoadCommand` — the `Async` suffix is stripped (like CommunityToolkit.Mvvm) |
+| `Select(Item item)` | `SelectCommand` |
+
+**Generated command type:**
+
+| Method signature | Command |
+|------------------|---------|
+| `void Save()` | `RelayCommand` |
+| `Task LoadAsync()` | `AsyncRelayCommand` (prevents concurrent execution) |
+| `void Select(T item)` | `RelayCommand<T>` |
+| `Task SendAsync(T item)` | `AsyncRelayCommand<T>` |
+
+### Inspecting the generated code
+
+Add this to your `.csproj` to write the generated files to disk:
+
+```xml
+<PropertyGroup>
+  <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)generated</CompilerGeneratedFilesOutputPath>
+</PropertyGroup>
+```
+
+Files appear under `obj/generated/` — useful for debugging and learning.
 
 ## Validation
 
