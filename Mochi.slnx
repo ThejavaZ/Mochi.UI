@@ -20,6 +20,7 @@
     <Project Path="src/Mochi.UI.Controls/Mochi.UI.Controls.csproj" />
     <Project Path="src/Mochi.UI.Core/Mochi.UI.Core.csproj" />
     <Project Path="src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj" />
+    <Project Path="src/Mochi.UI.HotReload/Mochi.UI.HotReload.csproj" />
     <Project Path="src/Mochi.UI.Layout/Mochi.UI.Layout.csproj" />
     <Project Path="src/Mochi.UI.MVVM.Generators/Mochi.UI.MVVM.Generators.csproj" />
     <Project Path="src/Mochi.UI.MVVM/Mochi.UI.MVVM.csproj" />

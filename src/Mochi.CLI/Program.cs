@@ -137,6 +137,12 @@ devCommand.SetAction(parseResult =>
         RedirectStandardError = true
     };
 
+    // Enable hot reload server in the app
+    if (!noHotReload)
+    {
+        psi.EnvironmentVariables["MOCHI_HOT_RELOAD"] = "1";
+    }
+
     using var process = Process.Start(psi);
     if (process is null)
     {

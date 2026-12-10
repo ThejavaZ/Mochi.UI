@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Mochi.UI.HotReload;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -75,12 +76,31 @@ internal sealed class AvaloniaApp<TComponent> : Application
 
     private readonly WindowOptions _windowOptions;
 
+    private readonly HotReloadServer? _hotReloadServer;
+
     public AvaloniaApp(ThemeData theme, WindowOptions windowOptions)
     {
         _renderer = new AvaloniaRenderer(theme);
         _windowOptions = windowOptions;
         RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         Styles.Add(new FluentTheme(null!));
+
+        // Start hot reload server if enabled via environment variable
+        if (Environment.GetEnvironmentVariable("MOCHI_HOT_RELOAD") == "1")
+        {
+            _hotReloadServer = new HotReloadServer(5173, () =>
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_component.IsMounted)
+                    {
+                        ScheduleRebuild();
+                    }
+                });
+            });
+            _hotReloadServer.Start();
+            Console.WriteLine($"[Mochi] Hot reload server listening on http://localhost:5173");
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -111,6 +131,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         };
         _window.Closed += (_, _) =>
         {
+            _hotReloadServer?.Stop();
             _elementTree.Unmount();
             _component.Unmount();
         };

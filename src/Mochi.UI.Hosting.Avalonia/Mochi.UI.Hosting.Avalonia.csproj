@@ -5,6 +5,7 @@
     <ProjectReference Include="..\Mochi.UI.Runtime\Mochi.UI.Runtime.csproj" />
     <ProjectReference Include="..\Mochi.UI.Controls\Mochi.UI.Controls.csproj" />
     <ProjectReference Include="..\Mochi.UI.Layout\Mochi.UI.Layout.csproj" />
+    <ProjectReference Include="..\Mochi.UI.HotReload\Mochi.UI.HotReload.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -29,4 +29,8 @@
     <Analyzer Include="..\..\src\Mochi.UI.MVVM.Generators\bin\Release\netstandard2.0\Mochi.UI.MVVM.Generators.dll" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Mochi.UI.HotReload\Mochi.UI.HotReload.csproj" />
+  </ItemGroup>
+
 </Project>
