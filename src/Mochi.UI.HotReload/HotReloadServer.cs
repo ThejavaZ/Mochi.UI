@@ -32,12 +32,23 @@ public sealed class HotReloadServer : IDisposable
     }
 
     /// <summary>
-    /// Starts the server in the background.
+    /// Starts the server in the background. If the port is busy (another
+    /// instance running), hot reload is disabled instead of crashing the app.
     /// </summary>
     public void Start()
     {
-        _listener.Prefixes.Add($"http://localhost:{Port}/");
-        _listener.Start();
+        try
+        {
+            _listener.Prefixes.Add($"http://localhost:{Port}/");
+            _listener.Start();
+        }
+        catch (HttpListenerException)
+        {
+            Console.WriteLine(
+                $"[Mochi] Hot reload port {Port} is busy — server disabled.");
+            return;
+        }
+
         IsRunning = true;
 
         _listenerTask = Task.Run(async () =>
