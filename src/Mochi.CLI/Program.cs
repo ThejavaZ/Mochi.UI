@@ -552,16 +552,24 @@ void PrintLogo(string version)
     var title = ConsoleColor.White;
     var muted = ConsoleColor.Gray;
 
+    const int InnerWidth = 18;
+
+    // Draws a box row with fixed width and right-aligned label
+    void BoxRow(string inner, string label, ConsoleColor labelColor)
+    {
+        Paint("  │", outline);
+        Paint(inner.PadRight(InnerWidth).Substring(0, InnerWidth), face);
+        Paint("│", outline);
+        PaintLine("   " + label, labelColor);
+    }
+
     Console.WriteLine();
     PaintLine("      ·   ˚      ✦     ·   ˚", dots);
-    PaintLine("  ╭──────────────────╮", outline);
-    Paint("  │   ╭──╮    ╭──╮   │", face);
-    PaintLine("   Mochi.UI", title);
-    Paint("  │                    │", face);
-    PaintLine($"   v{version} · Declarative UI for .NET", muted);
-    Paint("  │  ╰───────────╯   │", face);
-    PaintLine("   Pure C# · No XAML", muted);
-    PaintLine("  ╰──────────────────╯", outline);
+    PaintLine("  ╭" + new string('─', InnerWidth) + "╮", outline);
+    BoxRow("   ╭──╮    ╭──╮   ", "Mochi.UI", title);
+    BoxRow("", $"v{version} · Declarative UI for .NET", muted);
+    BoxRow("  ╰───────────╯   ", "Pure C# · No XAML", muted);
+    PaintLine("  ╰" + new string('─', InnerWidth) + "╯", outline);
     PaintLine("   ˚      ·       ✦", dots);
     Console.WriteLine();
 }
