@@ -127,6 +127,7 @@ devCommand.SetAction(parseResult =>
     {
         Console.WriteLine("    Ctrl+R     Restart app");
         Console.WriteLine("    Ctrl+Shift+R  Restart without rebuild");
+        Console.WriteLine("    Save a file    Rebuild + hot reload");
     }
     Console.ResetColor();
     Console.WriteLine();
@@ -158,6 +159,8 @@ devCommand.SetAction(parseResult =>
     var startTime = DateTime.Now;
     var buildCount = 0;
     var errorCount = 0;
+    var lastBuildErrors = 0;
+    var seenBuildErrors = new HashSet<string>();
 
     void WriteLine(string text, ConsoleColor color)
     {
@@ -174,15 +177,38 @@ devCommand.SetAction(parseResult =>
 
         if (string.IsNullOrWhiteSpace(line)) return;
 
-        if (line.Contains("Build succeeded") || line.Contains("Build started"))
+        if (line.Contains("error CS") || line.Contains("error NU") || line.Contains("error MSB"))
+        {
+            // MSBuild repeats every error in its final recap — print each once per build
+            if (!seenBuildErrors.Add(line)) return;
+
+            errorCount++;
+            lastBuildErrors++;
+            WriteLine($"✗ {line}", ConsoleColor.Red);
+        }
+        else if (line.Contains("Build succeeded") || line.Contains("Compilación correcta"))
         {
             buildCount++;
-            WriteLine($"Build #{buildCount} ✓", ConsoleColor.Green);
+            lastBuildErrors = 0;
+            seenBuildErrors.Clear();
+            WriteLine($"Build #{buildCount} ✓ — save a file to rebuild", ConsoleColor.Green);
         }
-        else if (line.Contains("error CS") || line.Contains("error NU"))
+        else if (line.Contains("Build started") || line.Contains("Compilación iniciada"))
         {
-            errorCount++;
-            WriteLine(line, ConsoleColor.Red);
+            lastBuildErrors = 0;
+            seenBuildErrors.Clear();
+            WriteLine($"Build #{buildCount + 1}...", ConsoleColor.DarkGray);
+        }
+        else if (line.Contains("Build FAILED") || line.Contains("Build failed") ||
+                 line.Contains("Compilación error") || line.Contains("Compilación incorrecta") ||
+                 line.Contains("ERROR al compilar"))
+        {
+            WriteLine(
+                lastBuildErrors > 0
+                    ? $"Build failed — {lastBuildErrors} error(s). Fix them and save again."
+                    : "Build failed.",
+                ConsoleColor.Red);
+            lastBuildErrors = 0;
         }
         else if (line.Contains("Hot reload") || line.Contains("hot reload"))
         {
@@ -200,7 +226,7 @@ devCommand.SetAction(parseResult =>
         {
             // Skip noisy dotnet watch lines
         }
-        else if (!string.IsNullOrWhiteSpace(line))
+        else
         {
             WriteLine(line, ConsoleColor.White);
         }
@@ -215,6 +241,11 @@ devCommand.SetAction(parseResult =>
             WriteLine(line, ConsoleColor.Red);
         }
     };
+
+    // Start async output reading — without these, no events ever fire
+    // and the user sees nothing after the banner.
+    process.BeginOutputReadLine();
+    process.BeginErrorReadLine();
 
     process.WaitForExit();
 
