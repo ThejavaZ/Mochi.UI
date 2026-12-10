@@ -464,6 +464,7 @@ internal sealed class AvaloniaRenderer
             case Row:
             case Box:
             case Stack:
+            case ComponentView:
                 if (native is AControls.Panel panel)
                 {
                     UpdateChildren(panel, element);

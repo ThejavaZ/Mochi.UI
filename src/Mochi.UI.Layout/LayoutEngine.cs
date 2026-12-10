@@ -36,8 +36,8 @@ public static class LayoutEngine
             Row row => LayoutRow(row, inner, origin, insets),
             Box box => LayoutOverlay(box, inner, origin, insets),
             Stack stack => LayoutOverlay(stack, inner, origin, insets),
-            ComponentView componentView => LayoutWidget(
-                componentView.GetChildren()[0], inner, origin),
+            ComponentView componentView => LayoutComponentView(
+                componentView, inner, origin, insets),
             _ => LayoutLeaf(widget, inner, origin, insets)
         };
     }
@@ -461,6 +461,30 @@ public static class LayoutEngine
             widget,
             new Rect(origin.X, origin.Y, size.Width, size.Height),
             children);
+    }
+
+    private static LayoutNode LayoutComponentView(
+        ComponentView view,
+        Constraints inner,
+        Offset origin,
+        EdgeInsets insets)
+    {
+        // Transparent container: lay the child inside and mirror its bounds so
+        // the element tree and the layout tree stay aligned index-for-index.
+        var child = LayoutWidget(
+            view.GetChildren()[0],
+            inner,
+            new Offset(insets.Left, insets.Top));
+
+        var size = inner.Constrain(new Size(
+            child.Bounds.Width + insets.Left + insets.Right,
+            child.Bounds.Height + insets.Top + insets.Bottom));
+        size = ApplyFill(view, inner, size);
+
+        return new LayoutNode(
+            view,
+            new Rect(origin.X, origin.Y, size.Width, size.Height),
+            [child]);
     }
 
     private static LayoutNode LayoutLeaf(
