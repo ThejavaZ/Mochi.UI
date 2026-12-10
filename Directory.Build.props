@@ -12,6 +12,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>mochi;ui;declarative;reactive;cross-platform;dotnet;avalonia</PackageTags>
     <PackageReadmeFile Condition="Exists('$(MSBuildProjectDirectory)\README.md')">README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
 
     <!-- Versioning -->
     <Version>0.1.0</Version>
@@ -43,6 +44,13 @@
     <None Include="$(MSBuildProjectDirectory)\README.md"
           Pack="true"
           PackagePath="\" />
+  </ItemGroup>
+
+  <!-- Include package icon (NuGet requires PNG/JPEG, 128x128 recommended) -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)assets/branding/mochi-ui-nuget-icon-128.png')">
+    <None Include="$(MSBuildThisFileDirectory)assets/branding/mochi-ui-nuget-icon-128.png"
+          Pack="true"
+          PackagePath="icon.png" />
   </ItemGroup>
 
 </Project>
