@@ -559,7 +559,7 @@ void PrintLogo(string version)
     PaintLine("   Mochi.UI", title);
     Paint("  │                    │", face);
     PaintLine($"   v{version} · Declarative UI for .NET", muted);
-    Paint("  │  ╰────────────╯   │", face);
+    Paint("  │  ╰───────────╯   │", face);
     PaintLine("   Pure C# · No XAML", muted);
     PaintLine("  ╰──────────────────╯", outline);
     PaintLine("   ˚      ·       ✦", dots);
