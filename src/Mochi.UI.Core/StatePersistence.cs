@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Mochi.UI.HotReload;
+namespace Mochi.UI.Core;
 
 /// <summary>
 /// Persists component state across hot reloads.

@@ -1,3 +1,4 @@
+using Mochi.UI.Core;
 using Mochi.UI.HotReload;
 
 namespace Mochi.UI.Tests;

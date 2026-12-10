@@ -99,6 +99,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
                 });
             });
             _hotReloadServer.Start();
+            Component.EnableStatePersistence();
             Console.WriteLine($"[Mochi] Hot reload server listening on http://localhost:5173");
         }
     }

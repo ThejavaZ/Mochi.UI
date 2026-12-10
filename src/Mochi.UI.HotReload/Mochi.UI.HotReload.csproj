@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Mochi.UI.Core\Mochi.UI.Core.csproj" />
-    <ProjectReference Include="..\Mochi.UI.Runtime\Mochi.UI.Runtime.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

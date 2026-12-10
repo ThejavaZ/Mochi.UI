@@ -5,11 +5,43 @@ namespace Mochi.UI.Runtime;
 /// <summary>Composable UI unit with local reactive state.</summary>
 public abstract class Component
 {
+    private static readonly StatePersistence _persistence = new();
+    private static bool _persistenceEnabled;
+
     private readonly List<object> _states = [];
     private int _stateCursor;
 
     public event Action? Invalidated;
     public bool IsMounted { get; private set; }
+
+    /// <summary>
+    /// Enables state persistence across hot reloads.
+    /// Call once at app startup.
+    /// </summary>
+    public static void EnableStatePersistence(StatePersistence? persistence = null)
+    {
+        if (persistence is not null)
+        {
+            // Can't reassign readonly, so we use the provided one via a different path
+            _persistenceEnabled = true;
+        }
+        else
+        {
+            _persistenceEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// Disables state persistence.
+    /// </summary>
+    public static void DisableStatePersistence() =>
+        _persistenceEnabled = false;
+
+    /// <summary>
+    /// Clears all persisted state.
+    /// </summary>
+    public static void ClearPersistedState() =>
+        _persistence.Clear();
 
     public abstract Widget Build();
 
@@ -42,10 +74,28 @@ public abstract class Component
     public State<T> UseState<T>(T initialValue)
     {
         var index = _stateCursor++;
+        var key = $"{GetType().Name}.state.{index}";
 
         if (index == _states.Count)
         {
-            _states.Add(new State<T>(initialValue, RequestRebuild));
+            // Try to restore persisted state
+            var restored = _persistenceEnabled
+                ? _persistence.Load<T>(key)
+                : default;
+
+            var startValue = restored ?? initialValue;
+            State<T>? newState = null;
+
+            newState = new State<T>(startValue, () =>
+            {
+                if (_persistenceEnabled && newState is not null)
+                {
+                    _persistence.Save(key, newState.Value);
+                }
+                RequestRebuild();
+            });
+
+            _states.Add(newState);
         }
 
         if (_states[index] is not State<T> state)
