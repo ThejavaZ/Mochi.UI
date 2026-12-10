@@ -7,8 +7,10 @@ var rootCommand = new RootCommand("Mochi CLI - Cross-platform declarative UI fra
 var versionCommand = new Command("version", "Show Mochi version");
 versionCommand.SetAction(_ =>
 {
-    Console.WriteLine("Mochi CLI 0.1.0");
-    Console.WriteLine(".NET " + Environment.Version);
+    PrintLogo("0.1.0");
+    PaintLine("  Mochi CLI v0.1.0", ConsoleColor.White);
+    PaintLine($"  .NET {Environment.Version}", ConsoleColor.Gray);
+    Console.WriteLine();
 });
 rootCommand.Subcommands.Add(versionCommand);
 
@@ -367,8 +369,8 @@ makeComponentCommand.SetAction(parseResult =>
     var filePath = Path.Combine(dir, $"{name}.cs");
     File.WriteAllText(filePath, ComponentTemplate(name));
 
-    Console.WriteLine($"  Created Components/{name}.cs");
-    Console.WriteLine($"  Tip: use it from your page with {name}()");
+    PaintLine($"  ✦ Created Components/{name}.cs", ConsoleColor.Green);
+    PaintLine($"    Tip: use it from your page with {name}()", ConsoleColor.Gray);
 });
 rootCommand.Subcommands.Add(makeComponentCommand);
 
@@ -388,8 +390,8 @@ makePageCommand.SetAction(parseResult =>
     var filePath = Path.Combine(dir, $"{name}.cs");
     File.WriteAllText(filePath, PageTemplate(name));
 
-    Console.WriteLine($"  Created Pages/{name}.cs");
-    Console.WriteLine($"  Tip: run it with MochiApplication.Create().Run<{name}>()");
+    PaintLine($"  ✦ Created Pages/{name}.cs", ConsoleColor.Green);
+    PaintLine($"    Tip: run it with MochiApplication.Create().Run<{name}>()", ConsoleColor.Gray);
 });
 rootCommand.Subcommands.Add(makePageCommand);
 
@@ -409,8 +411,8 @@ makeVmCommand.SetAction(parseResult =>
     var filePath = Path.Combine(dir, $"{name}.cs");
     File.WriteAllText(filePath, ViewModelTemplate(name));
 
-    Console.WriteLine($"  Created ViewModels/{name}.cs");
-    Console.WriteLine("  Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).");
+    PaintLine($"  ✦ Created ViewModels/{name}.cs", ConsoleColor.Green);
+    PaintLine("    Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).", ConsoleColor.Gray);
 });
 rootCommand.Subcommands.Add(makeVmCommand);
 
@@ -486,6 +488,47 @@ publishCommand.SetAction(parseResult =>
 rootCommand.Subcommands.Add(publishCommand);
 
 // ── Helpers ────────────────────────────────────────────────────
+void Paint(string text, ConsoleColor color)
+{
+    if (Console.IsOutputRedirected)
+    {
+        Console.Write(text);
+        return;
+    }
+
+    Console.ForegroundColor = color;
+    Console.Write(text);
+    Console.ResetColor();
+}
+
+void PaintLine(string text, ConsoleColor color)
+{
+    Paint(text, color);
+    Console.WriteLine();
+}
+
+void PrintLogo(string version)
+{
+    var outline = ConsoleColor.DarkMagenta;
+    var face = ConsoleColor.Magenta;
+    var dots = ConsoleColor.Cyan;
+    var title = ConsoleColor.White;
+    var muted = ConsoleColor.Gray;
+
+    Console.WriteLine();
+    PaintLine("      ·   ˚      ✦     ·   ˚", dots);
+    PaintLine("  ╭──────────────────╮", outline);
+    Paint("  │   ╭──╮    ╭──╮   │", face);
+    PaintLine("   Mochi.UI", title);
+    Paint("  │                    │", face);
+    PaintLine($"   v{version} · Declarative UI for .NET", muted);
+    Paint("  │  ╰────────────╯   │", face);
+    PaintLine("   Pure C# · No XAML", muted);
+    PaintLine("  ╰──────────────────╯", outline);
+    PaintLine("   ˚      ·       ✦", dots);
+    Console.WriteLine();
+}
+
 bool TryGetProjectDir(out string dir)
 {
     var project = FindProject();
@@ -502,12 +545,14 @@ bool TryGetProjectDir(out string dir)
 
 void CreateProject(string name, string template)
 {
-    Console.WriteLine($"Creating '{name}' from template '{template}'...");
+    PrintLogo("0.1.0");
+    PaintLine($"  Creating {name} from template '{template}'...", ConsoleColor.Gray);
 
     var dir = Path.Combine(Directory.GetCurrentDirectory(), name);
     if (Directory.Exists(dir))
     {
-        Console.Error.WriteLine($"  Directory '{name}' already exists.");
+        PaintLine($"  ✗ Directory '{name}' already exists.", ConsoleColor.Red);
+        Console.WriteLine();
         return;
     }
 
@@ -552,16 +597,20 @@ void CreateProject(string name, string template)
     Directory.CreateDirectory(Path.Combine(dir, "ViewModels"));
 
     Console.WriteLine();
-    Console.WriteLine($"  Created {name}/");
-    Console.WriteLine($"    {name}.csproj");
-    Console.WriteLine("    Program.cs            # bootstrap");
-    Console.WriteLine($"    Pages/{pageName}.cs");
-    Console.WriteLine("    Components/           # mochi make:component <name>");
-    Console.WriteLine("    ViewModels/           # mochi make:viewmodel <name>");
+    PaintLine($"  ✦ Created {name}/", ConsoleColor.Green);
     Console.WriteLine();
-    Console.WriteLine("Next steps:");
-    Console.WriteLine($"  cd {name}");
-    Console.WriteLine("  mochi run");
+    PaintLine($"      {name}/", ConsoleColor.White);
+    PaintLine($"      ├── {name}.csproj", ConsoleColor.Gray);
+    PaintLine("      ├── Program.cs", ConsoleColor.Gray);
+    PaintLine("      ├── Pages/", ConsoleColor.Gray);
+    PaintLine($"      │   └── {pageName}.cs", ConsoleColor.Gray);
+    PaintLine("      ├── Components/", ConsoleColor.Gray);
+    PaintLine("      └── ViewModels/", ConsoleColor.Gray);
+    Console.WriteLine();
+    PaintLine("  Next steps:", ConsoleColor.Cyan);
+    PaintLine($"      cd {name}", ConsoleColor.White);
+    PaintLine("      mochi run", ConsoleColor.White);
+    PaintLine("      mochi dev                # hot reload", ConsoleColor.White);
     Console.WriteLine();
 }
 string? FindProject()
