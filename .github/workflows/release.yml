@@ -65,6 +65,8 @@ jobs:
             src/Mochi.UI.Layout/Mochi.UI.Layout.csproj \
             src/Mochi.UI.Navigation/Mochi.UI.Navigation.csproj \
             src/Mochi.UI.MVVM/Mochi.UI.MVVM.csproj \
+            src/Mochi.UI.Animation/Mochi.UI.Animation.csproj \
+            src/Mochi.UI.HotReload/Mochi.UI.HotReload.csproj \
             src/Mochi.UI.Hosting.Avalonia/Mochi.UI.Hosting.Avalonia.csproj \
             src/Mochi.CLI/Mochi.CLI.csproj; do
             dotnet pack "$project" --configuration Release --no-build --output artifacts/packages \

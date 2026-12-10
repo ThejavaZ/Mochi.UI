@@ -46,7 +46,7 @@ jobs:
       - name: Pack
         run: |
           mkdir -p artifacts/nuget
-          for project in src/Mochi.UI.Core src/Mochi.UI.Runtime src/Mochi.UI.Controls src/Mochi.UI.Layout src/Mochi.UI.Navigation src/Mochi.UI.MVVM src/Mochi.UI.Hosting.Avalonia src/Mochi.CLI; do
+          for project in src/Mochi.UI.Core src/Mochi.UI.Runtime src/Mochi.UI.Controls src/Mochi.UI.Layout src/Mochi.UI.Navigation src/Mochi.UI.MVVM src/Mochi.UI.Animation src/Mochi.UI.HotReload src/Mochi.UI.Hosting.Avalonia src/Mochi.CLI; do
             dotnet pack "$project" --configuration Release --output artifacts/nuget --no-build -p:GeneratePackageOnBuild=true
           done
 
@@ -70,11 +70,14 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Build solution first (for generators)
+        run: dotnet build Mochi.slnx --configuration Release
+
       - name: Build all samples
         run: |
           for sample in samples/*/; do
             if [ -f "$sample"*.csproj ]; then
               echo "Building $sample..."
-              dotnet build "$sample"*.csproj --configuration Release
+              dotnet build "$sample"*.csproj --configuration Release --no-dependencies
             fi
           done
