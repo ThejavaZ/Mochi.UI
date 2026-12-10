@@ -1079,14 +1079,14 @@ public static class Widgets
     /// <summary>Creates a <see cref="Scaffold"/> application shell.</summary>
     public static Scaffold Scaffold(
         Widget body,
-        AppBar? appBar = null,
-        FloatingActionButton? floatingActionButton = null,
+        AppBar? topBar = null,
+        FloatingActionButton? fab = null,
         Widget? bottomBar = null,
-        Drawer? drawer = null,
-        Dialog? dialog = null,
-        Snackbar? snackbar = null,
-        BottomSheet? bottomSheet = null) =>
-        new(body, appBar, floatingActionButton, bottomBar, drawer, dialog, snackbar, bottomSheet);
+        Drawer? sideDrawer = null,
+        Dialog? modalDialog = null,
+        Snackbar? snackBar = null,
+        BottomSheet? sheet = null) =>
+        new(body, topBar, fab, bottomBar, sideDrawer, modalDialog, snackBar, sheet);
 
     /// <summary>Creates a <see cref="NavigationBar"/> widget.</summary>
     public static NavigationBar NavigationBar(

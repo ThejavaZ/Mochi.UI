@@ -39,7 +39,7 @@ public sealed class DashboardApp : Component
 
     public override Widget Build() =>
         Scaffold(
-            appBar: AppBar("Mochi Dashboard")
+            topBar: AppBar("Mochi Dashboard")
                 .WithActions(
                     IconButton(IconKind.Search, () => { }),
                     IconButton(IconKind.Settings, () => _nav.Push("/settings"))),

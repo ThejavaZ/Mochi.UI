@@ -165,7 +165,7 @@ public sealed class WidgetTests
     {
         var scaffold = Scaffold(
             Text("Body"),
-            drawer: Drawer(true, Text("Menu")));
+            sideDrawer: Drawer(true, Text("Menu")));
 
         Assert.Equal(2, scaffold.GetChildren().Count);
         Assert.Same(scaffold.SideDrawer, scaffold.GetChildren()[1]);
@@ -175,7 +175,7 @@ public sealed class WidgetTests
     public void Scaffold_can_expose_a_modal_dialog_slot()
     {
         var dialog = Dialog(true, "Confirm", static () => { }, Text("Body"));
-        var scaffold = Scaffold(Text("Body"), dialog: dialog);
+        var scaffold = Scaffold(Text("Body"), modalDialog: dialog);
 
         Assert.Same(dialog, scaffold.ModalDialog);
         Assert.Contains(dialog, scaffold.GetChildren());
@@ -185,7 +185,7 @@ public sealed class WidgetTests
     public void Scaffold_can_expose_a_snackbar_overlay_slot()
     {
         var snackbar = Snackbar("Saved", true);
-        var scaffold = Scaffold(Text("Body"), snackbar: snackbar);
+        var scaffold = Scaffold(Text("Body"), snackBar: snackbar);
 
         Assert.Same(snackbar, scaffold.SnackBar);
         Assert.Contains(snackbar, scaffold.GetChildren());
@@ -195,7 +195,7 @@ public sealed class WidgetTests
     public void Scaffold_can_expose_a_bottom_sheet_slot()
     {
         var sheet = BottomSheet(true, static () => { }, Text("Sheet"));
-        var scaffold = Scaffold(Text("Body"), bottomSheet: sheet);
+        var scaffold = Scaffold(Text("Body"), sheet: sheet);
 
         Assert.Same(sheet, scaffold.Sheet);
         Assert.Contains(sheet, scaffold.GetChildren());

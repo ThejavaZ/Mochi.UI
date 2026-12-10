@@ -28,7 +28,7 @@ public sealed class AppShellPage : Component
         var sheetOpen = UseState(false);
 
         return Scaffold(
-            appBar: AppBar("Mochi Dashboard"),
+            topBar: AppBar("Mochi Dashboard"),
             body: Column(
                 Modifier.Empty.Padding(24),
                 Text("Application shell"),
@@ -50,7 +50,7 @@ public sealed class AppShellPage : Component
                 Button(
                     sheetOpen.Value ? "Close sheet" : "Open sheet",
                     () => sheetOpen.Value = !sheetOpen.Value)),
-            floatingActionButton: FloatingActionButton(
+            fab: FloatingActionButton(
                 IconKind.Add,
                 () => fabClicks.Value++),
             bottomBar: AdaptiveNavigation(
@@ -60,7 +60,7 @@ public sealed class AppShellPage : Component
                 "Home",
                 "Settings",
                 "Profile"),
-            drawer: Drawer(
+            sideDrawer: Drawer(
                 drawerOpen.Value,
                 () => drawerOpen.Value = false,
                 Text("Navigation", 18),
@@ -75,14 +75,14 @@ public sealed class AppShellPage : Component
                     drawerOpen.Value = false;
                 }),
                 Button("Close", () => drawerOpen.Value = false)),
-            dialog: Dialog(
+            modalDialog: Dialog(
                 dialogOpen.Value,
                 "Mochi Dialog",
                 () => dialogOpen.Value = false,
                 Text("This dialog is hosted by Scaffold.", 16),
                 Button("Close", () => dialogOpen.Value = false)),
-            snackbar: Snackbar("Changes saved", snackbarVisible.Value),
-            bottomSheet: BottomSheet(
+            snackBar: Snackbar("Changes saved", snackbarVisible.Value),
+            sheet: BottomSheet(
                 sheetOpen.Value,
                 () => sheetOpen.Value = false,
                 Text("Bottom sheet", 20),

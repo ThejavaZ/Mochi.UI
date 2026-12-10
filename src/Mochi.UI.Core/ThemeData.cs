@@ -9,6 +9,7 @@ public readonly record struct UiColor(
 public sealed record ThemeData
 {
     public static ThemeData Default { get; } = new();
+    public static ThemeData Light => Default;
     public static ThemeData Dark { get; } = new()
     {
         IsDark = true,
