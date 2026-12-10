@@ -12,8 +12,8 @@
     <Authors>Javier Sarmiento</Authors>
     <Description>Cross-platform declarative UI framework for .NET</Description>
   </PropertyGroup>
-
   <ItemGroup>
+    <EmbeddedResource Include="Assets/logo.ansi" LogicalName="logo.ansi" />
     <PackageReference Include="System.CommandLine" Version="3.0.0" />
   </ItemGroup>
 

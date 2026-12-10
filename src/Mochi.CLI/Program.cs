@@ -546,31 +546,50 @@ void PaintLine(string text, ConsoleColor color)
 
 void PrintLogo(string version)
 {
-    var outline = ConsoleColor.DarkMagenta;
-    var face = ConsoleColor.Magenta;
-    var dots = ConsoleColor.Cyan;
-    var title = ConsoleColor.White;
-    var muted = ConsoleColor.Gray;
+    var lines = new List<string>();
 
-    const int InnerWidth = 18;
-
-    // Draws a box row with fixed width and right-aligned label
-    void BoxRow(string inner, string label, ConsoleColor labelColor)
+    using (var stream = typeof(Program).Assembly.GetManifestResourceStream("logo.ansi"))
     {
-        Paint("  │", outline);
-        Paint(inner.PadRight(InnerWidth).Substring(0, InnerWidth), face);
-        Paint("│", outline);
-        PaintLine("   " + label, labelColor);
+        if (stream is not null)
+        {
+            using var reader = new StreamReader(stream);
+            var art = reader.ReadToEnd().Split('\n');
+            lines.AddRange(art);
+        }
     }
 
+    var info = new[]
+    {
+        "",
+        $"  Mochi.UI v{version} · Declarative UI for .NET",
+        "  Pure C# · No XAML",
+        "",
+    };
+
     Console.WriteLine();
-    PaintLine("      ·   ˚      ✦     ·   ˚", dots);
-    PaintLine("  ╭" + new string('─', InnerWidth) + "╮", outline);
-    BoxRow("   ╭──╮    ╭──╮   ", "Mochi.UI", title);
-    BoxRow("", $"v{version} · Declarative UI for .NET", muted);
-    BoxRow("  ╰───────────╯   ", "Pure C# · No XAML", muted);
-    PaintLine("  ╰" + new string('─', InnerWidth) + "╯", outline);
-    PaintLine("   ˚      ·       ✦", dots);
+
+    // The art already carries ANSI colors, so print it as-is
+    foreach (var line in lines)
+    {
+        Console.WriteLine(line);
+    }
+
+    // Type the info text out character by character
+    foreach (var line in info)
+    {
+        TypeLine(line, ConsoleColor.Gray, delayMs: 12);
+    }
+}
+
+void TypeLine(string text, ConsoleColor color, int delayMs)
+{
+    Console.ForegroundColor = color;
+    foreach (var ch in text)
+    {
+        Console.Write(ch);
+        Thread.Sleep(delayMs);
+    }
+    Console.ResetColor();
     Console.WriteLine();
 }
 
