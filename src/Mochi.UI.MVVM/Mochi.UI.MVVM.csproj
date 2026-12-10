@@ -12,9 +12,20 @@
     <ProjectReference Include="..\Mochi.UI.Core\Mochi.UI.Core.csproj" />
   </ItemGroup>
 
-  <!-- Reference the source generator as an analyzer -->
+  <!-- Wire the source generator as an analyzer (builds automatically with the right configuration) -->
   <ItemGroup>
-    <Analyzer Include="..\Mochi.UI.MVVM.Generators\bin\Release\netstandard2.0\Mochi.UI.MVVM.Generators.dll" />
+    <ProjectReference Include="..\Mochi.UI.MVVM.Generators\Mochi.UI.MVVM.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Ship the source generator inside the NuGet package so attributes work for consumers -->
+  <ItemGroup>
+    <None Include="..\Mochi.UI.MVVM.Generators\bin\$(Configuration)\netstandard2.0\Mochi.UI.MVVM.Generators.dll"
+          Pack="true"
+          PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
   </ItemGroup>
 
 </Project>

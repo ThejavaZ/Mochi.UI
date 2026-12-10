@@ -9,7 +9,9 @@ public sealed class ObservablePropertyAttribute : Attribute;
 
 /// <summary>
 /// Marks a method for automatic command generation.
-/// The generator creates a public ICommand property with the method name (PascalCase + "Command").
+/// The generator creates a public ICommand property named after the method + "Command".
+/// The "Async" suffix is stripped from async methods, so <c>LoginAsync()</c>
+/// generates <c>LoginCommand</c> (like CommunityToolkit.Mvvm).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class RelayCommandAttribute : Attribute;
