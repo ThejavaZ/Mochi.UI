@@ -604,13 +604,13 @@ void CreateProject(string name, string template)
             <Nullable>enable</Nullable>
           </PropertyGroup>
           <ItemGroup>
-            <PackageReference Include="Mochi.UI.Core" Version="0.1.2" />
-            <PackageReference Include="Mochi.UI.Runtime" Version="0.1.2" />
-            <PackageReference Include="Mochi.UI.Controls" Version="0.1.2" />
-            <PackageReference Include="Mochi.UI.Layout" Version="0.1.2" />
-            <PackageReference Include="Mochi.UI.Navigation" Version="0.1.2" />
-            <PackageReference Include="Mochi.UI.MVVM" Version="0.1.2" />
-            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.2" />
+            <PackageReference Include="Mochi.UI.Core" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.Runtime" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.Controls" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.Layout" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.Navigation" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.MVVM" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.3" />
             <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
           </ItemGroup>
         </Project>
