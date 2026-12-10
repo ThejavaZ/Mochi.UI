@@ -678,27 +678,72 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateChildren(AControls.Panel panel, Element element)
     {
+        var desired = new AControls.Control[element.Children.Count];
         for (var index = 0; index < element.Children.Count; index++)
         {
-            var childControl = Render(element.Children[index]);
+            desired[index] = Render(element.Children[index]);
+        }
 
-            if (index < panel.Children.Count)
+        SyncChildren(panel, desired, offset: 0);
+    }
+
+    /// <summary>
+    /// Syncs <paramref name="desired"/> controls into the panel at
+    /// <paramref name="offset"/>, reusing cached controls. Detaches controls
+    /// from any previous parent first — a control can only have one visual
+    /// parent in Avalonia, and adding one twice throws.
+    /// </summary>
+    private static void SyncChildren(
+        AControls.Panel panel,
+        AControls.Control[] desired,
+        int offset)
+    {
+        // Fast path: everything already in place. Avoids detaching and
+        // re-adding on routine state updates, which would steal focus/caret.
+        if (panel.Children.Count == desired.Length + offset)
+        {
+            var inPlace = true;
+            for (var index = 0; index < desired.Length; index++)
             {
-                if (!ReferenceEquals(panel.Children[index], childControl))
+                if (!ReferenceEquals(panel.Children[index + offset], desired[index]))
                 {
-                    panel.Children.RemoveAt(index);
-                    panel.Children.Insert(index, childControl);
+                    inPlace = false;
+                    break;
                 }
             }
-            else
+
+            if (inPlace)
             {
-                panel.Children.Add(childControl);
+                return;
             }
         }
 
-        while (panel.Children.Count > element.Children.Count)
+        foreach (var control in desired)
+        {
+            Detach(control);
+        }
+
+        while (panel.Children.Count > offset)
         {
             panel.Children.RemoveAt(panel.Children.Count - 1);
+        }
+
+        foreach (var control in desired)
+        {
+            panel.Children.Add(control);
+        }
+    }
+
+    private static void Detach(AControls.Control control)
+    {
+        switch (control.Parent)
+        {
+            case AControls.Panel panel:
+                panel.Children.Remove(control);
+                break;
+            case AControls.Border border when ReferenceEquals(border.Child, control):
+                border.Child = null;
+                break;
         }
     }
 
@@ -875,18 +920,10 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateCardChildren(AControls.Panel panel, Element element)
     {
-        while (panel.Children.Count > 0)
-        {
-            panel.Children.RemoveAt(panel.Children.Count - 1);
-        }
-
-        foreach (var child in element.Children)
-        {
-            var control = Create(child);
-            _controls[child] = control;
-            Update(child, control);
-            panel.Children.Add(control);
-        }
+        // Reuse cached child controls — recreating them here left the old
+        // controls parented to discarded panels and the next add threw
+        // "already has a visual parent".
+        UpdateChildren(panel, element);
     }
 
     private AControls.Border CreateAnimatedContent(Element element)
@@ -1215,18 +1252,7 @@ internal sealed class AvaloniaRenderer
 
     private void UpdateDrawer(AControls.Panel panel, Element element)
     {
-        while (panel.Children.Count > 0)
-        {
-            panel.Children.RemoveAt(panel.Children.Count - 1);
-        }
-
-        foreach (var child in element.Children)
-        {
-            var control = Create(child);
-            _controls[child] = control;
-            Update(child, control);
-            panel.Children.Add(control);
-        }
+        UpdateChildren(panel, element);
     }
 
     private void UpdateScaffoldChildren(
@@ -1371,13 +1397,8 @@ internal sealed class AvaloniaRenderer
             Foreground = Brush(_theme.Text)
         });
 
-        foreach (var child in element.Children)
-        {
-            var control = Create(child);
-            _controls[child] = control;
-            Update(child, control);
-            panel.Children.Add(control);
-        }
+        // Children go after the title (offset 1) and reuse cached controls
+        UpdateChildrenFromOffset(panel, element.Children, offset: 1);
     }
 
     private void UpdateTooltip(
@@ -1385,17 +1406,12 @@ internal sealed class AvaloniaRenderer
         Tooltip tooltip,
         Element element)
     {
-        while (panel.Children.Count > 0)
-        {
-            panel.Children.RemoveAt(panel.Children.Count - 1);
-        }
+        UpdateChildren(panel, element);
 
-        var child = element.Children[0];
-        var childControl = Create(child);
-        _controls[child] = childControl;
-        Update(child, childControl);
-        AControls.ToolTip.SetTip(childControl, tooltip.Message);
-        panel.Children.Add(childControl);
+        if (element.Children.Count > 0)
+        {
+            AControls.ToolTip.SetTip(Render(element.Children[0]), tooltip.Message);
+        }
     }
 
     private void UpdateChildrenFromOffset(
@@ -1403,29 +1419,13 @@ internal sealed class AvaloniaRenderer
         IList<Element> children,
         int offset)
     {
+        var desired = new AControls.Control[children.Count];
         for (var index = 0; index < children.Count; index++)
         {
-            var childControl = Render(children[index]);
-            var targetIndex = index + offset;
-
-            if (targetIndex < panel.Children.Count)
-            {
-                if (!ReferenceEquals(panel.Children[targetIndex], childControl))
-                {
-                    panel.Children.RemoveAt(targetIndex);
-                    panel.Children.Insert(targetIndex, childControl);
-                }
-            }
-            else
-            {
-                panel.Children.Add(childControl);
-            }
+            desired[index] = Render(children[index]);
         }
 
-        while (panel.Children.Count > children.Count + offset)
-        {
-            panel.Children.RemoveAt(panel.Children.Count - 1);
-        }
+        SyncChildren(panel, desired, offset);
     }
 
     private static AControls.StackPanel CreatePanel(Orientation orientation) =>
