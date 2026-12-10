@@ -65,27 +65,26 @@ mochi run
 - **Declarative UI** — Describe what you want, not how to draw it.
 - **Reactive State** — `UseState` automatically updates the UI.
 - **Composition** — Build complex UIs from simple widgets.
-- **MVVM** — Optional ViewModel, commands, and validation.
+- **MVVM** — Optional ViewModel, commands, validation, and source generators.
 - **Navigation** — Routes, parameters, guards, transitions, deep links.
 - **Layout Engine** — Own constraint-based layout system.
 - **Theming** — Light and dark themes with design tokens.
 - **Animations** — Fade, slide, scale with easing functions.
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
+- **Accessibility** — Focus management, screen reader support, focus traps.
+- **Error Boundaries** — Isolate widget failures.
 - **CLI** — `mochi` command-line tool with 17 commands.
 - **No XAML** — Everything in pure C#.
 
 ## MVVM with Attributes
 
-Like CommunityToolkit.Mvvm, Mochi supports source generators to reduce boilerplate:
+Like CommunityToolkit.Mvvm, Mochi supports source generators:
 
 ```csharp
 public partial class LoginViewModel : ViewModel
 {
     [ObservableProperty]
     private string _email = "";
-
-    [ObservableProperty]
-    private string _password = "";
 
     [RelayCommand]
     private async Task LoginAsync()
@@ -98,61 +97,89 @@ public partial class LoginViewModel : ViewModel
 }
 ```
 
-The generator creates `Email`, `Password`, and `LoginCommand` automatically.
-
-See [MVVM Guide](docs/guides/mvvm.md) for the manual approach and full details.
+See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 
 ## CLI Commands
 
-| Command                       | Description             |
-| ----------------------------- | ----------------------- |
-| `mochi new <name>`            | Create project          |
-| `mochi run`                   | Run project             |
-| `mochi dev`                   | Run with hot reload     |
-| `mochi build`                 | Build project           |
-| `mochi test`                  | Run tests               |
-| `mochi clean`                 | Clean bin/obj           |
-| `mochi add <pkg>`             | Add NuGet dependency    |
-| `mochi remove <pkg>`          | Remove NuGet dependency |
-| `mochi make:component <name>` | Generate component      |
-| `mochi make:page <name>`      | Generate page           |
-| `mochi make:viewmodel <name>` | Generate ViewModel      |
-| `mochi analyze`               | Code analysis           |
-| `mochi format`                | Format code             |
-| `mochi publish`               | Pack for NuGet          |
-| `mochi doctor`                | Diagnose environment    |
-| `mochi version`               | Show version            |
+| Command | Description |
+|---------|-------------|
+| `mochi new <name>` | Create project |
+| `mochi run` | Run project |
+| `mochi dev` | Run with hot reload |
+| `mochi build` | Build project |
+| `mochi test` | Run tests |
+| `mochi clean` | Clean bin/obj |
+| `mochi add <pkg>` | Add NuGet dependency |
+| `mochi remove <pkg>` | Remove NuGet dependency |
+| `mochi make:component <name>` | Generate component |
+| `mochi make:page <name>` | Generate page |
+| `mochi make:viewmodel <name>` | Generate ViewModel |
+| `mochi analyze` | Code analysis |
+| `mochi format` | Format code |
+| `mochi publish` | Pack for NuGet |
+| `mochi doctor` | Diagnose environment |
+| `mochi version` | Show version |
 
 ## NuGet Packages
 
-| Package                                                                               | Description                            |
-| ------------------------------------------------------------------------------------- | -------------------------------------- |
-| [Mochi.UI.Core](https://www.nuget.org/packages/Mochi.UI.Core)                         | Widgets, geometry, modifiers, themes   |
-| [Mochi.UI.Runtime](https://www.nuget.org/packages/Mochi.UI.Runtime)                   | State, lifecycle, element tree         |
-| [Mochi.UI.Controls](https://www.nuget.org/packages/Mochi.UI.Controls)                 | UI controls and composition            |
-| [Mochi.UI.Layout](https://www.nuget.org/packages/Mochi.UI.Layout)                     | Constraint-based layout engine         |
-| [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation)             | Routes, stack, transitions             |
-| [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM)                         | ObservableObject, commands, validation |
-| [Mochi.UI.Animation](https://www.nuget.org/packages/Mochi.UI.Animation)               | Animations, easing, gestures           |
-| [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend             |
-| [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI)                                 | Command-line tool                      |
+| Package | Description |
+|---------|-------------|
+| [Mochi.UI.Core](https://www.nuget.org/packages/Mochi.UI.Core) | Widgets, geometry, modifiers, themes, accessibility |
+| [Mochi.UI.Runtime](https://www.nuget.org/packages/Mochi.UI.Runtime) | State, lifecycle, element tree, error boundaries |
+| [Mochi.UI.Controls](https://www.nuget.org/packages/Mochi.UI.Controls) | UI controls organized by category |
+| [Mochi.UI.Layout](https://www.nuget.org/packages/Mochi.UI.Layout) | Constraint-based layout engine |
+| [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation) | Routes, stack, transitions |
+| [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM) | ObservableObject, commands, validation |
+| [Mochi.UI.Animation](https://www.nuget.org/packages/Mochi.UI.Animation) | Animations, easing, gestures |
+| [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend |
+| [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI) | Command-line tool |
+
+## Project Structure
+
+```
+Mochi.UI/
+├── src/
+│   ├── Mochi.UI.Core/              # Widget, Component, Geometry, Themes, Accessibility
+│   ├── Mochi.UI.Runtime/           # State, lifecycle, element tree, error boundaries
+│   ├── Mochi.UI.Controls/          # UI widgets organized by category
+│   │   ├── Enums/                  # FontWeight, IconKind, ButtonVariant, etc.
+│   │   ├── Layout/                 # Column, Row, Box, Stack, Spacer
+│   │   ├── Display/                # Text, Icon, Image, Divider, StatCard
+│   │   ├── Inputs/                 # Button, TextField, Select, etc.
+│   │   ├── Feedback/               # Card, Dialog, Alert, Snackbar, etc.
+│   │   ├── Navigation/             # Scaffold, AppBar, FAB, NavigationBar, etc.
+│   │   └── Widgets.cs              # Factory methods
+│   ├── Mochi.UI.Layout/            # Constraint-based layout engine
+│   ├── Mochi.UI.Navigation/        # Routes, stack, guards, transitions
+│   ├── Mochi.UI.MVVM/              # ObservableObject, commands, validation
+│   ├── Mochi.UI.MVVM.Generators/   # Source generators
+│   ├── Mochi.UI.Animation/         # Animations, easing, gestures
+│   ├── Mochi.UI.Hosting.Avalonia/  # Temporary Avalonia backend
+│   └── Mochi.CLI/                  # mochi command-line tool
+├── samples/                        # 15 example applications
+├── tests/                          # xUnit test suite
+├── docs/                           # Architecture, guides, API reference
+├── assets/branding/                # Logos and brand assets
+└── scripts/                        # Publish scripts
+```
 
 ## Samples
 
-| Sample                                         | Demonstrates             |
-| ---------------------------------------------- | ------------------------ |
-| [HelloWorld](samples/HelloWorld)               | Minimal app              |
-| [Counter](samples/Counter)                     | Reactive state           |
-| [Layout](samples/Layout)                       | Rows, columns, modifiers |
-| [Login](samples/Login)                         | Text fields, password    |
-| [LoginMvvm](samples/LoginMvvm)                 | MVVM with validation     |
-| [Controls](samples/Controls)                   | Full control gallery     |
-| [AdvancedInputs](samples/AdvancedInputs)       | Form controls            |
-| [AppShell](samples/AppShell)                   | Scaffold, AppBar, FAB    |
-| [Navigation](samples/Navigation)               | Routes, Pokemon API      |
-| [Reconciliation](samples/Reconciliation)       | Dynamic lists            |
-| [Animations](samples/Animations)               | Fade, slide, scale       |
-| [LayoutConstraints](samples/LayoutConstraints) | Layout engine            |
+| Sample | Demonstrates |
+|--------|-------------|
+| [HelloWorld](samples/HelloWorld) | Minimal app |
+| [Counter](samples/Counter) | Reactive state |
+| [Layout](samples/Layout) | Rows, columns, modifiers |
+| [Login](samples/Login) | Text fields, password |
+| [LoginMvvm](samples/LoginMvvm) | MVVM with validation |
+| [Controls](samples/Controls) | Full control gallery |
+| [AdvancedInputs](samples/AdvancedInputs) | Form controls |
+| [AppShell](samples/AppShell) | Scaffold, AppBar, FAB |
+| [Navigation](samples/Navigation) | Routes, Pokemon API |
+| [Reconciliation](samples/Reconciliation) | Dynamic lists |
+| [Animations](samples/Animations) | Fade, slide, scale |
+| [Dashboard](samples/Dashboard) | Complete dashboard app |
+| [LayoutConstraints](samples/LayoutConstraints) | Layout engine |
 
 ```bash
 dotnet run --project samples/Counter
@@ -182,6 +209,7 @@ Platform              Windowing, Input, DPI, Clipboard
 - [Architecture](docs/architecture/overview.md)
 - [API Reference](docs/api/README.md)
 - [Guides](docs/guides/state-management.md)
+- [Architecture Decisions](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Testing
@@ -189,6 +217,8 @@ Platform              Windowing, Input, DPI, Clipboard
 ```bash
 dotnet test Mochi.slnx
 ```
+
+**142 tests** covering widgets, runtime, layout, navigation, MVVM, animations, and accessibility.
 
 ## Roadmap
 
@@ -202,7 +232,7 @@ dotnet test Mochi.slnx
 - [x] Phase 7: Navigation and routing
 - [x] Phase 8: MVVM, validation, binding
 - [x] Phase 9: Animations and gestures
-- [ ] Phase 10: Accessibility
+- [x] Phase 10: Accessibility
 - [ ] Phase 11: Advanced hot reload
 - [ ] Phase 12: Own renderer (replace Avalonia)
 - [ ] Phase 13: Multiplatform (macOS, Android, iOS, Web)
