@@ -146,7 +146,7 @@ public abstract class Element
         IsMounted = true;
     }
 
-    public void Update(Widget widget)
+    public virtual void Update(Widget widget)
     {
         if (!IsMounted)
         {
@@ -156,7 +156,7 @@ public abstract class Element
         Widget = widget;
     }
 
-    public void Unmount()
+    public virtual void Unmount()
     {
         foreach (var child in Children)
         {

@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
 using Mochi.UI.Layout;
+using Mochi.UI.Runtime;
 using Avalonia.Threading;
 using MochiButton = Mochi.UI.Controls.Button;
 using AFontWeight = global::Avalonia.Media.FontWeight;
@@ -78,7 +79,7 @@ internal sealed class AvaloniaRenderer
                 Height = iconButton.Size,
                 FontSize = iconButton.Size * 0.55
             }.Also(button => button.Click += (_, _) => iconButton.OnClick()),
-            Column or Row or Box or Stack => new AControls.Canvas(),
+            Column or Row or Box or Stack or ComponentView => new AControls.Canvas(),
             Spacer => new AControls.Border(),
             TextField => new AControls.TextBox
             {

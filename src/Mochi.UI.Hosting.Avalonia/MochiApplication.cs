@@ -114,6 +114,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _component = new TComponent();
         _component.Invalidated += ScheduleRebuild;
         _component.Mount();
+        _elementTree.SubtreeInvalidated += ScheduleRebuild;
         _elementTree.Mount(_component.Rebuild());
         _window = new AControls.Window
         {

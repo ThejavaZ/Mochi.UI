@@ -1,4 +1,5 @@
 using Mochi.UI.Core;
+using Mochi.UI.Runtime;
 
 namespace Mochi.UI.Controls;
 
@@ -290,6 +291,11 @@ public static class Widgets
         Widget? fallback = null,
         Action<Exception>? onError = null) =>
         new(child, fallback, onError);
+
+    // ── Runtime ────────────────────────────────────────────────
+
+    /// <summary>Hosts a nested <see cref="Component"/> in the widget tree.</summary>
+    public static ComponentView ComponentView(Component component) => new(component);
 
     // ── Animation ───────────────────────────────────────────
 

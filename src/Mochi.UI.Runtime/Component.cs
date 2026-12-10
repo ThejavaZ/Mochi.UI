@@ -196,9 +196,32 @@ public sealed class UpdateScheduler(Action<Action> post)
     }
 }
 
+/// <summary>
+/// Hosts a nested <see cref="Component"/> inside the widget tree — the Mochi
+/// equivalent of Flutter's widget composition. Each page can be its own
+/// Component with independent <c>UseState</c> state.
+/// Hold the instance in a field so its state survives parent rebuilds:
+/// <code>
+/// private readonly CounterPage _counterPage = new();
+/// // ...
+/// body: new ComponentView(_counterPage)
+/// </code>
+/// </summary>
+public sealed record ComponentView(Component Component) : Widget
+{
+    /// <inheritdoc/>
+    public override IReadOnlyList<Widget> GetChildren() => [Component.Rebuild()];
+}
+
 public sealed class ElementTree
 {
     public Element? Root { get; private set; }
+
+    /// <summary>
+    /// Raised when state inside a nested component (via <see cref="ComponentView"/>)
+    /// changes and the tree must be re-rendered.
+    /// </summary>
+    public event Action? SubtreeInvalidated;
 
     public void Mount(Widget widget)
     {
@@ -221,7 +244,7 @@ public sealed class ElementTree
         Root = null;
     }
 
-    private static Element Reconcile(Element? current, Widget next, Element? parent)
+    private Element Reconcile(Element? current, Widget next, Element? parent)
     {
         if (current is null || current.Widget.GetType() != next.GetType())
         {
@@ -234,7 +257,7 @@ public sealed class ElementTree
         return current;
     }
 
-    private static void ReconcileChildren(Element parent, IReadOnlyList<Widget> widgets)
+    private void ReconcileChildren(Element parent, IReadOnlyList<Widget> widgets)
     {
         var existing = parent.Children.ToArray();
         var used = new HashSet<Element>();
@@ -274,7 +297,7 @@ public sealed class ElementTree
     }
 
     private static Element? FindCandidate(
-        IReadOnlyList<Element> existing,
+        Element[] existing,
         ISet<Element> used,
         int index,
         string? key)
@@ -285,7 +308,7 @@ public sealed class ElementTree
                 element => !used.Contains(element) && element.Widget.Key == key);
         }
 
-        if (index < existing.Count &&
+        if (index < existing.Length &&
             !used.Contains(existing[index]) &&
             existing[index].Widget.Key is null)
         {
@@ -295,10 +318,11 @@ public sealed class ElementTree
         return null;
     }
 
-    private static Element CreateElement(Widget widget, Element? parent)
+    private Element CreateElement(Widget widget, Element? parent)
     {
-        var element = new MountedElement();
+        var element = new MountedElement(this);
         element.Mount(widget, parent);
+        element.AttachIfComponentView();
 
         foreach (var child in widget.GetChildren())
         {
@@ -308,7 +332,81 @@ public sealed class ElementTree
         return element;
     }
 
-    private sealed class MountedElement : Element;
+    private sealed class MountedElement(ElementTree tree) : Element
+    {
+        private ComponentView? _attachedView;
+        private Action? _invalidatedHandler;
+
+        /// <summary>
+        /// Mounts the nested component and subscribes to its invalidation so
+        /// child state changes trigger a re-render of the tree.
+        /// </summary>
+        public void AttachIfComponentView()
+        {
+            if (Widget is not ComponentView view)
+            {
+                return;
+            }
+
+            _attachedView = view;
+            view.Component.Mount();
+
+            _invalidatedHandler = () =>
+            {
+                if (IsMounted)
+                {
+                    tree.SubtreeInvalidated?.Invoke();
+                }
+            };
+            view.Component.Invalidated += _invalidatedHandler;
+        }
+
+        public override void Update(Widget widget)
+        {
+            var previous = Widget as ComponentView;
+
+            base.Update(widget);
+
+            if (Widget is not ComponentView next)
+            {
+                // The view was replaced by a regular widget
+                DetachComponentView();
+                return;
+            }
+
+            if (previous is null)
+            {
+                AttachIfComponentView();
+                return;
+            }
+
+            if (!ReferenceEquals(previous.Component, next.Component))
+            {
+                // The parent swapped the hosted component (e.g. navigation)
+                DetachComponentView();
+                AttachIfComponentView();
+            }
+        }
+
+        public override void Unmount()
+        {
+            DetachComponentView();
+            base.Unmount();
+        }
+
+        private void DetachComponentView()
+        {
+            if (_attachedView is null || _invalidatedHandler is null)
+            {
+                return;
+            }
+
+            _attachedView.Component.Invalidated -= _invalidatedHandler;
+            _attachedView.Component.Unmount();
+            _attachedView = null;
+            _invalidatedHandler = null;
+        }
+    }
 }
 
 public sealed class State<T>(T initialValue, Action invalidate)

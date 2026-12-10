@@ -1,5 +1,6 @@
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
+using Mochi.UI.Runtime;
 
 namespace Mochi.UI.Layout;
 
@@ -35,6 +36,8 @@ public static class LayoutEngine
             Row row => LayoutRow(row, inner, origin, insets),
             Box box => LayoutOverlay(box, inner, origin, insets),
             Stack stack => LayoutOverlay(stack, inner, origin, insets),
+            ComponentView componentView => LayoutWidget(
+                componentView.GetChildren()[0], inner, origin),
             _ => LayoutLeaf(widget, inner, origin, insets)
         };
     }
