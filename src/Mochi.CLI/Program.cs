@@ -769,21 +769,22 @@ void CreateProject(string name, string template)
 }
 string? FindProject()
 {
-    var dir = Directory.GetCurrentDirectory();
-    while (dir is not null)
+    var project = ProjectLocator.FindProject(Directory.GetCurrentDirectory());
+    if (project is null)
     {
-        var projects = Directory.GetFiles(dir, "*.csproj");
-        if (projects.Length > 1)
-        {
-            PaintLine(
-                $"  ⚠ Multiple .csproj in {dir} — using {Path.GetFileName(projects[0])}.",
-                ConsoleColor.Yellow);
-        }
-
-        if (projects.Length > 0) return projects[0];
-        dir = Path.GetDirectoryName(dir);
+        return null;
     }
-    return null;
+
+    var directory = Path.GetDirectoryName(project)!;
+    var siblings = Directory.GetFiles(directory, "*.csproj");
+    if (siblings.Length > 1)
+    {
+        PaintLine(
+            $"  ⚠ Multiple .csproj in {directory} — using {Path.GetFileName(project)}.",
+            ConsoleColor.Yellow);
+    }
+
+    return project;
 }
 
 bool TryValidateName(string name)
@@ -802,16 +803,7 @@ bool TryValidateName(string name)
 
 string? FindSolution()
 {
-    var dir = Directory.GetCurrentDirectory();
-    while (dir is not null)
-    {
-        var slnx = Directory.GetFiles(dir, "*.slnx").FirstOrDefault();
-        if (slnx is not null) return slnx;
-        var sln = Directory.GetFiles(dir, "*.sln").FirstOrDefault();
-        if (sln is not null) return sln;
-        dir = Path.GetDirectoryName(dir);
-    }
-    return null;
+    return ProjectLocator.FindSolution(Directory.GetCurrentDirectory());
 }
 
 bool RunCommand(string command, string args, out string output)
