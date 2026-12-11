@@ -8,9 +8,9 @@ var rootCommand = new RootCommand("Mochi CLI - Cross-platform declarative UI fra
 var versionCommand = new Command("version", "Show Mochi version");
 versionCommand.SetAction(_ =>
 {
-    PrintLogo(CliVersion());
-    PaintLine($"  Mochi CLI v{CliVersion()}", ConsoleColor.White);
-    PaintLine($"  .NET {Environment.Version}", ConsoleColor.Gray);
+    CliLogo.Print(CliVersion());
+    ConsoleRenderer.Line($"  Mochi CLI v{CliVersion()}", ConsoleColor.White);
+    ConsoleRenderer.Line($"  .NET {Environment.Version}", ConsoleColor.Gray);
     Console.WriteLine();
 });
 rootCommand.Subcommands.Add(versionCommand);
@@ -422,10 +422,10 @@ makeComponentCommand.SetAction(parseResult =>
     Directory.CreateDirectory(dir);
 
     var filePath = Path.Combine(dir, $"{name}.cs");
-    File.WriteAllText(filePath, ComponentTemplate(name));
+    File.WriteAllText(filePath, ProjectTemplates.ComponentTemplate(name));
 
-    PaintLine($"  ✦ Created Components/{name}.cs", ConsoleColor.Green);
-    PaintLine($"    Tip: use it from your page with {name}()", ConsoleColor.Gray);
+    ConsoleRenderer.Line($"  ✦ Created Components/{name}.cs", ConsoleColor.Green);
+    ConsoleRenderer.Line($"    Tip: use it from your page with {name}()", ConsoleColor.Gray);
 });
 rootCommand.Subcommands.Add(makeComponentCommand);
 
@@ -444,10 +444,10 @@ makePageCommand.SetAction(parseResult =>
     Directory.CreateDirectory(dir);
 
     var filePath = Path.Combine(dir, $"{name}.cs");
-    File.WriteAllText(filePath, PageTemplate(name));
+    File.WriteAllText(filePath, ProjectTemplates.PageTemplate(name));
 
-    PaintLine($"  ✦ Created Pages/{name}.cs", ConsoleColor.Green);
-    PaintLine($"    Tip: host it in MainWindow → body: new ComponentView(new {name}())", ConsoleColor.Gray);
+    ConsoleRenderer.Line($"  ✦ Created Pages/{name}.cs", ConsoleColor.Green);
+    ConsoleRenderer.Line($"    Tip: host it in MainWindow → body: new ComponentView(new {name}())", ConsoleColor.Gray);
 });
 rootCommand.Subcommands.Add(makePageCommand);
 
@@ -466,10 +466,10 @@ makeVmCommand.SetAction(parseResult =>
     Directory.CreateDirectory(dir);
 
     var filePath = Path.Combine(dir, $"{name}.cs");
-    File.WriteAllText(filePath, ViewModelTemplate(name));
+    File.WriteAllText(filePath, ProjectTemplates.ViewModelTemplate(name));
 
-    PaintLine($"  ✦ Created ViewModels/{name}.cs", ConsoleColor.Green);
-    PaintLine("    Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).", ConsoleColor.Gray);
+    ConsoleRenderer.Line($"  ✦ Created ViewModels/{name}.cs", ConsoleColor.Green);
+    ConsoleRenderer.Line("    Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).", ConsoleColor.Gray);
 });
 rootCommand.Subcommands.Add(makeVmCommand);
 
@@ -496,16 +496,16 @@ analyzeCommand.SetAction(_ =>
 
     if (warnings.Length == 0)
     {
-        PaintLine("  ✓ No warnings found.", ConsoleColor.Green);
+        ConsoleRenderer.Line("  ✓ No warnings found.", ConsoleColor.Green);
         return;
     }
 
     foreach (var warning in warnings)
     {
-        PaintLine($"  ⚠ {warning}", ConsoleColor.Yellow);
+        ConsoleRenderer.Line($"  ⚠ {warning}", ConsoleColor.Yellow);
     }
 
-    PaintLine($"  {warnings.Length} warning(s).", ConsoleColor.Yellow);
+    ConsoleRenderer.Line($"  {warnings.Length} warning(s).", ConsoleColor.Yellow);
 });
 rootCommand.Subcommands.Add(analyzeCommand);
 
@@ -564,85 +564,6 @@ publishCommand.SetAction(parseResult =>
 });
 rootCommand.Subcommands.Add(publishCommand);
 
-// ── Helpers ────────────────────────────────────────────────────
-void Paint(string text, ConsoleColor color)
-{
-    if (Console.IsOutputRedirected)
-    {
-        Console.Write(text);
-        return;
-    }
-
-    Console.ForegroundColor = color;
-    Console.Write(text);
-    Console.ResetColor();
-}
-
-void PaintLine(string text, ConsoleColor color)
-{
-    Paint(text, color);
-    Console.WriteLine();
-}
-
-void PrintLogo(string version)
-{
-    var lines = new List<string>();
-
-    using (var stream = typeof(Program).Assembly.GetManifestResourceStream("logo.ansi"))
-    {
-        if (stream is not null)
-        {
-            using var reader = new StreamReader(stream);
-            var art = reader.ReadToEnd().Split('\n');
-            lines.AddRange(art);
-        }
-    }
-
-    var info = new[]
-    {
-        "",
-        $"  Mochi.UI v{version} · Declarative UI for .NET",
-        "  Pure C# · No XAML",
-        "",
-    };
-
-    Console.WriteLine();
-
-    // The art already carries ANSI colors, so print it as-is
-    foreach (var line in lines)
-    {
-        Console.WriteLine(line);
-    }
-
-    // Type the info text out character by character
-    foreach (var line in info)
-    {
-        TypeLine(line, ConsoleColor.Gray, delayMs: 12);
-    }
-}
-
-void TypeLine(string text, ConsoleColor color, int delayMs)
-{
-    Console.ForegroundColor = color;
-
-    // Skip the typewriter effect when output is redirected (logs, pipes)
-    if (Console.IsOutputRedirected || delayMs <= 0)
-    {
-        Console.Write(text);
-    }
-    else
-    {
-        foreach (var ch in text)
-        {
-            Console.Write(ch);
-            Thread.Sleep(delayMs);
-        }
-    }
-
-    Console.ResetColor();
-    Console.WriteLine();
-}
-
 string CliVersion() => VersionResolver.Current;
 
 bool TryGetProjectDir(out string dir)
@@ -664,19 +585,19 @@ void CreateProject(string name, string template)
     var validTemplates = new[] { "counter", "landing", "login", "dashboard", "minimal" };
     if (!validTemplates.Contains(template))
     {
-        PaintLine($"  ✗ Unknown template '{template}'.", ConsoleColor.Red);
-        PaintLine($"    Valid templates: {string.Join(", ", validTemplates)}", ConsoleColor.Gray);
+        ConsoleRenderer.Line($"  ✗ Unknown template '{template}'.", ConsoleColor.Red);
+        ConsoleRenderer.Line($"    Valid templates: {string.Join(", ", validTemplates)}", ConsoleColor.Gray);
         Console.WriteLine();
         return;
     }
 
-    PrintLogo(CliVersion());
-    PaintLine($"  Creating {name} from template '{template}'...", ConsoleColor.Gray);
+    CliLogo.Print(CliVersion());
+    ConsoleRenderer.Line($"  Creating {name} from template '{template}'...", ConsoleColor.Gray);
 
     var dir = Path.Combine(Directory.GetCurrentDirectory(), name);
     if (Directory.Exists(dir))
     {
-        PaintLine($"  ✗ Directory '{name}' already exists.", ConsoleColor.Red);
+        ConsoleRenderer.Line($"  ✗ Directory '{name}' already exists.", ConsoleColor.Red);
         Console.WriteLine();
         return;
     }
@@ -709,20 +630,20 @@ void CreateProject(string name, string template)
     // shell) → Pages (Components hosted via ComponentView)
     var (pageName, pageContent, width, height, tabLabel) = template switch
     {
-        "counter" => ("CounterPage", CounterPageTemplate(), 480, 680, "Counter"),
-        "landing" => ("LandingPage", LandingPageTemplate(), 1024, 760, ""),
-        "login" => ("LoginPage", LoginPageTemplate(), 480, 640, ""),
-        "dashboard" => ("DashboardPage", DashboardPageTemplate(), 1024, 720, "Dashboard"),
-        _ => ("AppPage", AppPageTemplate(), 800, 600, "")
+        "counter" => ("CounterPage", ProjectTemplates.CounterPageTemplate(), 480, 680, "Counter"),
+        "landing" => ("LandingPage", ProjectTemplates.LandingPageTemplate(), 1024, 760, ""),
+        "login" => ("LoginPage", ProjectTemplates.LoginPageTemplate(), 480, 640, ""),
+        "dashboard" => ("DashboardPage", ProjectTemplates.DashboardPageTemplate(), 1024, 720, "Dashboard"),
+        _ => ("AppPage", ProjectTemplates.AppPageTemplate(), 800, 600, "")
     };
 
     var withNavigation = tabLabel.Length > 0;
     var topBarTitle = template == "login" ? "Sign in" : name;
 
-    File.WriteAllText(Path.Combine(dir, "Program.cs"), BootstrapTemplate(name, width, height));
+    File.WriteAllText(Path.Combine(dir, "Program.cs"), ProjectTemplates.BootstrapTemplate(name, width, height));
     File.WriteAllText(
         Path.Combine(dir, "MainWindow.cs"),
-        MainWindowTemplate(name, topBarTitle, pageName, tabLabel, withNavigation));
+        ProjectTemplates.MainWindowTemplate(name, topBarTitle, pageName, tabLabel, withNavigation));
 
     Directory.CreateDirectory(Path.Combine(dir, "Pages"));
     File.WriteAllText(Path.Combine(dir, "Pages", $"{pageName}.cs"), pageContent);
@@ -730,7 +651,7 @@ void CreateProject(string name, string template)
     {
         File.WriteAllText(
             Path.Combine(dir, "Pages", "SettingsPage.cs"),
-            SettingsPageTemplate());
+            ProjectTemplates.SettingsPageTemplate());
     }
 
     Directory.CreateDirectory(Path.Combine(dir, "Components"));
@@ -738,33 +659,33 @@ void CreateProject(string name, string template)
 
     File.WriteAllText(
         Path.Combine(dir, "README.md"),
-        ReadmeTemplate(name, pageName));
+        ProjectTemplates.ReadmeTemplate(name, pageName));
 
     Console.WriteLine();
-    PaintLine($"  ✦ Created {name}/", ConsoleColor.Green);
+    ConsoleRenderer.Line($"  ✦ Created {name}/", ConsoleColor.Green);
     Console.WriteLine();
-    PaintLine($"      {name}/", ConsoleColor.White);
-    PaintLine($"      ├── {name}.csproj", ConsoleColor.Gray);
-    PaintLine("      ├── README.md               # project guide", ConsoleColor.Gray);
-    PaintLine("      ├── Program.cs              # bootstrap", ConsoleColor.Gray);
-    PaintLine("      ├── MainWindow.cs           # Scaffold shell", ConsoleColor.Gray);
-    PaintLine("      ├── Pages/", ConsoleColor.Gray);
+    ConsoleRenderer.Line($"      {name}/", ConsoleColor.White);
+    ConsoleRenderer.Line($"      ├── {name}.csproj", ConsoleColor.Gray);
+    ConsoleRenderer.Line("      ├── README.md               # project guide", ConsoleColor.Gray);
+    ConsoleRenderer.Line("      ├── Program.cs              # bootstrap", ConsoleColor.Gray);
+    ConsoleRenderer.Line("      ├── MainWindow.cs           # Scaffold shell", ConsoleColor.Gray);
+    ConsoleRenderer.Line("      ├── Pages/", ConsoleColor.Gray);
     if (withNavigation)
     {
-        PaintLine($"      │   ├── {pageName}.cs", ConsoleColor.Gray);
-        PaintLine("      │   └── SettingsPage.cs", ConsoleColor.Gray);
+        ConsoleRenderer.Line($"      │   ├── {pageName}.cs", ConsoleColor.Gray);
+        ConsoleRenderer.Line("      │   └── SettingsPage.cs", ConsoleColor.Gray);
     }
     else
     {
-        PaintLine($"      │   └── {pageName}.cs", ConsoleColor.Gray);
+        ConsoleRenderer.Line($"      │   └── {pageName}.cs", ConsoleColor.Gray);
     }
-    PaintLine("      ├── Components/", ConsoleColor.Gray);
-    PaintLine("      └── ViewModels/", ConsoleColor.Gray);
+    ConsoleRenderer.Line("      ├── Components/", ConsoleColor.Gray);
+    ConsoleRenderer.Line("      └── ViewModels/", ConsoleColor.Gray);
     Console.WriteLine();
-    PaintLine("  Next steps:", ConsoleColor.Cyan);
-    PaintLine($"      cd {name}", ConsoleColor.White);
-    PaintLine("      mochi run", ConsoleColor.White);
-    PaintLine("      mochi dev                # hot reload", ConsoleColor.White);
+    ConsoleRenderer.Line("  Next steps:", ConsoleColor.Cyan);
+    ConsoleRenderer.Line($"      cd {name}", ConsoleColor.White);
+    ConsoleRenderer.Line("      mochi run", ConsoleColor.White);
+    ConsoleRenderer.Line("      mochi dev                # hot reload", ConsoleColor.White);
     Console.WriteLine();
 }
 string? FindProject()
@@ -779,7 +700,7 @@ string? FindProject()
     var siblings = Directory.GetFiles(directory, "*.csproj");
     if (siblings.Length > 1)
     {
-        PaintLine(
+        ConsoleRenderer.Line(
             $"  ⚠ Multiple .csproj in {directory} — using {Path.GetFileName(project)}.",
             ConsoleColor.Yellow);
     }
@@ -844,416 +765,5 @@ void RunProcess(string command, string args)
     process?.WaitForExit();
 }
 
-string ComponentTemplate(string name) => $$"""
-    using Mochi.UI.Core;
-    using Mochi.UI.Controls;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class {{name}} : Component
-    {
-        public override Widget Build() =>
-            Column(
-                Text("{{name}}"));
-    }
-    """;
-
-string PageTemplate(string name) => $$"""
-    using Mochi.UI.Core;
-    using Mochi.UI.Controls;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class {{name}} : Component
-    {
-        public override Widget Build() =>
-            Column(
-                Modifier.Empty
-                    .FillMaxSize()
-                    .Padding(24),
-                Text("{{name}}", 28));
-    }
-    """;
-
-string ViewModelTemplate(string name) => $$"""
-    using Mochi.UI.MVVM;
-
-    public partial class {{name}} : ViewModel
-    {
-        [ObservableProperty]
-        private string _title = "";
-    }
-    """;
-
-string BootstrapTemplate(string projectName, int width, int height) => $$"""
-    using Mochi.UI.Core;
-    using Mochi.UI.Hosting.Avalonia;
-
-    MochiApplication.Create()
-        .UseTheme(ThemeData.Light)
-        .UseWindow(options =>
-        {
-            options.Title = "{{projectName}}";
-            options.Width = {{width}};
-            options.Height = {{height}};
-        })
-        .Run<MainWindow>();
-    """;
-
-string MainWindowTemplate(
-    string projectName,
-    string title,
-    string pageName,
-    string tab1,
-    bool withNavigation)
-{
-    var camel = char.ToLowerInvariant(pageName[0]) + pageName.Substring(1);
-
-    return withNavigation
-        ? $$"""
-            using Mochi.UI.Controls;
-            using Mochi.UI.Core;
-            using Mochi.UI.Runtime;
-            using static Mochi.UI.Controls.Widgets;
-
-            /// <summary>
-            /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
-            /// Owns the chrome (app bar, navigation) and hosts pages.
-            /// </summary>
-            public sealed class MainWindow : Component
-            {
-                // Pages are held in fields so they keep their state across rebuilds
-                private readonly {{pageName}} _{{camel}} = new();
-                private readonly SettingsPage _settingsPage = new();
-
-                public override Widget Build()
-                {
-                    var tab = UseState(0);
-
-                    return Scaffold(
-                        topBar: AppBar("{{title}}").WithCenterTitle(),
-                        body: tab.Value == 0
-                            ? new ComponentView(_{{camel}})
-                            : new ComponentView(_settingsPage),
-                        bottomBar: NavigationBar(
-                            tab.Value,
-                            value => tab.Value = value,
-                            "{{tab1}}", "Settings"));
-                }
-            }
-            """
-        : $$"""
-            using Mochi.UI.Controls;
-            using Mochi.UI.Core;
-            using Mochi.UI.Runtime;
-            using static Mochi.UI.Controls.Widgets;
-
-            /// <summary>
-            /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
-            /// Owns the chrome (app bar) and hosts the main page.
-            /// </summary>
-            public sealed class MainWindow : Component
-            {
-                // Pages are held in fields so they keep their state across rebuilds
-                private readonly {{pageName}} _{{camel}} = new();
-
-                public override Widget Build() =>
-                    Scaffold(
-                        topBar: AppBar("{{title}}").WithCenterTitle(),
-                        body: new ComponentView(_{{camel}}));
-            }
-            """;
-}
-
-string SettingsPageTemplate() => """
-    using Mochi.UI.Controls;
-    using Mochi.UI.Core;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class SettingsPage : Component
-    {
-        public override Widget Build()
-        {
-            var darkMode = UseState(false);
-            var notifications = UseState(true);
-
-            return Column(
-                Modifier.Empty.FillMaxSize().Padding(24),
-                Text("Settings", 28).WithWeight(FontWeight.Bold),
-                Spacer(16),
-                Card(
-                    Column(
-                        Modifier.Empty.Padding(16),
-                        Row(
-                            Text("Dark mode", 16),
-                            Spacer(16),
-                            Switch(darkMode.Value, "", value => darkMode.Value = value)),
-                        Spacer(12),
-                        Row(
-                            Text("Notifications", 16),
-                            Spacer(16),
-                            Switch(notifications.Value, "",
-                                value => notifications.Value = value)))));
-        }
-    }
-    """;
-
-string ReadmeTemplate(string projectName, string pageName) => $$"""
-    # {{projectName}}
-
-    A desktop app built with **[Mochi.UI](https://github.com/ThejavaZ/Mochi.UI)** — a
-    declarative, reactive UI framework for .NET. Pure C#, no XAML.
-
-    ## Getting started
-
-    ```bash
-    mochi run        # run the app
-    mochi dev        # run with hot reload (save a file → rebuild)
-    mochi build      # build the project
-    ```
-
-    ## Project structure
-
-    ```
-    {{projectName}}/
-    ├── Program.cs            # bootstrap: theme, window, runs MainWindow
-    ├── MainWindow.cs         # app shell (Scaffold: app bar, body, navigation)
-    ├── Pages/                # pages — each one a Component with its own state
-    │   └── {{pageName}}.cs
-    ├── Components/           # reusable pieces → mochi make:component <name>
-    ├── ViewModels/           # MVVM view models → mochi make:viewmodel <name>
-    └── {{projectName}}.csproj
-    ```
-
-    ## Core concepts
-
-    ### Component — every screen
-
-    ```csharp
-    public sealed class {{pageName}} : Component
-    {
-        public override Widget Build()
-        {
-            var count = UseState(0);   // reactive state
-            return Column(
-                Text($"Count: {count.Value}"),
-                Button("Increment", () => count.Value++));
-        }
-    }
-    ```
-
-    Changing a `UseState` value rebuilds the UI automatically.
-
-    ### Scaffold — the shell
-
-    `MainWindow` holds the chrome (app bar, body, navigation) and hosts pages:
-
-    ```csharp
-    body: new ComponentView(_{{char.ToLowerInvariant(pageName[0])}}{{pageName.Substring(1)}})
-    ```
-
-    `ComponentView` mounts a nested Component, so every page keeps its own
-    independent state — just like Flutter's widget composition.
-
-    ## Commands
-
-    | Command | Description |
-    |---------|-------------|
-    | `mochi dev` | Run with hot reload |
-    | `mochi run` | Run once |
-    | `mochi make:page <name>` | Add a page in `Pages/` |
-    | `mochi make:component <name>` | Add a reusable component |
-    | `mochi make:viewmodel <name>` | Add a ViewModel (MVVM) |
-
-    ## Learn more
-
-    - [Getting started](https://github.com/ThejavaZ/Mochi.UI/blob/main/docs/getting-started/quick-start.md)
-    - [Architecture](https://github.com/ThejavaZ/Mochi.UI/blob/main/docs/architecture/overview.md)
-    - [All docs](https://github.com/ThejavaZ/Mochi.UI/tree/main/docs)
-    """;
-
-string AppPageTemplate() => """
-    using Mochi.UI.Controls;
-    using Mochi.UI.Core;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class AppPage : Component
-    {
-        public override Widget Build() =>
-            Column(
-                Modifier.Empty.FillMaxSize().Padding(24).Center(),
-                Card(
-                    Column(
-                        Modifier.Empty.Padding(32).Center(),
-                        Text("Hello from Mochi!", 24).WithWeight(FontWeight.Bold),
-                        Spacer(8),
-                        Text("Edit Pages/AppPage.cs to build your app", 14)
-                            with { TextColor = ThemeData.Default.MutedText })),
-                Spacer(16),
-                Button("Click me", () => { }));
-    }
-    """;
-
-string CounterPageTemplate() => """
-    using Mochi.UI.Controls;
-    using Mochi.UI.Core;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class CounterPage : Component
-    {
-        public override Widget Build()
-        {
-            var count = UseState(0);
-
-            return Column(
-                Modifier.Empty.FillMaxSize().Padding(24).Center(),
-                Card(
-                    Column(
-                        Modifier.Empty.Padding(40).Center(),
-                        Text("CURRENT COUNT", 13)
-                            with { TextColor = ThemeData.Default.MutedText },
-                        Spacer(8),
-                        Text($"{count.Value}", 64).WithWeight(FontWeight.Bold),
-                        Spacer(4),
-                        Text("Press Increment to count up", 14)
-                            with { TextColor = ThemeData.Default.MutedText })),
-                Spacer(20),
-                Row(
-                    Button("Reset", () => count.Value = 0)
-                        .WithVariant(ButtonVariant.Secondary),
-                    Spacer(12),
-                    Button("Increment", () => count.Value++)));
-        }
-    }
-    """;
-
-string LoginPageTemplate() => """
-    using Mochi.UI.Controls;
-    using Mochi.UI.Core;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class LoginPage : Component
-    {
-        public override Widget Build()
-        {
-            var email = UseState("");
-            var password = UseState("");
-
-            return Column(
-                Modifier.Empty.FillMaxSize().Padding(24).Center(),
-                Card(
-                    Modifier.Empty.Width(360),
-                    Column(
-                        Modifier.Empty.Padding(24),
-                        Text("Welcome back", 24).WithWeight(FontWeight.Bold),
-                        Spacer(4),
-                        Text("Sign in to continue", 14)
-                            with { TextColor = ThemeData.Default.MutedText },
-                        Spacer(20),
-                        TextField(email.Value, "Email address",
-                            value => email.Value = value),
-                        Spacer(12),
-                        PasswordField(password.Value, "Password",
-                            value => password.Value = value),
-                        Spacer(20),
-                        Button("Sign in", () => { }))),
-                Spacer(12),
-                Text("Don't have an account? Sign up", 14)
-                    with { TextColor = ThemeData.Default.MutedText });
-        }
-    }
-    """;
-
-string LandingPageTemplate() => """
-    using Mochi.UI.Controls;
-    using Mochi.UI.Core;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class LandingPage : Component
-    {
-        public override Widget Build() =>
-            Column(
-                Modifier.Empty.FillMaxSize().Padding(32).Center(),
-                Text("Build beautiful UIs", 40).WithWeight(FontWeight.Bold),
-                Spacer(8),
-                Text("Declarative · reactive · pure C# — no XAML.", 18)
-                    with { TextColor = ThemeData.Default.MutedText },
-                Spacer(28),
-                Row(
-                    Button("Get Started", () => { }),
-                    Spacer(12),
-                    Button("Documentation", () => { })
-                        .WithVariant(ButtonVariant.Secondary)),
-                Spacer(36),
-                Row(
-                    FeatureCard("Declarative",
-                        "Describe the UI you want and let Mochi render it."),
-                    Spacer(16),
-                    FeatureCard("Reactive",
-                        "UseState updates your UI automatically."),
-                    Spacer(16),
-                    FeatureCard("Own layout",
-                        "A constraint-based engine, no Avalonia layout.")));
-
-        private static Widget FeatureCard(string title, string description) =>
-            Card(
-                Modifier.Empty.Width(240),
-                Column(
-                    Modifier.Empty.Padding(20),
-                    Text(title, 18).WithWeight(FontWeight.Bold),
-                    Spacer(8),
-                    Text(description, 14)
-                        with { TextColor = ThemeData.Default.MutedText }));
-    }
-    """;
-
-string DashboardPageTemplate() => """
-    using Mochi.UI.Controls;
-    using Mochi.UI.Core;
-    using Mochi.UI.Runtime;
-    using static Mochi.UI.Controls.Widgets;
-
-    public sealed class DashboardPage : Component
-    {
-        public override Widget Build() =>
-            Column(
-                Modifier.Empty.FillMaxSize().Padding(24),
-                Text("Welcome back!", 28).WithWeight(FontWeight.Bold),
-                Spacer(4),
-                Text("Here's your overview for today", 14)
-                    with { TextColor = ThemeData.Default.MutedText },
-                Spacer(20),
-                Row(
-                    StatCard("Revenue", "$12,450", "+12%"),
-                    Spacer(12),
-                    StatCard("Users", "1,234", "+5%"),
-                    Spacer(12),
-                    StatCard("Orders", "567", "-2%")),
-                Spacer(16),
-                Card(
-                    Column(
-                        Modifier.Empty.Padding(20),
-                        Text("Getting started", 18).WithWeight(FontWeight.Bold),
-                        Spacer(8),
-                        Divider(),
-                        Spacer(8),
-                        Text("1. Explore the controls in your terminal", 14),
-                        Spacer(6),
-                        Text("2. Edit Pages/DashboardPage.cs", 14),
-                        Spacer(6),
-                        Text("3. Add pages with mochi make:page <name>", 14))),
-                Spacer(16),
-                Row(
-                    Button("Get Started", () => { }),
-                    Spacer(12),
-                    Button("Read the docs", () => { })
-                        .WithVariant(ButtonVariant.Secondary)));
-    }
-    """;
 
 return await rootCommand.Parse(args).InvokeAsync();

@@ -1,0 +1,419 @@
+using Mochi.CLI;
+
+namespace Mochi.CLI;
+
+/// <summary>Templates for <c>mochi new</c>.</summary>
+public static class ProjectTemplates
+{
+    public static string ComponentTemplate(string name) => $$"""
+    using Mochi.UI.Core;
+    using Mochi.UI.Controls;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class {{name}} : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Text("{{name}}"));
+    }
+    """;
+
+    public static string PageTemplate(string name) => $$"""
+    using Mochi.UI.Core;
+    using Mochi.UI.Controls;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class {{name}} : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Modifier.Empty
+                    .FillMaxSize()
+                    .Padding(24),
+                Text("{{name}}", 28));
+    }
+    """;
+
+    public static string ViewModelTemplate(string name) => $$"""
+    using Mochi.UI.MVVM;
+
+    public partial class {{name}} : ViewModel
+    {
+        [ObservableProperty]
+        private string _title = "";
+    }
+    """;
+
+    public static string BootstrapTemplate(string projectName, int width, int height) => $$"""
+    using Mochi.UI.Core;
+    using Mochi.UI.Hosting.Avalonia;
+
+    MochiApplication.Create()
+        .UseTheme(ThemeData.Light)
+        .UseWindow(options =>
+        {
+            options.Title = "{{projectName}}";
+            options.Width = {{width}};
+            options.Height = {{height}};
+        })
+        .Run<MainWindow>();
+    """;
+
+    public static string MainWindowTemplate(
+    string projectName,
+    string title,
+    string pageName,
+    string tab1,
+    bool withNavigation)
+    {
+    var camel = char.ToLowerInvariant(pageName[0]) + pageName.Substring(1);
+
+    return withNavigation
+        ? $$"""
+            using Mochi.UI.Controls;
+            using Mochi.UI.Core;
+            using Mochi.UI.Runtime;
+            using static Mochi.UI.Controls.Widgets;
+
+            /// <summary>
+            /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
+            /// Owns the chrome (app bar, navigation) and hosts pages.
+            /// </summary>
+            public sealed class MainWindow : Component
+            {
+                // Pages are held in fields so they keep their state across rebuilds
+                private readonly {{pageName}} _{{camel}} = new();
+                private readonly SettingsPage _settingsPage = new();
+
+                public override Widget Build()
+                {
+                    var tab = UseState(0);
+
+                    return Scaffold(
+                        topBar: AppBar("{{title}}").WithCenterTitle(),
+                        body: tab.Value == 0
+                            ? new ComponentView(_{{camel}})
+                            : new ComponentView(_settingsPage),
+                        bottomBar: NavigationBar(
+                            tab.Value,
+                            value => tab.Value = value,
+                            "{{tab1}}", "Settings"));
+                }
+            }
+            """
+        : $$"""
+            using Mochi.UI.Controls;
+            using Mochi.UI.Core;
+            using Mochi.UI.Runtime;
+            using static Mochi.UI.Controls.Widgets;
+
+            /// <summary>
+            /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
+            /// Owns the chrome (app bar) and hosts the main page.
+            /// </summary>
+            public sealed class MainWindow : Component
+            {
+                // Pages are held in fields so they keep their state across rebuilds
+                private readonly {{pageName}} _{{camel}} = new();
+
+                public override Widget Build() =>
+                    Scaffold(
+                        topBar: AppBar("{{title}}").WithCenterTitle(),
+                        body: new ComponentView(_{{camel}}));
+            }
+            """;
+    }
+
+    public static string SettingsPageTemplate() => """
+    using Mochi.UI.Controls;
+    using Mochi.UI.Core;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class SettingsPage : Component
+    {
+        public override Widget Build()
+        {
+            var darkMode = UseState(false);
+            var notifications = UseState(true);
+
+            return Column(
+                Modifier.Empty.FillMaxSize().Padding(24),
+                Text("Settings", 28).WithWeight(FontWeight.Bold),
+                Spacer(16),
+                Card(
+                    Column(
+                        Modifier.Empty.Padding(16),
+                        Row(
+                            Text("Dark mode", 16),
+                            Spacer(16),
+                            Switch(darkMode.Value, "", value => darkMode.Value = value)),
+                        Spacer(12),
+                        Row(
+                            Text("Notifications", 16),
+                            Spacer(16),
+                            Switch(notifications.Value, "",
+                                value => notifications.Value = value)))));
+        }
+    }
+    """;
+
+    public static string ReadmeTemplate(string projectName, string pageName) => $$"""
+    # {{projectName}}
+
+    A desktop app built with **[Mochi.UI](https://github.com/ThejavaZ/Mochi.UI)** — a
+    declarative, reactive UI framework for .NET. Pure C#, no XAML.
+
+    ## Getting started
+
+    ```bash
+    mochi run        # run the app
+    mochi dev        # run with hot reload (save a file → rebuild)
+    mochi build      # build the project
+    ```
+
+    ## Project structure
+
+    ```
+    {{projectName}}/
+    ├── Program.cs            # bootstrap: theme, window, runs MainWindow
+    ├── MainWindow.cs         # app shell (Scaffold: app bar, body, navigation)
+    ├── Pages/                # pages — each one a Component with its own state
+    │   └── {{pageName}}.cs
+    ├── Components/           # reusable pieces → mochi make:component <name>
+    ├── ViewModels/           # MVVM view models → mochi make:viewmodel <name>
+    └── {{projectName}}.csproj
+    ```
+
+    ## Core concepts
+
+    ### Component — every screen
+
+    ```csharp
+    public sealed class {{pageName}} : Component
+    {
+        public override Widget Build()
+        {
+            var count = UseState(0);   // reactive state
+            return Column(
+                Text($"Count: {count.Value}"),
+                Button("Increment", () => count.Value++));
+        }
+    }
+    ```
+
+    Changing a `UseState` value rebuilds the UI automatically.
+
+    ### Scaffold — the shell
+
+    `MainWindow` holds the chrome (app bar, body, navigation) and hosts pages:
+
+    ```csharp
+    body: new ComponentView(_{{char.ToLowerInvariant(pageName[0])}}{{pageName.Substring(1)}})
+    ```
+
+    `ComponentView` mounts a nested Component, so every page keeps its own
+    independent state — just like Flutter's widget composition.
+
+    ## Commands
+
+    | Command | Description |
+    |---------|-------------|
+    | `mochi dev` | Run with hot reload |
+    | `mochi run` | Run once |
+    | `mochi make:page <name>` | Add a page in `Pages/` |
+    | `mochi make:component <name>` | Add a reusable component |
+    | `mochi make:viewmodel <name>` | Add a ViewModel (MVVM) |
+
+    ## Learn more
+
+    - [Getting started](https://github.com/ThejavaZ/Mochi.UI/blob/main/docs/getting-started/quick-start.md)
+    - [Architecture](https://github.com/ThejavaZ/Mochi.UI/blob/main/docs/architecture/overview.md)
+    - [All docs](https://github.com/ThejavaZ/Mochi.UI/tree/main/docs)
+    """;
+
+    public static string AppPageTemplate() => """
+    using Mochi.UI.Controls;
+    using Mochi.UI.Core;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class AppPage : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Modifier.Empty.FillMaxSize().Padding(24).Center(),
+                Card(
+                    Column(
+                        Modifier.Empty.Padding(32).Center(),
+                        Text("Hello from Mochi!", 24).WithWeight(FontWeight.Bold),
+                        Spacer(8),
+                        Text("Edit Pages/AppPage.cs to build your app", 14)
+                            with { TextColor = ThemeData.Default.MutedText })),
+                Spacer(16),
+                Button("Click me", () => { }));
+    }
+    """;
+
+    public static string CounterPageTemplate() => """
+    using Mochi.UI.Controls;
+    using Mochi.UI.Core;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class CounterPage : Component
+    {
+        public override Widget Build()
+        {
+            var count = UseState(0);
+
+            return Column(
+                Modifier.Empty.FillMaxSize().Padding(24).Center(),
+                Card(
+                    Column(
+                        Modifier.Empty.Padding(40).Center(),
+                        Text("CURRENT COUNT", 13)
+                            with { TextColor = ThemeData.Default.MutedText },
+                        Spacer(8),
+                        Text($"{count.Value}", 64).WithWeight(FontWeight.Bold),
+                        Spacer(4),
+                        Text("Press Increment to count up", 14)
+                            with { TextColor = ThemeData.Default.MutedText })),
+                Spacer(20),
+                Row(
+                    Button("Reset", () => count.Value = 0)
+                        .WithVariant(ButtonVariant.Secondary),
+                    Spacer(12),
+                    Button("Increment", () => count.Value++)));
+        }
+    }
+    """;
+
+    public static string LoginPageTemplate() => """
+    using Mochi.UI.Controls;
+    using Mochi.UI.Core;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class LoginPage : Component
+    {
+        public override Widget Build()
+        {
+            var email = UseState("");
+            var password = UseState("");
+
+            return Column(
+                Modifier.Empty.FillMaxSize().Padding(24).Center(),
+                Card(
+                    Modifier.Empty.Width(360),
+                    Column(
+                        Modifier.Empty.Padding(24),
+                        Text("Welcome back", 24).WithWeight(FontWeight.Bold),
+                        Spacer(4),
+                        Text("Sign in to continue", 14)
+                            with { TextColor = ThemeData.Default.MutedText },
+                        Spacer(20),
+                        TextField(email.Value, "Email address",
+                            value => email.Value = value),
+                        Spacer(12),
+                        PasswordField(password.Value, "Password",
+                            value => password.Value = value),
+                        Spacer(20),
+                        Button("Sign in", () => { }))),
+                Spacer(12),
+                Text("Don't have an account? Sign up", 14)
+                    with { TextColor = ThemeData.Default.MutedText });
+        }
+    }
+    """;
+
+    public static string LandingPageTemplate() => """
+    using Mochi.UI.Controls;
+    using Mochi.UI.Core;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class LandingPage : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Modifier.Empty.FillMaxSize().Padding(32).Center(),
+                Text("Build beautiful UIs", 40).WithWeight(FontWeight.Bold),
+                Spacer(8),
+                Text("Declarative · reactive · pure C# — no XAML.", 18)
+                    with { TextColor = ThemeData.Default.MutedText },
+                Spacer(28),
+                Row(
+                    Button("Get Started", () => { }),
+                    Spacer(12),
+                    Button("Documentation", () => { })
+                        .WithVariant(ButtonVariant.Secondary)),
+                Spacer(36),
+                Row(
+                    FeatureCard("Declarative",
+                        "Describe the UI you want and let Mochi render it."),
+                    Spacer(16),
+                    FeatureCard("Reactive",
+                        "UseState updates your UI automatically."),
+                    Spacer(16),
+                    FeatureCard("Own layout",
+                        "A constraint-based engine, no Avalonia layout.")));
+
+        private static Widget FeatureCard(string title, string description) =>
+            Card(
+                Modifier.Empty.Width(240),
+                Column(
+                    Modifier.Empty.Padding(20),
+                    Text(title, 18).WithWeight(FontWeight.Bold),
+                    Spacer(8),
+                    Text(description, 14)
+                        with { TextColor = ThemeData.Default.MutedText }));
+    }
+    """;
+
+    public static string DashboardPageTemplate() => """
+    using Mochi.UI.Controls;
+    using Mochi.UI.Core;
+    using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Widgets;
+
+    public sealed class DashboardPage : Component
+    {
+        public override Widget Build() =>
+            Column(
+                Modifier.Empty.FillMaxSize().Padding(24),
+                Text("Welcome back!", 28).WithWeight(FontWeight.Bold),
+                Spacer(4),
+                Text("Here's your overview for today", 14)
+                    with { TextColor = ThemeData.Default.MutedText },
+                Spacer(20),
+                Row(
+                    StatCard("Revenue", "$12,450", "+12%"),
+                    Spacer(12),
+                    StatCard("Users", "1,234", "+5%"),
+                    Spacer(12),
+                    StatCard("Orders", "567", "-2%")),
+                Spacer(16),
+                Card(
+                    Column(
+                        Modifier.Empty.Padding(20),
+                        Text("Getting started", 18).WithWeight(FontWeight.Bold),
+                        Spacer(8),
+                        Divider(),
+                        Spacer(8),
+                        Text("1. Explore the controls in your terminal", 14),
+                        Spacer(6),
+                        Text("2. Edit Pages/DashboardPage.cs", 14),
+                        Spacer(6),
+                        Text("3. Add pages with mochi make:page <name>", 14))),
+                Spacer(16),
+                Row(
+                    Button("Get Started", () => { }),
+                    Spacer(12),
+                    Button("Read the docs", () => { })
+                        .WithVariant(ButtonVariant.Secondary)));
+    }
+    """;
+}
