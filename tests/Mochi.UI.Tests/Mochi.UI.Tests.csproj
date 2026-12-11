@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\Mochi.UI.MVVM\Mochi.UI.MVVM.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Animation\Mochi.UI.Animation.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Hosting.Avalonia\Mochi.UI.Hosting.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Mochi.CLI\Mochi.CLI.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.MVVM.Generators\Mochi.UI.MVVM.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"

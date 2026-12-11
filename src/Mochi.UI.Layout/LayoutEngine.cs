@@ -4,11 +4,6 @@ using Mochi.UI.Runtime;
 
 namespace Mochi.UI.Layout;
 
-public sealed record LayoutNode(
-    Widget Widget,
-    Rect Bounds,
-    IReadOnlyList<LayoutNode> Children);
-
 public static class LayoutEngine
 {
     public static LayoutNode Layout(Widget widget, Constraints constraints) =>
@@ -31,13 +26,15 @@ public static class LayoutEngine
                 errorBoundary.HasError && errorBoundary.Fallback is not null
                     ? errorBoundary.Fallback
                     : errorBoundary.Child,
-                inner, origin),
+                inner,
+                new Offset(origin.X + insets.Left, origin.Y + insets.Top)),
             Scaffold scaffold => LayoutScaffold(scaffold, inner, origin, insets),
             Row row => LayoutRow(row, inner, origin, insets),
             Box box => LayoutOverlay(box, inner, origin, insets),
             Stack stack => LayoutOverlay(stack, inner, origin, insets),
             ComponentView componentView => LayoutComponentView(
                 componentView, inner, origin, insets),
+            Card card => LayoutCard(card, inner, origin, insets),
             _ => LayoutLeaf(widget, inner, origin, insets)
         };
     }
@@ -52,6 +49,24 @@ public static class LayoutEngine
         var y = insets.Top;
         var maxWidth = 0d;
         var gap = Math.Max(0, column.Children.Count - 1) * 12;
+
+        // Modifier.Center()/alignments steer the axes of a column:
+        // HorizontalAlignment maps to the cross axis, VerticalAlignment to
+        // the main axis (the layout engine only read CrossAxisAlignment
+        // before, so Center() used to do nothing).
+        var cross = column.Layout.HorizontalAlignment switch
+        {
+            LayoutAlignment.Center => CrossAxisAlignment.Center,
+            LayoutAlignment.End => CrossAxisAlignment.End,
+            LayoutAlignment.Stretch => CrossAxisAlignment.Stretch,
+            _ => column.Layout.CrossAxis
+        };
+        var main = column.Layout.VerticalAlignment switch
+        {
+            LayoutAlignment.Center => MainAxisAlignment.Center,
+            LayoutAlignment.End => MainAxisAlignment.End,
+            _ => column.Layout.MainAxis
+        };
         var availableHeight = double.IsInfinity(constraints.MaxHeight)
             ? double.PositiveInfinity
             : Math.Max(0, constraints.MaxHeight - gap - insets.Top - insets.Bottom);
@@ -99,7 +114,7 @@ public static class LayoutEngine
         var totalChildren = children.Sum(child => child.Bounds.Height);
         var freeSpace = Math.Max(0, size.Height - insets.Top - insets.Bottom - totalChildren - gap);
         var (leading, distributedGap) = Distribute(
-            column.Layout.MainAxis,
+            main,
             freeSpace,
             children.Count,
             12);
@@ -108,11 +123,11 @@ public static class LayoutEngine
         for (var index = 0; index < children.Count; index++)
         {
             var child = children[index];
-            var childWidth = column.Layout.CrossAxis == CrossAxisAlignment.Stretch
+            var childWidth = cross == CrossAxisAlignment.Stretch
                 ? availableCross
                 : child.Bounds.Width;
             var childX = CrossOffset(
-                column.Layout.CrossAxis,
+                cross,
                 availableCross,
                 childWidth,
                 insets.Left);
@@ -312,41 +327,6 @@ public static class LayoutEngine
             children);
     }
 
-    private static LayoutNode LayoutVertical(
-        Widget widget,
-        IReadOnlyList<Widget> widgets,
-        Constraints constraints,
-        Offset origin,
-        EdgeInsets insets)
-    {
-        var children = new List<LayoutNode>();
-        var y = insets.Top;
-
-        foreach (var child in widgets)
-        {
-            var childNode = LayoutWidget(
-                child,
-                new Constraints(0, constraints.MaxWidth, 0, double.PositiveInfinity),
-                new Offset(insets.Left, y));
-            children.Add(childNode);
-            y += childNode.Bounds.Height + 12;
-        }
-
-        var contentHeight = children.Count == 0 ? 0 : y - 12 + insets.Bottom;
-        var width = children.Count == 0 ? 0 : children.Max(child => child.Bounds.Width);
-        var size = ApplyFill(
-            widget,
-            constraints,
-            constraints.Constrain(new Size(
-                width + insets.Left + insets.Right,
-                contentHeight)));
-
-        return new LayoutNode(
-            widget,
-            new Rect(origin.X, origin.Y, size.Width, size.Height),
-            children);
-    }
-
     private static LayoutNode LayoutRow(
         Row row,
         Constraints constraints,
@@ -357,6 +337,23 @@ public static class LayoutEngine
         var x = insets.Left;
         var maxHeight = 0d;
         var gap = Math.Max(0, row.Children.Count - 1) * 12;
+
+        // Same axis mapping as LayoutColumn, swapped: for a row,
+        // HorizontalAlignment steers the main axis and VerticalAlignment
+        // the cross axis.
+        var main = row.Layout.HorizontalAlignment switch
+        {
+            LayoutAlignment.Center => MainAxisAlignment.Center,
+            LayoutAlignment.End => MainAxisAlignment.End,
+            _ => row.Layout.MainAxis
+        };
+        var cross = row.Layout.VerticalAlignment switch
+        {
+            LayoutAlignment.Center => CrossAxisAlignment.Center,
+            LayoutAlignment.End => CrossAxisAlignment.End,
+            LayoutAlignment.Stretch => CrossAxisAlignment.Stretch,
+            _ => row.Layout.CrossAxis
+        };
         var availableWidth = double.IsInfinity(constraints.MaxWidth)
             ? double.PositiveInfinity
             : Math.Max(0, constraints.MaxWidth - gap - insets.Left - insets.Right);
@@ -405,7 +402,7 @@ public static class LayoutEngine
         var totalChildren = children.Sum(child => child.Bounds.Width);
         var freeSpace = Math.Max(0, size.Width - insets.Left - insets.Right - totalChildren - gap);
         var (leading, distributedGap) = Distribute(
-            row.Layout.MainAxis,
+            main,
             freeSpace,
             children.Count,
             12);
@@ -414,11 +411,11 @@ public static class LayoutEngine
         for (var index = 0; index < children.Count; index++)
         {
             var child = children[index];
-            var childHeight = row.Layout.CrossAxis == CrossAxisAlignment.Stretch
+            var childHeight = cross == CrossAxisAlignment.Stretch
                 ? availableCross
                 : child.Bounds.Height;
             var childY = CrossOffset(
-                row.Layout.CrossAxis,
+                cross,
                 availableCross,
                 childHeight,
                 insets.Top);
@@ -487,6 +484,42 @@ public static class LayoutEngine
             [child]);
     }
 
+    private static LayoutNode LayoutCard(
+        Card card,
+        Constraints inner,
+        Offset origin,
+        EdgeInsets insets)
+    {
+        // The native Card is a vertical StackPanel: lay children stacked so
+        // each gets a real size (LayoutLeaf would give the card 0×0 and the
+        // renderer would collapse it to invisible).
+        var children = new List<LayoutNode>();
+        var y = insets.Top;
+        var maxWidth = 0d;
+
+        foreach (var child in card.Children)
+        {
+            var node = LayoutWidget(
+                child,
+                new Constraints(0, inner.MaxWidth, 0, double.PositiveInfinity),
+                new Offset(insets.Left, y));
+            children.Add(node);
+            y += node.Bounds.Height + 12;
+            maxWidth = Math.Max(maxWidth, node.Bounds.Width);
+        }
+
+        var contentHeight = children.Count == 0 ? insets.Top : y - 12;
+        var size = inner.Constrain(new Size(
+            maxWidth + insets.Left + insets.Right,
+            contentHeight + insets.Bottom));
+        size = ApplyFill(card, inner, size);
+
+        return new LayoutNode(
+            card,
+            new Rect(origin.X, origin.Y, size.Width, size.Height),
+            children);
+    }
+
     private static LayoutNode LayoutLeaf(
         Widget widget,
         Constraints constraints,
@@ -509,6 +542,13 @@ public static class LayoutEngine
             ProgressRing ring => new Size(ring.Size, ring.Size),
             StatCard => new Size(180, 100),
             AdaptiveNavigation => new Size(240, 56),
+            Switch => new Size(44, 24),
+            Checkbox => new Size(160, 24),
+            RadioButton => new Size(160, 24),
+            Alert => new Size(200, 40),
+            Divider divider => new Size(
+                double.IsFinite(constraints.MaxWidth) ? constraints.MaxWidth : 200,
+                divider.Thickness),
             Spacer spacer => new Size(spacer.Width, spacer.Height),
             _ => Size.Zero
         };

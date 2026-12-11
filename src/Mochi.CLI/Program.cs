@@ -1,5 +1,6 @@
 ﻿using System.CommandLine;
 using System.Diagnostics;
+using Mochi.CLI;
 
 var rootCommand = new RootCommand("Mochi CLI - Cross-platform declarative UI framework for .NET");
 
@@ -7,8 +8,8 @@ var rootCommand = new RootCommand("Mochi CLI - Cross-platform declarative UI fra
 var versionCommand = new Command("version", "Show Mochi version");
 versionCommand.SetAction(_ =>
 {
-    PrintLogo("0.1.0");
-    PaintLine("  Mochi CLI v0.1.0", ConsoleColor.White);
+    PrintLogo(CliVersion());
+    PaintLine($"  Mochi CLI v{CliVersion()}", ConsoleColor.White);
     PaintLine($"  .NET {Environment.Version}", ConsoleColor.Gray);
     Console.WriteLine();
 });
@@ -25,13 +26,17 @@ doctorCommand.SetAction(_ =>
 
     var checks = new List<(string Name, bool Ok, string Detail)>();
 
-    var dotnetVersion = Environment.Version;
-    checks.Add((".NET SDK", dotnetVersion.Major >= 10,
-        dotnetVersion.ToString()));
-
     var dotnetAvailable = RunCommand("dotnet", "--version", out var dotnetOutput);
     checks.Add(("dotnet CLI", dotnetAvailable,
         dotnetAvailable ? dotnetOutput.Trim() : "not found"));
+
+    // Environment.Version is the CLI's runtime — the SDK version comes
+    // from `dotnet --version` captured above.
+    var sdkVersion = dotnetAvailable ? dotnetOutput.Trim() : "";
+    var sdkOk = dotnetAvailable &&
+                int.TryParse(sdkVersion.Split('.')[0], out var sdkMajor) &&
+                sdkMajor >= 10;
+    checks.Add((".NET SDK", sdkOk, dotnetAvailable ? sdkVersion : "not found"));
 
     var gitAvailable = RunCommand("git", "--version", out var gitOutput);
     checks.Add(("Git", gitAvailable,
@@ -162,12 +167,19 @@ devCommand.SetAction(parseResult =>
     var lastBuildErrors = 0;
     var seenBuildErrors = new HashSet<string>();
 
+    // stdout and stderr callbacks run on threadpool threads — serialize
+    // console output so lines and counters never interleave.
+    var consoleLock = new object();
+
     void WriteLine(string text, ConsoleColor color)
     {
-        var elapsed = (DateTime.Now - startTime).TotalSeconds;
-        Console.ForegroundColor = color;
-        Console.WriteLine($"  [{elapsed:F1}s] {text}");
-        Console.ResetColor();
+        lock (consoleLock)
+        {
+            var elapsed = (DateTime.Now - startTime).TotalSeconds;
+            Console.ForegroundColor = color;
+            Console.WriteLine($"  [{elapsed:F1}s] {text}");
+            Console.ResetColor();
+        }
     }
 
     process.OutputDataReceived += (_, e) =>
@@ -365,7 +377,12 @@ rootCommand.Subcommands.Add(removeCommand);
 var cleanCommand = new Command("clean", "Clean build artifacts (bin/obj)");
 cleanCommand.SetAction(_ =>
 {
-    var dir = Directory.GetCurrentDirectory();
+    // Scope the cleanup to the solution (or current) directory so we never
+    // delete bin/obj of unrelated projects further down the tree.
+    var solution = FindSolution();
+    var dir = solution is not null
+        ? Path.GetDirectoryName(solution)!
+        : Directory.GetCurrentDirectory();
     var cleaned = 0;
 
     foreach (var sub in Directory.GetDirectories(dir, "*", SearchOption.AllDirectories))
@@ -398,6 +415,7 @@ makeComponentCommand.Arguments.Add(componentArg);
 makeComponentCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(componentArg)!;
+    if (!TryValidateName(name)) return;
     if (!TryGetProjectDir(out var baseDir)) return;
 
     var dir = Path.Combine(baseDir, "Components");
@@ -419,6 +437,7 @@ makePageCommand.Arguments.Add(pageArg);
 makePageCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(pageArg)!;
+    if (!TryValidateName(name)) return;
     if (!TryGetProjectDir(out var baseDir)) return;
 
     var dir = Path.Combine(baseDir, "Pages");
@@ -440,6 +459,7 @@ makeVmCommand.Arguments.Add(vmArg);
 makeVmCommand.SetAction(parseResult =>
 {
     var name = parseResult.GetValue(vmArg)!;
+    if (!TryValidateName(name)) return;
     if (!TryGetProjectDir(out var baseDir)) return;
 
     var dir = Path.Combine(baseDir, "ViewModels");
@@ -465,7 +485,27 @@ analyzeCommand.SetAction(_ =>
     }
 
     Console.WriteLine("Running analysis...");
-    RunProcess("dotnet", $"build \"{project}\" --verbosity normal 2>&1 | grep -i warning || true");
+    RunCommand("dotnet", $"build \"{project}\" --verbosity normal", out var output);
+
+    var warnings = output
+        .Split('\n')
+        .Select(line => line.TrimEnd('\r'))
+        .Where(line => line.Contains(" warning ") || line.StartsWith("warning "))
+        .Distinct()
+        .ToArray();
+
+    if (warnings.Length == 0)
+    {
+        PaintLine("  ✓ No warnings found.", ConsoleColor.Green);
+        return;
+    }
+
+    foreach (var warning in warnings)
+    {
+        PaintLine($"  ⚠ {warning}", ConsoleColor.Yellow);
+    }
+
+    PaintLine($"  {warnings.Length} warning(s).", ConsoleColor.Yellow);
 });
 rootCommand.Subcommands.Add(analyzeCommand);
 
@@ -519,7 +559,7 @@ publishCommand.SetAction(parseResult =>
     {
         Console.WriteLine();
         Console.WriteLine("To publish, run:");
-        Console.WriteLine($"  for p in {outputDir}/*.nupkg; do dotnet nuget push \"$p\" --source https://api.nuget.org/v3/index.json --skip-duplicate; done");
+        Console.WriteLine($"  dotnet nuget push \"{outputDir}/*.nupkg\" --source https://api.nuget.org/v3/index.json --skip-duplicate");
     }
 });
 rootCommand.Subcommands.Add(publishCommand);
@@ -584,14 +624,26 @@ void PrintLogo(string version)
 void TypeLine(string text, ConsoleColor color, int delayMs)
 {
     Console.ForegroundColor = color;
-    foreach (var ch in text)
+
+    // Skip the typewriter effect when output is redirected (logs, pipes)
+    if (Console.IsOutputRedirected || delayMs <= 0)
     {
-        Console.Write(ch);
-        Thread.Sleep(delayMs);
+        Console.Write(text);
     }
+    else
+    {
+        foreach (var ch in text)
+        {
+            Console.Write(ch);
+            Thread.Sleep(delayMs);
+        }
+    }
+
     Console.ResetColor();
     Console.WriteLine();
 }
+
+string CliVersion() => VersionResolver.Current;
 
 bool TryGetProjectDir(out string dir)
 {
@@ -609,7 +661,16 @@ bool TryGetProjectDir(out string dir)
 
 void CreateProject(string name, string template)
 {
-    PrintLogo("0.1.0");
+    var validTemplates = new[] { "counter", "landing", "login", "dashboard", "minimal" };
+    if (!validTemplates.Contains(template))
+    {
+        PaintLine($"  ✗ Unknown template '{template}'.", ConsoleColor.Red);
+        PaintLine($"    Valid templates: {string.Join(", ", validTemplates)}", ConsoleColor.Gray);
+        Console.WriteLine();
+        return;
+    }
+
+    PrintLogo(CliVersion());
     PaintLine($"  Creating {name} from template '{template}'...", ConsoleColor.Gray);
 
     var dir = Path.Combine(Directory.GetCurrentDirectory(), name);
@@ -622,7 +683,7 @@ void CreateProject(string name, string template)
 
     Directory.CreateDirectory(dir);
 
-    var csproj = """
+    var csproj = $$"""
         <Project Sdk="Microsoft.NET.Sdk">
           <PropertyGroup>
             <OutputType>Exe</OutputType>
@@ -631,13 +692,13 @@ void CreateProject(string name, string template)
             <Nullable>enable</Nullable>
           </PropertyGroup>
           <ItemGroup>
-            <PackageReference Include="Mochi.UI.Core" Version="0.1.3" />
-            <PackageReference Include="Mochi.UI.Runtime" Version="0.1.3" />
-            <PackageReference Include="Mochi.UI.Controls" Version="0.1.3" />
-            <PackageReference Include="Mochi.UI.Layout" Version="0.1.3" />
-            <PackageReference Include="Mochi.UI.Navigation" Version="0.1.3" />
-            <PackageReference Include="Mochi.UI.MVVM" Version="0.1.3" />
-            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="0.1.3" />
+            <PackageReference Include="Mochi.UI.Core" Version="{{CliVersion()}}" />
+            <PackageReference Include="Mochi.UI.Runtime" Version="{{CliVersion()}}" />
+            <PackageReference Include="Mochi.UI.Controls" Version="{{CliVersion()}}" />
+            <PackageReference Include="Mochi.UI.Layout" Version="{{CliVersion()}}" />
+            <PackageReference Include="Mochi.UI.Navigation" Version="{{CliVersion()}}" />
+            <PackageReference Include="Mochi.UI.MVVM" Version="{{CliVersion()}}" />
+            <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="{{CliVersion()}}" />
             <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
           </ItemGroup>
         </Project>
@@ -711,11 +772,32 @@ string? FindProject()
     var dir = Directory.GetCurrentDirectory();
     while (dir is not null)
     {
-        var csproj = Directory.GetFiles(dir, "*.csproj").FirstOrDefault();
-        if (csproj is not null) return csproj;
+        var projects = Directory.GetFiles(dir, "*.csproj");
+        if (projects.Length > 1)
+        {
+            PaintLine(
+                $"  ⚠ Multiple .csproj in {dir} — using {Path.GetFileName(projects[0])}.",
+                ConsoleColor.Yellow);
+        }
+
+        if (projects.Length > 0) return projects[0];
         dir = Path.GetDirectoryName(dir);
     }
     return null;
+}
+
+bool TryValidateName(string name)
+{
+    var valid = ProjectNameValidator.IsValidCSharpIdentifier(name);
+
+    if (valid)
+    {
+        return true;
+    }
+
+    Console.Error.WriteLine($"  ✗ '{name}' is not a valid C# identifier.");
+    Console.Error.WriteLine("    Use letters, digits and underscores (not starting with a digit).");
+    return false;
 }
 
 string? FindSolution()
@@ -744,8 +826,13 @@ bool RunCommand(string command, string args, out string output)
         };
         using var process = Process.Start(psi);
         if (process is null) { output = ""; return false; }
-        output = process.StandardOutput.ReadToEnd();
+
+        // Read both streams concurrently — reading only stdout first can
+        // deadlock when stderr fills its buffer.
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
+        output = stdout.Result + stderr.Result;
         return process.ExitCode == 0;
     }
     catch

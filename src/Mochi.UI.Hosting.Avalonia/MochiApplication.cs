@@ -8,6 +8,7 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.Themes.Fluent;
+using Avalonia.VisualTree;
 using AControls = global::Avalonia.Controls;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
@@ -210,6 +211,37 @@ internal sealed class AvaloniaApp<TComponent> : Application
             _window.Content = _renderer.Render(
                 _elementTree.Root!,
                 new Mochi.UI.Core.Size(_window.Width, _window.Height));
+            DebugLayoutIfRequested((AControls.Control)_window.Content!);
+        }
+    }
+
+    /// <summary>
+    /// Dumps the native control tree (positions/sizes) when the
+    /// MOCHI_DEBUG_LAYOUT=1 environment variable is set.
+    /// </summary>
+    private static void DebugLayoutIfRequested(AControls.Control root)
+    {
+        if (Environment.GetEnvironmentVariable("MOCHI_DEBUG_LAYOUT") != "1")
+        {
+            return;
+        }
+
+        Console.WriteLine("[Mochi] --- native control tree ---");
+        DumpControl(root, "  ");
+    }
+
+    private static void DumpControl(AControls.Control control, string indent)
+    {
+        var position = control.Parent is AControls.Panel
+            ? $"pos=({AControls.Canvas.GetLeft(control)},{AControls.Canvas.GetTop(control)}) "
+            : "";
+        var text = control is AControls.TextBlock textBlock ? $" text='{textBlock.Text}'" : "";
+        Console.WriteLine(
+            $"{indent}{control.GetType().Name} {position}{control.Width}x{control.Height}{text}");
+
+        foreach (var child in control.GetVisualChildren().OfType<AControls.Control>())
+        {
+            DumpControl(child, indent + "  ");
         }
     }
 

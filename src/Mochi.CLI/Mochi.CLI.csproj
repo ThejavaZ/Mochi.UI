@@ -8,7 +8,6 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>mochi</ToolCommandName>
     <PackageId>Mochi.CLI</PackageId>
-    <Version>0.1.0</Version>
     <Authors>Javier Sarmiento</Authors>
     <Description>Cross-platform declarative UI framework for .NET</Description>
   </PropertyGroup>
