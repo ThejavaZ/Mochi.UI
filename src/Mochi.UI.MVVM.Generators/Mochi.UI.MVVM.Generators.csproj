@@ -13,7 +13,6 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <IsPackable>true</IsPackable>
     <PackageId>Mochi.UI.MVVM.Generators</PackageId>
-    <Version>0.1.0</Version>
     <Description>Roslyn source generators for Mochi.UI.MVVM</Description>
   </PropertyGroup>
 
