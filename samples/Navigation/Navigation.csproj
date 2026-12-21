@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Laranet.Http" Version="0.4.6" />
+    <PackageReference Include="Laranet.Http" Version="0.4.7" />
   </ItemGroup>
 
   <PropertyGroup>
