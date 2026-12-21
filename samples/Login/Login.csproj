@@ -10,6 +10,6 @@
     <ProjectReference Include="..\..\src\Mochi.UI.Runtime\Mochi.UI.Runtime.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Controls\Mochi.UI.Controls.csproj" />
     <ProjectReference Include="..\..\src\Mochi.UI.Hosting.Avalonia\Mochi.UI.Hosting.Avalonia.csproj" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
   </ItemGroup>
 </Project>
