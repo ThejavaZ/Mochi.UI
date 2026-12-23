@@ -57,33 +57,15 @@ internal sealed partial class AvaloniaRenderer
         AControls.Control control,
         Modifier modifier)
     {
+        // Padding is handled exclusively by LayoutEngine (RemoveInsets).
+        // Wrapping the control in a padded Border here would apply padding a
+        // second time and break child coordinates owned by the layout.
         ApplyModifierProperties(control, modifier);
-
-        var padding = modifier.Insets;
-        if (padding is { Left: 0, Top: 0, Right: 0, Bottom: 0 })
-        {
-            return control;
-        }
-
-        return new AControls.Border
-        {
-            Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom),
-            Child = control,
-            HorizontalAlignment = control.HorizontalAlignment,
-            VerticalAlignment = control.VerticalAlignment
-        };
+        return control;
     }
 
-    private static void UpdateModifier(AControls.Control control, Modifier modifier)
-    {
+    private static void UpdateModifier(AControls.Control control, Modifier modifier) =>
         ApplyModifierProperties(control, modifier);
-
-        if (control is AControls.Border border)
-        {
-            var padding = modifier.Insets;
-            border.Padding = new Thickness(padding.Left, padding.Top, padding.Right, padding.Bottom);
-        }
-    }
 
     private static void ApplyButtonVariant(
         AControls.Button button,
@@ -134,19 +116,13 @@ internal sealed partial class AvaloniaRenderer
         }
     }
 
-    private static AControls.Control GetNativeControl(AControls.Control control) =>
-        control is AControls.Border { Child: not null } border
-            ? border.Child
-            : control;
-
-    private static bool HasWrapper(AControls.Control control) =>
-        control is AControls.Border { Child: not null };
-
-    private static bool NeedsWrapper(Widget widget)
-    {
-        var padding = widget.Layout.Insets;
-        return padding is not { Left: 0, Top: 0, Right: 0, Bottom: 0 };
-    }
+    /// <summary>
+    /// Returns the panel that holds a widget's children (e.g. the Canvas inside
+    /// a Card's Border). Used only when syncing children — never for
+    /// positioning, which must use the registered owner panel.
+    /// </summary>
+    private static AControls.Control ContentControl(AControls.Control control) =>
+        control is AControls.Border { Child: { } child } ? child : control;
 
     private static HorizontalAlignment ToHorizontalAlignment(LayoutAlignment alignment) =>
         alignment switch

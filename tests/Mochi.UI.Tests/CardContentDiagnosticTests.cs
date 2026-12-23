@@ -1,22 +1,99 @@
+using AControls = global::Avalonia.Controls;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
 using Mochi.UI.Hosting.Avalonia;
+using Mochi.UI.Layout;
 using Mochi.UI.Runtime;
 using static Mochi.UI.Controls.Widgets;
 
 namespace Mochi.UI.Tests;
 
 /// <summary>
-/// Dumps the native control tree for the counter template so misplacement
-/// of Card content can be traced to the exact parent/position.
+/// Guards the Flutter-like layout contract:
+/// - every widget receives a finite size (no NaN),
+/// - Card sizes to its content and keeps ALL of its children inside its bounds,
+/// - no control is recreated on rebuild (stable visual identity),
+/// - rebuilds are idempotent.
 /// </summary>
 public sealed class CardContentDiagnosticTests
 {
     [Fact]
+    public void cached_controls_have_finite_sizes()
+    {
+        var (_, renderer, _, _) = RenderCounterTemplate();
+
+        var bad = renderer.Controls.Values
+            .Where(c => c is not AControls.Button)
+            .Where(c => double.IsNaN(c.Width) || double.IsNaN(c.Height))
+            .Select(c => $"{c.GetType().Name} ({c.Width}x{c.Height})")
+            .ToArray();
+
+        Assert.Empty(bad);
+    }
+
+    [Fact]
     public void card_content_lives_inside_the_card_border()
+    {
+        var (native, _, _, _) = RenderCounterTemplate();
+
+        var card = AllControls(native).FirstOrDefault(c =>
+            c is Border { CornerRadius: { TopLeft: 12 } });
+
+        Assert.NotNull(card);
+        Assert.True(double.IsFinite(card.Width) && card.Width > 0, "card has no width");
+        Assert.True(double.IsFinite(card.Height) && card.Height > 0, "card has no height");
+
+        var cardOrigin = AbsPosition(card);
+        var cardCanvas = ((Border)card).Child as Canvas;
+        Assert.NotNull(cardCanvas);
+
+        // Every direct child of the card's Canvas must be contained by the card.
+        foreach (var child in cardCanvas.Children)
+        {
+            var origin = AbsPosition(child);
+            var width = double.IsFinite(child.Width) ? child.Width : 0;
+            var height = double.IsFinite(child.Height) ? child.Height : 0;
+
+            Assert.True(
+                origin.X >= cardOrigin.X - 1 &&
+                origin.X + width <= cardOrigin.X + card.Width + 1,
+                $"child {child.GetType().Name} X=[{origin.X:F1}..{origin.X + width:F1}] " +
+                $"outside card X=[{cardOrigin.X:F1}..{cardOrigin.X + card.Width:F1}]");
+
+            Assert.True(
+                origin.Y >= cardOrigin.Y - 1 &&
+                origin.Y + height <= cardOrigin.Y + card.Height + 1,
+                $"child {child.GetType().Name} Y=[{origin.Y:F1}..{origin.Y + height:F1}] " +
+                $"outside card Y=[{cardOrigin.Y:F1}..{cardOrigin.Y + card.Height:F1}]");
+        }
+
+        // And the actual text must be present.
+        Assert.NotNull(FindText(native, "CURRENT COUNT"));
+        Assert.NotNull(FindText(native, "0"));
+        Assert.NotNull(FindText(native, "Press Increment to count up"));
+    }
+
+    [Fact]
+    public void rebuild_keeps_cached_control_identity()
+    {
+        var (_, renderer, tree, root) = RenderCounterTemplate();
+        var before = renderer.Controls.ToDictionary(kv => kv.Key, kv => kv.Value);
+
+        tree.Update(root);
+        renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 680));
+
+        Assert.Equal(before.Count, renderer.Controls.Count);
+        foreach (var (element, control) in before)
+        {
+            Assert.Same(control, renderer.Controls[element]);
+        }
+    }
+
+    private static (AControls.Control Native, AvaloniaRenderer Renderer, ElementTree Tree, Widget Root)
+        RenderCounterTemplate()
     {
         var renderer = new AvaloniaRenderer(ThemeData.Default);
         var page = new CounterPage();
@@ -28,44 +105,31 @@ public sealed class CardContentDiagnosticTests
         var tree = new ElementTree();
         tree.Mount(root);
 
-        // The app renders first with a hardcoded (480,320) viewport in
-        // OnFrameworkInitializationCompleted, then rebuilds at the real
-        // window size on SizeChanged — mirror that sequence.
-        var native = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 320));
+        // Initial hardcoded viewport, then the real window size on SizeChanged.
+        renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 320));
         tree.Update(root);
-        native = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 680));
+        var native = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 680));
 
-        var label = FindText(native, "CURRENT COUNT");
-        Assert.NotNull(label);
-
-        var chain = Ancestors(label).ToList();
-        var dump = string.Join(
-            "\n",
-            chain.Select(c =>
-                $"    {c.GetType().Name} pos=({Canvas.GetLeft(c)},{Canvas.GetTop(c)}) " +
-                $"size=({c.Width},{c.Height})"));
-
-        var insideCard = chain.Any(c =>
-            c is Border { CornerRadius: { TopLeft: 12 } });
-
-        Assert.True(
-            insideCard,
-            "CURRENT COUNT is NOT inside the Card border. Ancestor chain:\n" + dump);
-
-        // Also verify the label sits within the card's bounds
-        var card = chain.First(c => c is Border { CornerRadius: { TopLeft: 12 } });
-        var cardPos = AbsPosition(card);
-        var labelPos = AbsPosition(label);
-        Assert.True(
-            labelPos.X >= cardPos.X - 1 && labelPos.X < cardPos.X + card.Width,
-            $"label X {labelPos.X:F0} outside card X [{cardPos.X:F0}..{cardPos.X + card.Width:F0}]\n{dump}");
+        return (native, renderer, tree, root);
     }
 
-    private static (double X, double Y) AbsPosition(Avalonia.Controls.Control control)
+    private static IEnumerable<AControls.Control> AllControls(AControls.Control root)
+    {
+        yield return root;
+        foreach (var child in root.GetVisualChildren().OfType<AControls.Control>())
+        {
+            foreach (var descendant in AllControls(child))
+            {
+                yield return descendant;
+            }
+        }
+    }
+
+    private static (double X, double Y) AbsPosition(AControls.Control control)
     {
         double x = 0, y = 0;
         var current = control;
-        while (current.Parent is Avalonia.Controls.Control parent)
+        while (current.Parent is AControls.Control parent)
         {
             x += Finite(Canvas.GetLeft(current));
             y += Finite(Canvas.GetTop(current));
@@ -75,28 +139,16 @@ public sealed class CardContentDiagnosticTests
         return (x, y);
     }
 
-    // Canvas.GetLeft returns NaN when never set — treat that as 0
     private static double Finite(double value) => double.IsNaN(value) ? 0 : value;
 
-    private static IEnumerable<Avalonia.Controls.Control> Ancestors(
-        Avalonia.Controls.Control control)
-    {
-        var current = control;
-        while (current.Parent is Avalonia.Controls.Control parent)
-        {
-            yield return parent;
-            current = parent;
-        }
-    }
-
-    private static TextBlock? FindText(Avalonia.Controls.Control root, string text)
+    private static TextBlock? FindText(AControls.Control root, string text)
     {
         if (root is TextBlock { Text: var value } tb && value == text)
         {
             return tb;
         }
 
-        foreach (var child in root.GetVisualChildren().OfType<Avalonia.Controls.Control>())
+        foreach (var child in root.GetVisualChildren().OfType<AControls.Control>())
         {
             var found = FindText(child, text);
             if (found is not null)

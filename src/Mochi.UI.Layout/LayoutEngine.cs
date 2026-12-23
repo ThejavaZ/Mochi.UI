@@ -34,7 +34,7 @@ public static partial class LayoutEngine
             Stack stack => LayoutOverlay(stack, inner, origin, insets),
             ComponentView componentView => LayoutComponentView(
                 componentView, inner, origin, insets),
-            Card card => LayoutCard(card, inner, origin, insets),
+            Card card => LayoutCard(card, constraints, origin, insets),
             _ => LayoutLeaf(widget, inner, origin, insets)
         };
     }

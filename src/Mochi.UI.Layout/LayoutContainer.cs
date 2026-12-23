@@ -53,17 +53,31 @@ public static partial class LayoutEngine
             [child]);
     }
 
+    private const double CardContentPadding = 20;
+
     private static LayoutNode LayoutCard(
         Card card,
-        Constraints inner,
+        Constraints constraints,
         Offset origin,
         EdgeInsets insets)
     {
-        // The native Card is a vertical StackPanel: lay children stacked so
-        // each gets a real size (LayoutLeaf would give the card 0×0 and the
-        // renderer would collapse it to invisible).
-        var children = new List<LayoutNode>();
-        var y = insets.Top;
+        // Card's intrinsic 20px content padding lives here, once. The native
+        // Border has no Padding so children are positioned by LayoutEngine
+        // inside the card's Canvas with parent-local coordinates.
+        var padding = new EdgeInsets(
+            insets.Left + CardContentPadding,
+            insets.Top + CardContentPadding,
+            insets.Right + CardContentPadding,
+            insets.Bottom + CardContentPadding);
+        var inner = RemoveInsets(constraints, padding);
+
+        // Two-pass measurement, like LayoutColumn/LayoutRow:
+        // 1) measure children with the available width to discover the
+        //    card's natural size;
+        // 2) re-lay them with the FINAL card width so Center()/Stretch never
+        //    measure against the parent viewport and escape the card.
+        var measured = new List<LayoutNode>();
+        var y = padding.Top;
         var maxWidth = 0d;
 
         foreach (var child in card.Children)
@@ -71,17 +85,29 @@ public static partial class LayoutEngine
             var node = LayoutWidget(
                 child,
                 new Constraints(0, inner.MaxWidth, 0, double.PositiveInfinity),
-                new Offset(insets.Left, y));
-            children.Add(node);
+                Offset.Zero);
+            measured.Add(node);
             y += node.Bounds.Height + 12;
             maxWidth = Math.Max(maxWidth, node.Bounds.Width);
         }
 
-        var contentHeight = children.Count == 0 ? insets.Top : y - 12;
-        var size = inner.Constrain(new Size(
-            maxWidth + insets.Left + insets.Right,
-            contentHeight + insets.Bottom));
-        size = ApplyFill(card, inner, size);
+        var contentHeight = measured.Count == 0 ? padding.Top : y - 12;
+        var size = constraints.Constrain(new Size(
+            maxWidth + padding.Left + padding.Right,
+            contentHeight + padding.Bottom));
+        size = ApplyFill(card, constraints, size);
+
+        var contentWidth = Math.Max(0, size.Width - padding.Left - padding.Right);
+        var children = new List<LayoutNode>(measured.Count);
+        y = padding.Top;
+        foreach (var child in card.Children)
+        {
+            children.Add(LayoutWidget(
+                child,
+                new Constraints(0, contentWidth, 0, double.PositiveInfinity),
+                new Offset(padding.Left, y)));
+            y += children[^1].Bounds.Height + 12;
+        }
 
         return new LayoutNode(
             card,

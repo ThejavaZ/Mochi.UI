@@ -33,10 +33,12 @@ internal sealed partial class AvaloniaRenderer
 
     public ThemeData Theme => _theme;
 
+    /// <summary>Cached native controls, exposed for layout contract tests.</summary>
+    internal IReadOnlyDictionary<Element, AControls.Control> Controls => _controls;
+
     public AControls.Control Render(Element element)
     {
-        if (!_controls.TryGetValue(element, out var control) ||
-            HasWrapper(control) != NeedsWrapper(element.Widget))
+        if (!_controls.TryGetValue(element, out var control))
         {
             control = Create(element);
             _controls[element] = control;
@@ -251,13 +253,12 @@ internal sealed partial class AvaloniaRenderer
             Divider => new AControls.Border(),
             Card => new AControls.Border
             {
-                Padding = new Thickness(20),
                 CornerRadius = new CornerRadius(12),
                 Background = Brush(_theme.Surface),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
                 BoxShadow = BoxShadows.Parse("0 2 8 0 rgba(0,0,0,0.1)"),
-                Child = CreatePanel(Orientation.Vertical)
+                Child = new AControls.Canvas()
             },
             Image => new AControls.Image
             {
@@ -423,7 +424,7 @@ internal sealed partial class AvaloniaRenderer
             return;
         }
 
-        var native = GetNativeControl(root);
+        var native = ContentControl(root);
 
         switch (element.Widget)
         {
@@ -986,7 +987,7 @@ internal sealed partial class AvaloniaRenderer
         var control = Create(element);
         _controls[element] = control;
 
-        if (GetNativeControl(control) is AControls.Panel panel)
+        if (ContentControl(control) is AControls.Panel panel)
         {
             foreach (var child in element.Children)
             {
