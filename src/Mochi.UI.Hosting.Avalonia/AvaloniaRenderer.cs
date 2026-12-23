@@ -23,14 +23,16 @@ namespace Mochi.UI.Hosting.Avalonia;
 
 internal sealed partial class AvaloniaRenderer
 {
-    private readonly ThemeData _theme;
+    // Theme tokens are resolved live from ThemeManager so a runtime theme
+    // change re-renders the whole tree with new colors without a restart.
+    private ThemeData _theme => ThemeManager.Current.Resolved;
     private readonly Dictionary<Element, AControls.Control> _controls = [];
     private readonly Dictionary<Element, bool> _passwordVisibility = [];
     private int _updateDepth;
     private double _viewportWidth = 480;
     public readonly Mochi.UI.Core.FocusManager FocusManager = new();
 
-    public AvaloniaRenderer(ThemeData theme) => _theme = theme;
+    public AvaloniaRenderer(ThemeData theme) { }
 
     public ThemeData Theme => _theme;
 
@@ -199,7 +201,11 @@ internal sealed partial class AvaloniaRenderer
                         currentCheckbox.OnChanged?.Invoke(checkBox.IsChecked == true);
                     }
                 }),
-            Switch => new APrimitives.ToggleButton().Also(toggleSwitch =>
+            Switch => new AControls.ToggleSwitch
+            {
+                OnContent = "",
+                OffContent = ""
+            }.Also(toggleSwitch =>
                 toggleSwitch.PropertyChanged += (_, args) =>
                 {
                     if (_updateDepth > 0)
@@ -538,8 +544,9 @@ internal sealed partial class AvaloniaRenderer
                 }
 
                 break;
-            case Switch @switch when native is APrimitives.ToggleButton toggleSwitch:
-                toggleSwitch.Content = @switch.Label;
+            case Switch @switch when native is AControls.ToggleSwitch toggleSwitch:
+                toggleSwitch.OnContent = @switch.Label;
+                toggleSwitch.OffContent = @switch.Label;
                 if (toggleSwitch.IsChecked != @switch.IsOn)
                 {
                     toggleSwitch.IsChecked = @switch.IsOn;
@@ -584,6 +591,12 @@ internal sealed partial class AvaloniaRenderer
                 dividerBorder.Background = Brush(_theme.Border);
                 break;
             case Card:
+                if (root is AControls.Border cardBorder)
+                {
+                    cardBorder.Background = Brush(_theme.Surface);
+                    cardBorder.BorderBrush = Brush(_theme.Border);
+                }
+
                 if (native is AControls.Panel cardPanel)
                 {
                     UpdateCardChildren(cardPanel, element);

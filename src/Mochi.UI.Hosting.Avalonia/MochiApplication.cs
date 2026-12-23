@@ -46,12 +46,22 @@ public static class MochiApplication
 
 public sealed class MochiApplicationBuilder
 {
-    private ThemeData _theme = ThemeData.Default;
-    private WindowOptions _windowOptions = new();
+    private readonly WindowOptions _windowOptions = new();
 
     public MochiApplicationBuilder UseTheme(ThemeData theme)
     {
-        _theme = theme ?? throw new ArgumentNullException(nameof(theme));
+        if (theme is null) throw new ArgumentNullException(nameof(theme));
+        ThemeManager.Current.SetMode(theme.IsDark ? ThemeMode.Dark : ThemeMode.Light);
+        return this;
+    }
+
+    /// <summary>
+    /// Enables light, dark, or OS-following theme with live runtime updates.
+    /// Change <c>ThemeManager.Current.Mode</c> anywhere to switch without restart.
+    /// </summary>
+    public MochiApplicationBuilder UseTheme(ThemeMode mode)
+    {
+        ThemeManager.Current.SetMode(mode);
         return this;
     }
 
@@ -62,7 +72,7 @@ public sealed class MochiApplicationBuilder
     }
 
     public void Run<TComponent>() where TComponent : Component, new() =>
-        MochiApplication.Run<TComponent>(_theme, _windowOptions);
+        MochiApplication.Run<TComponent>(ThemeManager.Current.Resolved, _windowOptions);
 }
 
 internal sealed class AvaloniaApp<TComponent> : Application
@@ -83,7 +93,10 @@ internal sealed class AvaloniaApp<TComponent> : Application
     {
         _renderer = new AvaloniaRenderer(theme);
         _windowOptions = windowOptions;
-        RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ThemeManager.Current.SystemThemeProvider =
+            () => ActualThemeVariant == ThemeVariant.Dark;
+        ThemeManager.Current.RefreshSystemPreference();
+        ApplyRequestedThemeVariant(ThemeManager.Current.Resolved);
         Styles.Add(new FluentTheme(null!));
 
         // Start hot reload server if enabled via environment variable
@@ -116,6 +129,9 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _component.Invalidated += ScheduleRebuild;
         _component.Mount();
         _elementTree.SubtreeInvalidated += ScheduleRebuild;
+        ThemeManager.Current.Changed += OnThemeChanged;
+        ActualThemeVariantChanged += (_, _) =>
+            ThemeManager.Current.RefreshSystemPreference();
         _elementTree.Mount(_component.Rebuild());
         _window = new AControls.Window
         {
@@ -134,6 +150,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         };
         _window.Closed += (_, _) =>
         {
+            ThemeManager.Current.Changed -= OnThemeChanged;
             _hotReloadServer?.Stop();
             _elementTree.Unmount();
             _component.Unmount();
@@ -164,6 +181,27 @@ internal sealed class AvaloniaApp<TComponent> : Application
         desktop.MainWindow = _window;
         _window.Show();
         _window.Activate();
+    }
+
+    private void OnThemeChanged(ThemeData theme)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            ApplyRequestedThemeVariant(theme);
+            if (_window is not null)
+            {
+                _window.Background = ToBrush(theme.Background);
+            }
+
+            ScheduleRebuild();
+        });
+    }
+
+    private void ApplyRequestedThemeVariant(ThemeData theme)
+    {
+        RequestedThemeVariant = ThemeManager.Current.Mode == ThemeMode.System
+            ? ThemeVariant.Default
+            : theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
     }
 
     private static SolidColorBrush ToBrush(UiColor color) =>

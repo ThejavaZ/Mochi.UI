@@ -68,7 +68,7 @@ public static class ProjectTemplates
     using {{ns}};
 
     MochiApplication.Create()
-        .UseTheme(ThemeData.Light)
+        .UseTheme(ThemeMode.System)
         .UseWindow(options =>
         {
             options.Title = "{{projectName}}";
@@ -162,7 +162,6 @@ public static class ProjectTemplates
     {
         public override Widget Build()
         {
-            var darkMode = UseState(false);
             var notifications = UseState(true);
 
             return Column(
@@ -175,7 +174,17 @@ public static class ProjectTemplates
                         Row(
                             Text("Dark mode", 16),
                             Spacer(16),
-                            Switch(darkMode.Value, "", value => darkMode.Value = value)),
+                            Switch(ThemeManager.Current.IsDark, "",
+                                value => ThemeManager.Current.Mode =
+                                    value ? ThemeMode.Dark : ThemeMode.Light)),
+                        Spacer(12),
+                        Row(
+                            Text("Follow system theme", 16),
+                            Spacer(16),
+                            Switch(ThemeManager.Current.Mode == ThemeMode.System, "",
+                                value => ThemeManager.Current.Mode =
+                                    value ? ThemeMode.System : ThemeManager.Current.IsDark
+                                        ? ThemeMode.Dark : ThemeMode.Light)),
                         Spacer(12),
                         Row(
                             Text("Notifications", 16),
