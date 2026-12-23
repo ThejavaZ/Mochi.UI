@@ -116,7 +116,7 @@ public static class ExtraCommands
                 GeneratorService.Generate(GeneratorKind.Model, name, output, dir)
             };
 
-            Environment.ExitCode = results.Any(r => r != GeneratorService.Success)
+            return results.Any(r => r != GeneratorService.Success)
                 ? GeneratorService.Failure
                 : GeneratorService.Success;
         });

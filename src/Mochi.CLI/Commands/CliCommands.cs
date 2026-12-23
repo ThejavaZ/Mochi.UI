@@ -820,14 +820,11 @@ public static class CliCommands
         };
         command.Options.Add(outputOption);
 
-        command.SetAction(parseResult =>
-        {
-            Environment.ExitCode = GeneratorService.Generate(
-                kind,
-                parseResult.GetValue(nameArg)!,
-                parseResult.GetValue(outputOption),
-                Directory.GetCurrentDirectory());
-        });
+        command.SetAction(parseResult => GeneratorService.Generate(
+            kind,
+            parseResult.GetValue(nameArg)!,
+            parseResult.GetValue(outputOption),
+            Directory.GetCurrentDirectory()));
 
         root.Subcommands.Add(command);
     }

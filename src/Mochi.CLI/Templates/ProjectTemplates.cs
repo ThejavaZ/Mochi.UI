@@ -69,7 +69,7 @@ public static class ProjectTemplates
     using {{ns}};
 
     MochiApplication.Create()
-        .UseTheme({{char.ToUpperInvariant(theme[0])}}{{theme.Substring(1).ToLowerInvariant()}})
+        .UseTheme(ThemeMode.{{char.ToUpperInvariant(theme[0])}}{{theme.Substring(1).ToLowerInvariant()}})
         .UseWindow(options =>
         {
             options.Title = "{{projectName}}";
