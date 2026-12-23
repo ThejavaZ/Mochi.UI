@@ -42,4 +42,25 @@ public static void Type(string text, ConsoleColor color, int delayMs)
     Console.ResetColor();
     Console.WriteLine();
 }
+
+public static void Success(string message) =>
+    Line($"  ✦ {message}", ConsoleColor.Green);
+
+public static void Error(string message)
+{
+    if (!Console.IsOutputRedirected)
+    {
+        Console.ForegroundColor = ConsoleColor.Red;
+    }
+
+    Console.Error.WriteLine($"  ✗ {message}");
+
+    if (!Console.IsOutputRedirected)
+    {
+        Console.ResetColor();
+    }
+}
+
+public static void Hint(string message) =>
+    Line($"    {message}", ConsoleColor.Gray);
 }

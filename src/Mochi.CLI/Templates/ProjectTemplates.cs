@@ -1,15 +1,15 @@
-using Mochi.CLI;
-
 namespace Mochi.CLI;
 
-/// <summary>Templates for <c>mochi new</c>.</summary>
+/// <summary>Templates for <c>mochi new</c> and <c>mochi make:*</c>.</summary>
 public static class ProjectTemplates
 {
-    public static string ComponentTemplate(string name) => $$"""
+    public static string ComponentTemplate(string name, string ns) => $$"""
     using Mochi.UI.Core;
     using Mochi.UI.Controls;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}};
 
     public sealed class {{name}} : Component
     {
@@ -19,11 +19,13 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string PageTemplate(string name) => $$"""
+    public static string PageTemplate(string name, string ns) => $$"""
     using Mochi.UI.Core;
     using Mochi.UI.Controls;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}};
 
     public sealed class {{name}} : Component
     {
@@ -36,8 +38,10 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string ViewModelTemplate(string name) => $$"""
+    public static string ViewModelTemplate(string name, string ns) => $$"""
     using Mochi.UI.MVVM;
+
+    namespace {{ns}};
 
     public partial class {{name}} : ViewModel
     {
@@ -46,9 +50,22 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string BootstrapTemplate(string projectName, int width, int height) => $$"""
+    /// <summary>Plain domain/UI model. No persistence attributes or EF dependency.</summary>
+    public static string ModelTemplate(string name, string ns) => $$"""
+    namespace {{ns}};
+
+    /// <summary>Represents a {{name}} in the UI/domain layer.</summary>
+    public sealed record {{name}};
+    """;
+
+    public static string BootstrapTemplate(
+        string projectName,
+        string ns,
+        int width,
+        int height) => $$"""
     using Mochi.UI.Core;
     using Mochi.UI.Hosting.Avalonia;
+    using {{ns}};
 
     MochiApplication.Create()
         .UseTheme(ThemeData.Light)
@@ -62,75 +79,84 @@ public static class ProjectTemplates
     """;
 
     public static string MainWindowTemplate(
-    string projectName,
-    string title,
-    string pageName,
-    string tab1,
-    bool withNavigation)
+        string projectName,
+        string ns,
+        string title,
+        string pageName,
+        string tab1,
+        bool withNavigation)
     {
-    var camel = char.ToLowerInvariant(pageName[0]) + pageName.Substring(1);
+        var camel = char.ToLowerInvariant(pageName[0]) + pageName.Substring(1);
 
-    return withNavigation
-        ? $$"""
-            using Mochi.UI.Controls;
-            using Mochi.UI.Core;
-            using Mochi.UI.Runtime;
-            using static Mochi.UI.Controls.Widgets;
+        return withNavigation
+            ? $$"""
+                using Mochi.UI.Controls;
+                using Mochi.UI.Core;
+                using Mochi.UI.Runtime;
+                using {{ns}}.Pages;
+                using static Mochi.UI.Controls.Widgets;
 
-            /// <summary>
-            /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
-            /// Owns the chrome (app bar, navigation) and hosts pages.
-            /// </summary>
-            public sealed class MainWindow : Component
-            {
-                // Pages are held in fields so they keep their state across rebuilds
-                private readonly {{pageName}} _{{camel}} = new();
-                private readonly SettingsPage _settingsPage = new();
+                namespace {{ns}};
 
-                public override Widget Build()
+                /// <summary>
+                /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
+                /// Owns the chrome (app bar, navigation) and hosts pages.
+                /// </summary>
+                public sealed class MainWindow : Component
                 {
-                    var tab = UseState(0);
+                    // Pages are held in fields so they keep their state across rebuilds
+                    private readonly {{pageName}} _{{camel}} = new();
+                    private readonly SettingsPage _settingsPage = new();
 
-                    return Scaffold(
-                        topBar: AppBar("{{title}}").WithCenterTitle(),
-                        body: tab.Value == 0
-                            ? new ComponentView(_{{camel}})
-                            : new ComponentView(_settingsPage),
-                        bottomBar: NavigationBar(
-                            tab.Value,
-                            value => tab.Value = value,
-                            "{{tab1}}", "Settings"));
+                    public override Widget Build()
+                    {
+                        var tab = UseState(0);
+
+                        return Scaffold(
+                            topBar: AppBar("{{title}}").WithCenterTitle(),
+                            body: tab.Value == 0
+                                ? new ComponentView(_{{camel}})
+                                : new ComponentView(_settingsPage),
+                            bottomBar: NavigationBar(
+                                tab.Value,
+                                value => tab.Value = value,
+                                "{{tab1}}", "Settings"));
+                    }
                 }
-            }
-            """
-        : $$"""
-            using Mochi.UI.Controls;
-            using Mochi.UI.Core;
-            using Mochi.UI.Runtime;
-            using static Mochi.UI.Controls.Widgets;
+                """
+            : $$"""
+                using Mochi.UI.Controls;
+                using Mochi.UI.Core;
+                using Mochi.UI.Runtime;
+                using {{ns}}.Pages;
+                using static Mochi.UI.Controls.Widgets;
 
-            /// <summary>
-            /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
-            /// Owns the chrome (app bar) and hosts the main page.
-            /// </summary>
-            public sealed class MainWindow : Component
-            {
-                // Pages are held in fields so they keep their state across rebuilds
-                private readonly {{pageName}} _{{camel}} = new();
+                namespace {{ns}};
 
-                public override Widget Build() =>
-                    Scaffold(
-                        topBar: AppBar("{{title}}").WithCenterTitle(),
-                        body: new ComponentView(_{{camel}}));
-            }
-            """;
+                /// <summary>
+                /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
+                /// Owns the chrome (app bar) and hosts the main page.
+                /// </summary>
+                public sealed class MainWindow : Component
+                {
+                    // Pages are held in fields so they keep their state across rebuilds
+                    private readonly {{pageName}} _{{camel}} = new();
+
+                    public override Widget Build() =>
+                        Scaffold(
+                            topBar: AppBar("{{title}}").WithCenterTitle(),
+                            body: new ComponentView(_{{camel}}));
+                }
+                """;
     }
 
-    public static string SettingsPageTemplate() => """
+    public static string SettingsPageTemplate(string ns) => $$"""
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}}.Pages;
 
     public sealed class SettingsPage : Component
     {
@@ -184,6 +210,7 @@ public static class ProjectTemplates
     │   └── {{pageName}}.cs
     ├── Components/           # reusable pieces → mochi make:component <name>
     ├── ViewModels/           # MVVM view models → mochi make:viewmodel <name>
+    ├── Models/               # domain/UI models → mochi make:model <name>
     └── {{projectName}}.csproj
     ```
 
@@ -219,13 +246,14 @@ public static class ProjectTemplates
 
     ## Commands
 
-    | Command | Description |
-    |---------|-------------|
-    | `mochi dev` | Run with hot reload |
-    | `mochi run` | Run once |
-    | `mochi make:page <name>` | Add a page in `Pages/` |
-    | `mochi make:component <name>` | Add a reusable component |
-    | `mochi make:viewmodel <name>` | Add a ViewModel (MVVM) |
+    | Command | Alias | Description |
+    |---------|-------|-------------|
+    | `mochi dev` | | Run with hot reload |
+    | `mochi run` | | Run once |
+    | `mochi make:page <name>` | `mp` | Add a page in `Pages/` |
+    | `mochi make:component <name>` | `mco` | Add a reusable component |
+    | `mochi make:viewmodel <name>` | `mvm` | Add a ViewModel (MVVM) |
+    | `mochi make:model <name>` | `mm` | Add a domain/UI model |
 
     ## Learn more
 
@@ -234,11 +262,13 @@ public static class ProjectTemplates
     - [All docs](https://github.com/ThejavaZ/Mochi.UI/tree/main/docs)
     """;
 
-    public static string AppPageTemplate() => """
+    public static string AppPageTemplate(string ns) => $$"""
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}}.Pages;
 
     public sealed class AppPage : Component
     {
@@ -257,11 +287,13 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string CounterPageTemplate() => """
+    public static string CounterPageTemplate(string ns) => $$"""
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}}.Pages;
 
     public sealed class CounterPage : Component
     {
@@ -291,11 +323,13 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string LoginPageTemplate() => """
+    public static string LoginPageTemplate(string ns) => $$"""
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}}.Pages;
 
     public sealed class LoginPage : Component
     {
@@ -329,11 +363,13 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string LandingPageTemplate() => """
+    public static string LandingPageTemplate(string ns) => $$"""
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}}.Pages;
 
     public sealed class LandingPage : Component
     {
@@ -373,11 +409,13 @@ public static class ProjectTemplates
     }
     """;
 
-    public static string DashboardPageTemplate() => """
+    public static string DashboardPageTemplate(string ns) => $$"""
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
     using static Mochi.UI.Controls.Widgets;
+
+    namespace {{ns}}.Pages;
 
     public sealed class DashboardPage : Component
     {
