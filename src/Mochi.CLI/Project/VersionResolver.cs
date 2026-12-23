@@ -19,6 +19,11 @@ public static class VersionResolver
 
             if (string.IsNullOrWhiteSpace(value))
             {
+                value = typeof(VersionResolver).Assembly.GetName().Version?.ToString();
+            }
+
+            if (string.IsNullOrWhiteSpace(value))
+            {
                 return "0.0.0";
             }
 
