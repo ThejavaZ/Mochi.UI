@@ -61,6 +61,7 @@ public static class ProjectTemplates
     public static string BootstrapTemplate(
         string projectName,
         string ns,
+        string theme,
         int width,
         int height) => $$"""
     using Mochi.UI.Core;
@@ -68,7 +69,7 @@ public static class ProjectTemplates
     using {{ns}};
 
     MochiApplication.Create()
-        .UseTheme(ThemeMode.System)
+        .UseTheme({{char.ToUpperInvariant(theme[0])}}{{theme.Substring(1).ToLowerInvariant()}})
         .UseWindow(options =>
         {
             options.Title = "{{projectName}}";

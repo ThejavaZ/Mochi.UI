@@ -49,6 +49,16 @@ public static class CliCommands
         checks.Add(("Git", gitAvailable,
             gitAvailable ? gitOutput.Trim().Replace("git version ", "") : "not found"));
 
+        var projectForDoctor = ProjectLocator.FindProject(Directory.GetCurrentDirectory());
+        if (projectForDoctor is not null)
+        {
+            var mixed = ExtraCommands.FindMixedPackageVersions(projectForDoctor);
+            checks.Add((
+                "Package versions",
+                mixed.Length == 0,
+                mixed.Length == 0 ? "consistent" : string.Join("; ", mixed)));
+        }
+
         foreach (var (name, ok, detail) in checks)
         {
             var status = ok ? "  OK" : " FAIL";
@@ -74,12 +84,18 @@ public static class CliCommands
     };
     createTemplateOption.DefaultValueFactory = _ => "counter";
     createCommand.Options.Add(createTemplateOption);
+    AddProjectOptions(createCommand, out var createTheme, out var createNamespace, out var createNoReadme);
 
     createCommand.SetAction(parseResult =>
     {
         var name = parseResult.GetValue(createNameArg)!;
         var template = parseResult.GetValue(createTemplateOption) ?? "counter";
-        CreateProject(name, template);
+        CreateProject(
+            name,
+            template,
+            parseResult.GetValue(createTheme) ?? "system",
+            parseResult.GetValue(createNamespace),
+            parseResult.GetValue(createNoReadme));
     });
     rootCommand.Subcommands.Add(createCommand);
 
@@ -323,12 +339,18 @@ public static class CliCommands
     };
     newTemplateOption.DefaultValueFactory = _ => "counter";
     newCommand.Options.Add(newTemplateOption);
+    AddProjectOptions(newCommand, out var newTheme, out var newNamespace, out var newNoReadme);
 
     newCommand.SetAction(parseResult =>
     {
         var name = parseResult.GetValue(newNameArg)!;
         var template = parseResult.GetValue(newTemplateOption) ?? "counter";
-        CreateProject(name, template);
+        CreateProject(
+            name,
+            template,
+            parseResult.GetValue(newTheme) ?? "system",
+            parseResult.GetValue(newNamespace),
+            parseResult.GetValue(newNoReadme));
     });
     rootCommand.Subcommands.Add(newCommand);
 
@@ -425,13 +447,49 @@ public static class CliCommands
 
     // ── mochi analyze ──────────────────────────────────────────────
     var analyzeCommand = new Command("analyze", "Run code analysis on the project");
-    analyzeCommand.SetAction(_ =>
+    var analyzeLayoutOption = new Option<bool>("--layout")
+    {
+        Description = "Also check layout hazards (mixed versions, text truncation)"
+    };
+    analyzeCommand.Options.Add(analyzeLayoutOption);
+
+    analyzeCommand.SetAction(parseResult =>
     {
         var project = FindProject();
         if (project is null)
         {
             Console.Error.WriteLine("  No .csproj found.");
             return;
+        }
+
+        if (parseResult.GetValue(analyzeLayoutOption))
+        {
+            var projectDir = Path.GetDirectoryName(project)!;
+            var mixed = ExtraCommands.FindMixedPackageVersions(project);
+            foreach (var issue in mixed)
+            {
+                ConsoleRenderer.Error(issue);
+            }
+
+            var clips = Directory.GetFiles(projectDir, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
+                            !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+                .SelectMany(f => File.ReadAllText(f).Split('\n')
+                    .Select((line, i) => (File: Path.GetRelativePath(projectDir, f), Line: i + 1, Text: line)))
+                .Where(x => x.Text.Contains("TextOverflow.Clip"))
+                .ToArray();
+
+            foreach (var clip in clips)
+            {
+                ConsoleRenderer.Line(
+                    $"  ⚠ {clip.File}:{clip.Line} uses TextOverflow.Clip — text can be silently truncated.",
+                    ConsoleColor.Yellow);
+            }
+
+            if (mixed.Length == 0 && clips.Length == 0)
+            {
+                ConsoleRenderer.Line("  ✓ No layout hazards found.", ConsoleColor.Green);
+            }
         }
 
         Console.WriteLine("Running analysis...");
@@ -513,13 +571,49 @@ public static class CliCommands
         }
     });
     rootCommand.Subcommands.Add(publishCommand);
+        rootCommand.AddExtraCommands();
         return rootCommand;
+    }
+
+    private static void AddProjectOptions(
+        Command command,
+        out Option<string> theme,
+        out Option<string> customNamespace,
+        out Option<bool> noReadme)
+    {
+        theme = new Option<string>("--theme")
+        {
+            Description = "Initial theme: light, dark or system"
+        };
+        customNamespace = new Option<string>("--namespace", ["-n"])
+        {
+            Description = "Root namespace for generated files"
+        };
+        noReadme = new Option<bool>("--no-readme")
+        {
+            Description = "Do not generate README.md"
+        };
+        command.Options.Add(theme);
+        command.Options.Add(customNamespace);
+        command.Options.Add(noReadme);
     }
 
     private static string CliVersion() => VersionResolver.Current;
 
-    private static void CreateProject(string name, string template)
+    private static void CreateProject(
+        string name,
+        string template,
+        string theme,
+        string? customNamespace,
+        bool noReadme)
     {
+        var themes = new[] { "light", "dark", "system" };
+        if (!themes.Contains(theme, StringComparer.OrdinalIgnoreCase))
+        {
+            ConsoleRenderer.Error($"Unknown theme '{theme}'.");
+            ConsoleRenderer.Hint($"Valid themes: {string.Join(", ", themes)}");
+            return;
+        }
         var validTemplates = new[] { "counter", "landing", "login", "dashboard", "minimal" };
         if (!validTemplates.Contains(template))
         {
@@ -566,7 +660,9 @@ public static class CliCommands
 
         // Flutter-like architecture: Program (bootstrap) → MainWindow (Scaffold
         // shell) → Pages (Components hosted via ComponentView)
-        var ns = GeneratorService.BuildNamespace(name, "");
+        var ns = customNamespace is not null
+            ? GeneratorService.BuildNamespace(customNamespace, "")
+            : GeneratorService.BuildNamespace(name, "");
         var (pageName, pageContent, width, height, tabLabel) = template switch
         {
             "counter" => ("CounterPage", ProjectTemplates.CounterPageTemplate(ns), 480, 680, "Counter"),
@@ -581,7 +677,7 @@ public static class CliCommands
 
         File.WriteAllText(
             Path.Combine(dir, "Program.cs"),
-            ProjectTemplates.BootstrapTemplate(name, ns, width, height));
+            ProjectTemplates.BootstrapTemplate(name, ns, theme.ToLowerInvariant(), width, height));
         File.WriteAllText(
             Path.Combine(dir, "MainWindow.cs"),
             ProjectTemplates.MainWindowTemplate(name, ns, topBarTitle, pageName, tabLabel, withNavigation));
@@ -599,16 +695,22 @@ public static class CliCommands
         Directory.CreateDirectory(Path.Combine(dir, "ViewModels"));
         Directory.CreateDirectory(Path.Combine(dir, "Models"));
 
-        File.WriteAllText(
-            Path.Combine(dir, "README.md"),
-            ProjectTemplates.ReadmeTemplate(name, pageName));
+        if (!noReadme)
+        {
+            File.WriteAllText(
+                Path.Combine(dir, "README.md"),
+                ProjectTemplates.ReadmeTemplate(name, pageName));
+        }
 
         Console.WriteLine();
         ConsoleRenderer.Line($"  ✦ Created {name}/", ConsoleColor.Green);
         Console.WriteLine();
         ConsoleRenderer.Line($"      {name}/", ConsoleColor.White);
         ConsoleRenderer.Line($"      ├── {name}.csproj", ConsoleColor.Gray);
-        ConsoleRenderer.Line("      ├── README.md               # project guide", ConsoleColor.Gray);
+        if (!noReadme)
+        {
+            ConsoleRenderer.Line("      ├── README.md               # project guide", ConsoleColor.Gray);
+        }
         ConsoleRenderer.Line("      ├── Program.cs              # bootstrap", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── MainWindow.cs           # Scaffold shell", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── Pages/", ConsoleColor.Gray);
