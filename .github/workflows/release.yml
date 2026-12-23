@@ -46,13 +46,13 @@ jobs:
           echo "Resolved version: $version"
 
       - name: Restore dependencies
-        run: dotnet restore Mochi.slnx
+        run: dotnet restore Mochi.slnx -p:Version="${{ steps.version.outputs.version }}"
 
       - name: Build solution
-        run: dotnet build Mochi.slnx --configuration Release --no-restore
+        run: dotnet build Mochi.slnx --configuration Release --no-restore -p:Version="${{ steps.version.outputs.version }}"
 
       - name: Run tests
-        run: dotnet test Mochi.slnx --configuration Release --no-build
+        run: dotnet test Mochi.slnx --configuration Release --no-build -p:Version="${{ steps.version.outputs.version }}"
 
       - name: Pack packages
         run: |
