@@ -25,7 +25,7 @@ internal sealed partial class AvaloniaRenderer
         LayoutNode layout,
         AControls.Control root)
     {
-        ApplySize(root, layout.Bounds);
+        ApplySize(element, root, layout.Bounds);
 
         // SizeChanged triggers a rebuild; avoid reassigning identical sizes.
         if (!TryGetOwnerCanvas(root, out var canvas))
@@ -68,7 +68,7 @@ internal sealed partial class AvaloniaRenderer
                 if (panelIndex < canvas.Children.Count)
                 {
                     var backdrop = canvas.Children[panelIndex++];
-                    ApplySize(backdrop, layout.Bounds);
+                    ApplySize(element, backdrop, layout.Bounds);
                     PositionChild(canvas, backdrop, new Mochi.UI.Core.Rect(0, 0, 0, 0));
                 }
             }
@@ -79,17 +79,18 @@ internal sealed partial class AvaloniaRenderer
                 continue;
             }
 
-            ApplySize(childControl, childLayout.Bounds);
+            ApplySize(childElement, childControl, childLayout.Bounds);
             PositionChild(canvas, childControl, childLayout.Bounds);
             ApplyLayout(childElement, childLayout, childControl);
             panelIndex++;
         }
     }
 
-    private static void ApplySize(AControls.Control control, Mochi.UI.Core.Rect bounds)
+    private static void ApplySize(Element element, AControls.Control control, Mochi.UI.Core.Rect bounds)
     {
-        // Buttons size themselves to their content.
-        if (control is AControls.Button)
+        // Buttons and visible (non-truncating) text size themselves:
+        // forcing a smaller Width on TextBlock would silently clip it.
+        if (control is AControls.Button || element.Widget is Text { Overflow: TextOverflow.Visible })
         {
             return;
         }

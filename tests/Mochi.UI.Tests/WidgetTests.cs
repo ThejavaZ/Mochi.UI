@@ -375,7 +375,7 @@ public sealed class WidgetTests
         Assert.Equal(FontWeight.Normal, text.Weight);
         Assert.Equal(FontSlant.Normal, text.Slant);
         Assert.Null(text.TextColor);
-        Assert.Equal(TextOverflow.Clip, text.Overflow);
+        Assert.Equal(TextOverflow.Visible, text.Overflow);
         Assert.Null(text.MaxLines);
     }
 

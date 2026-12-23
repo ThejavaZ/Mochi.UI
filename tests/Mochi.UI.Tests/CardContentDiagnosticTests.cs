@@ -1,3 +1,4 @@
+using ATextWrapping = global::Avalonia.Media.TextWrapping;
 using AControls = global::Avalonia.Controls;
 using Avalonia;
 using Avalonia.Controls;
@@ -21,11 +22,48 @@ namespace Mochi.UI.Tests;
 public sealed class CardContentDiagnosticTests
 {
     [Fact]
+    public void default_text_never_clips_centered_in_card()
+    {
+        var (native, _, _, root) = RenderCounterTemplate();
+
+        var label = FindText(native, "CURRENT COUNT");
+        Assert.NotNull(label);
+        Assert.Equal(ATextWrapping.Wrap, label.TextWrapping);
+        Assert.True(
+            double.IsNaN(label.Width),
+            "forcing a Width on TextBlock silently clips longer text");
+
+        var layout = Mochi.UI.Layout.LayoutEngine.Layout(
+            root,
+            new Constraints(0, 480, 0, 680));
+        var node = FindLayoutNode(layout, w => w is Text { Value: "CURRENT COUNT" });
+        Assert.NotNull(node);
+        Assert.True(
+            node.Bounds.Width >= "CURRENT COUNT".Length * 13 * 0.62 * 1.1,
+            "layout underestimates text width and would clip it");
+    }
+
+    private static Mochi.UI.Layout.LayoutNode? FindLayoutNode(
+        Mochi.UI.Layout.LayoutNode node,
+        Func<Widget, bool> predicate)
+    {
+        if (predicate(node.Widget)) return node;
+        foreach (var child in node.Children)
+        {
+            var found = FindLayoutNode(child, predicate);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    [Fact]
     public void cached_controls_have_finite_sizes()
     {
         var (_, renderer, _, _) = RenderCounterTemplate();
 
-        var bad = renderer.Controls.Values
+        var bad = renderer.Controls
+            .Where(kv => kv.Key.Widget is not Text { Overflow: TextOverflow.Visible })
+            .Select(kv => kv.Value)
             .Where(c => c is not AControls.Button)
             .Where(c => double.IsNaN(c.Width) || double.IsNaN(c.Height))
             .Select(c => $"{c.GetType().Name} ({c.Width}x{c.Height})")

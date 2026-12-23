@@ -14,6 +14,7 @@ using MochiButton = Mochi.UI.Controls.Button;
 using AFontWeight = global::Avalonia.Media.FontWeight;
 using AFontStyle = global::Avalonia.Media.FontStyle;
 using ATextTrimming = global::Avalonia.Media.TextTrimming;
+using ATextWrapping = global::Avalonia.Media.TextWrapping;
 using MFontWeight = Mochi.UI.Controls.FontWeight;
 using MFontSlant = Mochi.UI.Controls.FontSlant;
 using MTextOverflow = Mochi.UI.Controls.TextOverflow;
@@ -451,6 +452,9 @@ internal sealed partial class AvaloniaRenderer
                     textBlock.Foreground = new SolidColorBrush(
                         Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
                 }
+                textBlock.TextWrapping = text.Overflow == MTextOverflow.Visible
+                    ? ATextWrapping.Wrap
+                    : ATextWrapping.NoWrap;
                 textBlock.TextTrimming = text.Overflow switch
                 {
                     MTextOverflow.Ellipsis => ATextTrimming.CharacterEllipsis,

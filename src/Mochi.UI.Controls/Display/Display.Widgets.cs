@@ -25,8 +25,12 @@ public sealed record Text(string Value, double FontSize = 24) : Widget
     /// <summary>Gets the text color, or null to use the theme default.</summary>
     public UiColor? TextColor { get; init; }
 
-    /// <summary>Gets the overflow behavior. Defaults to <see cref="TextOverflow.Clip"/>.</summary>
-    public TextOverflow Overflow { get; init; } = TextOverflow.Clip;
+    /// <summary>
+    /// Gets the overflow behavior. Defaults to <see cref="TextOverflow.Visible"/>:
+    /// text is never silently truncated. Use <see cref="TextOverflow.Ellipsis"/>
+    /// explicitly to trim with "..." or <see cref="TextOverflow.Clip"/> to cut.
+    /// </summary>
+    public TextOverflow Overflow { get; init; } = TextOverflow.Visible;
 
     /// <summary>Gets the maximum number of lines to display, or null for unlimited.</summary>
     public int? MaxLines { get; init; }

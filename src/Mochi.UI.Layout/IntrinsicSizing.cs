@@ -13,9 +13,7 @@ internal static class IntrinsicSizing
     public static Size Measure(Widget widget, Constraints constraints) =>
         widget switch
         {
-            Text text => new Size(
-                text.Value.Length * text.FontSize * 0.55,
-                text.FontSize * 1.25),
+            Text text => MeasureText(text),
             Button button => new Size(
                 Math.Max(80, button.Label.Length * 8 + 32),
                 40),
@@ -43,4 +41,20 @@ internal static class IntrinsicSizing
             Spacer spacer => new Size(spacer.Width, spacer.Height),
             _ => Size.Zero
         };
+
+    /// <summary>
+    /// Conservative text estimate so containers reserve enough width for
+    /// centered/bold/uppercase text. Underestimating here is what previously
+    /// caused "CURRENT COUNT" to be clipped inside its Card.
+    /// </summary>
+    private static Size MeasureText(Text text)
+    {
+        var factor = text.Weight is FontWeight.Bold or FontWeight.ExtraBold or FontWeight.SemiBold
+            ? 0.72
+            : 0.62;
+        var hasUpper = text.Value.Any(char.IsUpper) ? 1.10 : 1.0;
+        var width = text.Value.Length * text.FontSize * factor * hasUpper;
+        var lines = Math.Max(1, text.MaxLines ?? 1);
+        return new Size(width, text.FontSize * 1.35 * lines);
+    }
 }
