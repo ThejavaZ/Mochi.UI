@@ -9,6 +9,7 @@ using Mochi.UI.Core;
 using Mochi.UI.Hosting.Avalonia;
 using Mochi.UI.Layout;
 using Mochi.UI.Runtime;
+using static Mochi.UI.Controls.Anchor;
 using static Mochi.UI.Controls.Widgets;
 
 namespace Mochi.UI.Tests;
@@ -138,6 +139,105 @@ public sealed class CardContentDiagnosticTests
         Assert.NotNull(FindText(native, "CURRENT COUNT"));
         Assert.NotNull(FindText(native, "0"));
         Assert.NotNull(FindText(native, "Press Increment to count up"));
+    }
+
+    [Fact]
+    public void settings_row_children_never_escape_the_card()
+    {
+        var renderer = new AvaloniaRenderer(ThemeData.Default);
+        var tree = new ElementTree();
+        var root = Column(
+            Modifier.Empty.FillMaxSize().Padding(24),
+            Text("Settings", 28).WithWeight(FontWeight.Bold),
+            Spacer(16),
+            Card(
+                Column(
+                    Modifier.Empty.Padding(16),
+                    Row(
+                        Text("Dark mode", 16),
+                        Spacer(16),
+                        Switch(true, "")),
+                    Spacer(12),
+                    Row(
+                        Text("Follow system theme", 16),
+                        Spacer(16),
+                        Switch(true, "")),
+                    Spacer(12),
+                    Row(
+                        Text("Notifications", 16),
+                        Spacer(16),
+                        Switch(true, "")))));
+
+        tree.Mount(root);
+        var native = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(370, 680));
+
+        var card = AllControls(native).FirstOrDefault(c =>
+            c is Border { CornerRadius: { TopLeft: 12 } });
+        Assert.NotNull(card);
+        var cardOrigin = AbsPosition(card);
+        var cardCanvas = Assert.IsType<Canvas>(((Border)card).Child);
+
+        foreach (var child in cardCanvas.Children)
+        {
+            var origin = AbsPosition(child);
+            var width = double.IsFinite(child.Width) ? child.Width : 0;
+            Assert.True(
+                origin.X >= cardOrigin.X - 1 &&
+                origin.X + width <= cardOrigin.X + card.Width + 1,
+                $"child {child.GetType().Name} X=[{origin.X:F1}..{origin.X + width:F1}] " +
+                $"escapes card X=[{cardOrigin.X:F1}..{cardOrigin.X + card.Width:F1}]");
+        }
+    }
+
+    [Fact]
+    public void anchored_switches_align_to_the_same_right_edge_inside_card()
+    {
+        var renderer = new AvaloniaRenderer(ThemeData.Default);
+        var tree = new ElementTree();
+        var root = Column(
+            Modifier.Empty.FillMaxSize().Padding(24),
+            Text("Settings", 28).WithWeight(FontWeight.Bold),
+            Spacer(16),
+            Card(
+                Column(
+                    Modifier.Empty.Padding(16),
+                    Row(
+                        Modifier.Empty.FillMaxWidthOfParent(),
+                        Text("Dark mode", 16),
+                        Right(Switch(true, ""))),
+                    Spacer(12),
+                    Row(
+                        Modifier.Empty.FillMaxWidthOfParent(),
+                        Text("Follow system theme", 16),
+                        Right(Switch(true, ""))),
+                    Spacer(12),
+                    Row(
+                        Modifier.Empty.FillMaxWidthOfParent(),
+                        Text("Notifications", 16),
+                        Right(Switch(true, ""))))));
+
+        tree.Mount(root);
+        var native = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(370, 680));
+
+        var card = AllControls(native).FirstOrDefault(c =>
+            c is Border { CornerRadius: { TopLeft: 12 } });
+        Assert.NotNull(card);
+        var cardOrigin = AbsPosition(card);
+        var cardCanvas = Assert.IsType<Canvas>(((Border)card).Child);
+
+        var switches = AllControls(card)
+            .Where(c => c.GetType().Name.Contains("ToggleSwitch"))
+            .ToArray();
+        Assert.Equal(3, switches.Length);
+
+        var rightEdges = switches
+            .Select(s => AbsPosition(s).X + (double.IsFinite(s.Width) ? s.Width : 0))
+            .ToArray();
+        Assert.All(rightEdges, edge =>
+            Assert.True(edge <= cardOrigin.X + card.Width + 1,
+                $"switch right edge {edge:F1} escapes card {cardOrigin.X + card.Width:F1}"));
+        Assert.Equal(rightEdges[0], rightEdges[1], 2);
+        Assert.Equal(rightEdges[0], rightEdges[2], 2);
     }
 
     [Fact]

@@ -40,6 +40,7 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.True(File.Exists(Path.Combine(appDir, "E2EApp.csproj")));
         Assert.True(File.Exists(Path.Combine(appDir, "README.md")));
         Assert.True(File.Exists(Path.Combine(appDir, "MainWindow.cs")));
+        Assert.True(File.Exists(Path.Combine(appDir, RouteRegistry.FileName)));
         Assert.True(File.Exists(Path.Combine(appDir, "Pages", "CounterPage.cs")));
         Assert.True(File.Exists(Path.Combine(appDir, "Pages", "SettingsPage.cs")));
 
@@ -48,6 +49,13 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.Contains(".UseTheme(ThemeMode.System)", File.ReadAllText(Path.Combine(appDir, "Program.cs")));
         Assert.Contains("namespace E2EApp;", File.ReadAllText(Path.Combine(appDir, "MainWindow.cs")));
         Assert.Contains("namespace E2EApp.Pages;", File.ReadAllText(Path.Combine(appDir, "Pages", "CounterPage.cs")));
+
+        var routesFile = Path.Combine(appDir, RouteRegistry.FileName);
+        var initialRoutes = File.ReadAllText(routesFile);
+        Assert.Contains("NavigationService.Register<CounterPage>(\"/counter\");", initialRoutes);
+        Assert.Contains("NavigationService.Register<SettingsPage>(\"/settings\");", initialRoutes);
+        Assert.Contains("NavigationService.BuildCurrent()", File.ReadAllText(Path.Combine(appDir, "MainWindow.cs")));
+        Assert.Contains("NavigationService.Start(\"/counter\")", File.ReadAllText(Path.Combine(appDir, "MainWindow.cs")));
 
         Directory.SetCurrentDirectory(appDir);
 
@@ -65,6 +73,11 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.Contains(
             "namespace E2EApp.Pages;",
             File.ReadAllText(Path.Combine(appDir, "Pages", "Home.cs")));
+        var updatedRoutes = File.ReadAllText(routesFile);
+        Assert.True(
+            updatedRoutes.Contains("NavigationService.Register<Home>(\"/home\");"),
+            $"Routes.cs content:\n{updatedRoutes}");
+        Assert.Contains("NavigationService.Register<CounterPage>(\"/counter\");", updatedRoutes);
 
         // Never overwrite an existing file and return a non-zero exit code.
         var homeFile = Path.Combine(appDir, "Pages", "Home.cs");

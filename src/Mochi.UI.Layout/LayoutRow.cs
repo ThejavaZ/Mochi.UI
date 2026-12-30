@@ -12,10 +12,12 @@ public static partial class LayoutEngine
         Offset origin,
         EdgeInsets insets)
     {
-        var children = new List<LayoutNode>();
+        var count = row.Children.Count;
+        var children = new LayoutNode[count];
         var x = insets.Left;
         var maxHeight = 0d;
-        var gap = Math.Max(0, row.Children.Count - 1) * 12;
+        var baseGap = 12d;
+        var totalGap = Math.Max(0, count - 1) * baseGap;
 
         // Same axis mapping as LayoutColumn, swapped: for a row,
         // HorizontalAlignment steers the main axis and VerticalAlignment
@@ -35,47 +37,93 @@ public static partial class LayoutEngine
         };
         var availableWidth = double.IsInfinity(constraints.MaxWidth)
             ? double.PositiveInfinity
-            : Math.Max(0, constraints.MaxWidth - gap - insets.Left - insets.Right);
+            : Math.Max(0, constraints.MaxWidth - totalGap - insets.Left - insets.Right);
         var contentMaxHeight = double.IsInfinity(constraints.MaxHeight)
             ? double.PositiveInfinity
             : Math.Max(0, constraints.MaxHeight - insets.Top - insets.Bottom);
-        var fixedWidth = 0d;
         var totalWeight = row.Children.Sum(child => child.Layout.FlexWeight);
 
-        foreach (var child in row.Children)
+        // First pass: measure natural (unconstrained) widths so wrapping text
+        // keeps its intrinsic width when the row has enough room.
+        var naturalWidths = new double[count];
+        for (var index = 0; index < count; index++)
         {
             var childNode = LayoutWidget(
-                child,
+                row.Children[index],
                 new Constraints(0, double.PositiveInfinity, 0, contentMaxHeight),
                 Offset.Zero);
-            if (child.Layout.FlexWeight <= 0)
+            naturalWidths[index] = childNode.Bounds.Width;
+            maxHeight = Math.Max(maxHeight, childNode.Bounds.Height);
+        }
+
+        // If natural children exceed a finite parent width, shrink wrapping
+        // text proportionally so no child escapes the parent content box
+        // (ADR-0005/0006). Fixed-size widgets keep their natural width.
+        var childMaxWidths = Enumerable.Repeat(double.PositiveInfinity, count).ToArray();
+        if (double.IsFinite(availableWidth))
+        {
+            var naturalTotal = naturalWidths.Sum();
+            var deficit = naturalTotal - availableWidth;
+            if (deficit > 0)
             {
-                fixedWidth += childNode.Bounds.Width;
+                var textIndices = Enumerable.Range(0, count)
+                    .Where(i => row.Children[i] is Text { Overflow: TextOverflow.Visible }
+                                && row.Children[i].Layout.FixedWidth is null)
+                    .ToArray();
+                var textNatural = textIndices.Sum(i => naturalWidths[i]);
+                if (textNatural > 0)
+                {
+                    foreach (var i in textIndices)
+                    {
+                        var shrink = deficit * naturalWidths[i] / textNatural;
+                        childMaxWidths[i] = Math.Max(24, naturalWidths[i] - shrink);
+                    }
+                }
+            }
+        }
+
+        // Second pass: lay out fixed children with their capped widths first,
+        // then distribute the leftover to flexible (Expanded/Flexible) children.
+        var fixedWidth = 0d;
+        for (var index = 0; index < count; index++)
+        {
+            var child = row.Children[index];
+            if (child.Layout.FlexWeight > 0 && totalWeight > 0)
+            {
+                continue;
             }
 
-            maxHeight = Math.Max(maxHeight, childNode.Bounds.Height);
+            var childNode = LayoutWidget(
+                child,
+                new Constraints(0, childMaxWidths[index], 0, contentMaxHeight),
+                new Offset(x, insets.Top));
+            children[index] = childNode;
+            fixedWidth += childNode.Bounds.Width;
         }
 
         var remainingWidth = double.IsInfinity(availableWidth)
             ? 0
             : Math.Max(0, availableWidth - fixedWidth);
 
-        for (var index = 0; index < row.Children.Count; index++)
+        for (var index = 0; index < count; index++)
         {
             var child = row.Children[index];
-            var childConstraints = child.Layout.FlexWeight > 0 && totalWeight > 0
-                ? new Constraints(
-                    remainingWidth * child.Layout.FlexWeight / totalWeight,
-                    remainingWidth * child.Layout.FlexWeight / totalWeight,
-                    0,
-                    contentMaxHeight)
-                : new Constraints(0, double.PositiveInfinity, 0, contentMaxHeight);
-            var childNode = LayoutWidget(child, childConstraints, new Offset(x, insets.Top));
-            children.Add(childNode);
-            x += childNode.Bounds.Width + 12;
+            if (child.Layout.FlexWeight <= 0 || totalWeight <= 0)
+            {
+                continue;
+            }
+
+            var share = remainingWidth * child.Layout.FlexWeight / totalWeight;
+            var childNode = LayoutWidget(
+                child,
+                new Constraints(share, share, 0, contentMaxHeight),
+                new Offset(x, insets.Top));
+            children[index] = childNode;
         }
 
-        var contentWidth = children.Count == 0 ? 0 : x - 12 + insets.Right;
+        var contentWidth = count == 0
+            ? insets.Right
+            : children.Sum(c => c.Bounds.Width) + totalGap + insets.Right;
         var size = constraints.Constrain(new Size(
             contentWidth,
             maxHeight + insets.Top + insets.Bottom));
@@ -93,14 +141,14 @@ public static partial class LayoutEngine
             .ToArray();
         var normalCount = isAnchored.Count(a => !a);
         var normalWidth = children.Where((_, i) => !isAnchored[i]).Sum(c => c.Bounds.Width);
-        var normalGap = Math.Max(0, normalCount - 1) * 12;
+        var normalGap = Math.Max(0, normalCount - 1) * baseGap;
         var normalFree = Math.Max(0,
             size.Width - insets.Left - insets.Right - normalWidth - normalGap);
         var (leading, distributedGap) = Distribute(
             main,
             normalFree,
             normalCount,
-            12);
+            baseGap);
         x = insets.Left + leading;
 
         var endCount = endFlags.Count(f => f);
@@ -108,7 +156,7 @@ public static partial class LayoutEngine
                        + Math.Max(0, endCount - 1) * distributedGap;
         var endX = size.Width - insets.Right - endWidth;
 
-        for (var index = 0; index < children.Count; index++)
+        for (var index = 0; index < count; index++)
         {
             var child = children[index];
             var childLayout = row.Children[index].Layout;
@@ -156,5 +204,4 @@ public static partial class LayoutEngine
             new Rect(origin.X, origin.Y, size.Width, size.Height),
             children);
     }
-
 }

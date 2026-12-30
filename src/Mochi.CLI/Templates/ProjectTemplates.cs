@@ -87,12 +87,14 @@ public static class ProjectTemplates
         string tab1,
         bool withNavigation)
     {
-        var camel = char.ToLowerInvariant(pageName[0]) + pageName.Substring(1);
+        var startPath = RouteRegistry.ToPath(pageName);
 
         return withNavigation
             ? $$"""
                 using Mochi.UI.Controls;
                 using Mochi.UI.Core;
+                using Mochi.UI.Hosting.Avalonia;
+                using Mochi.UI.Navigation;
                 using Mochi.UI.Runtime;
                 using {{ns}}.Pages;
                 using static Mochi.UI.Controls.Widgets;
@@ -101,33 +103,33 @@ public static class ProjectTemplates
 
                 /// <summary>
                 /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
-                /// Owns the chrome (app bar, navigation) and hosts pages.
+                /// Owns the chrome (app bar, navigation) and hosts pages via the router.
                 /// </summary>
                 public sealed class MainWindow : Component
                 {
-                    // Pages are held in fields so they keep their state across rebuilds
-                    private readonly {{pageName}} _{{camel}} = new();
-                    private readonly SettingsPage _settingsPage = new();
-
-                    public override Widget Build()
+                    public MainWindow()
                     {
-                        var tab = UseState(0);
-
-                        return Scaffold(
-                            topBar: AppBar("{{title}}").WithCenterTitle(),
-                            body: tab.Value == 0
-                                ? new ComponentView(_{{camel}})
-                                : new ComponentView(_settingsPage),
-                            bottomBar: NavigationBar(
-                                tab.Value,
-                                value => tab.Value = value,
-                                "{{tab1}}", "Settings"));
+                        AppRoutes.Register();
+                        NavigationService.Start("{{startPath}}");
+                        NavigationService.Changed += RequestRebuild;
                     }
+
+                    public override Widget Build() =>
+                        Scaffold(
+                            topBar: AppBar("{{title}}").WithCenterTitle(),
+                            body: NavigationService.BuildCurrent(),
+                            bottomBar: NavigationBar(
+                                NavigationService.CurrentPath == "/settings" ? 1 : 0,
+                                index => NavigationService.GoTo(
+                                    index == 0 ? "{{startPath}}" : "/settings"),
+                                "{{tab1}}", "Settings"));
                 }
                 """
             : $$"""
                 using Mochi.UI.Controls;
                 using Mochi.UI.Core;
+                using Mochi.UI.Hosting.Avalonia;
+                using Mochi.UI.Navigation;
                 using Mochi.UI.Runtime;
                 using {{ns}}.Pages;
                 using static Mochi.UI.Controls.Widgets;
@@ -136,17 +138,21 @@ public static class ProjectTemplates
 
                 /// <summary>
                 /// Application shell — like Flutter's MaterialApp or WPF's MainWindow.
-                /// Owns the chrome (app bar) and hosts the main page.
+                /// Owns the chrome (app bar) and hosts pages via the router.
                 /// </summary>
                 public sealed class MainWindow : Component
                 {
-                    // Pages are held in fields so they keep their state across rebuilds
-                    private readonly {{pageName}} _{{camel}} = new();
+                    public MainWindow()
+                    {
+                        AppRoutes.Register();
+                        NavigationService.Start("{{startPath}}");
+                        NavigationService.Changed += RequestRebuild;
+                    }
 
                     public override Widget Build() =>
                         Scaffold(
                             topBar: AppBar("{{title}}").WithCenterTitle(),
-                            body: new ComponentView(_{{camel}}));
+                            body: NavigationService.BuildCurrent());
                 }
                 """;
     }
@@ -155,6 +161,7 @@ public static class ProjectTemplates
     using Mochi.UI.Controls;
     using Mochi.UI.Core;
     using Mochi.UI.Runtime;
+    using static Mochi.UI.Controls.Anchor;
     using static Mochi.UI.Controls.Widgets;
 
     namespace {{ns}}.Pages;
@@ -173,25 +180,25 @@ public static class ProjectTemplates
                     Column(
                         Modifier.Empty.Padding(16),
                         Row(
+                            Modifier.Empty.FillMaxWidthOfParent(),
                             Text("Dark mode", 16),
-                            Spacer(16),
-                            Switch(ThemeManager.Current.IsDark, "",
+                            Right(Switch(ThemeManager.Current.IsDark, "",
                                 value => ThemeManager.Current.Mode =
-                                    value ? ThemeMode.Dark : ThemeMode.Light)),
+                                    value ? ThemeMode.Dark : ThemeMode.Light))),
                         Spacer(12),
                         Row(
+                            Modifier.Empty.FillMaxWidthOfParent(),
                             Text("Follow system theme", 16),
-                            Spacer(16),
-                            Switch(ThemeManager.Current.Mode == ThemeMode.System, "",
+                            Right(Switch(ThemeManager.Current.Mode == ThemeMode.System, "",
                                 value => ThemeManager.Current.Mode =
                                     value ? ThemeMode.System : ThemeManager.Current.IsDark
-                                        ? ThemeMode.Dark : ThemeMode.Light)),
+                                        ? ThemeMode.Dark : ThemeMode.Light))),
                         Spacer(12),
                         Row(
+                            Modifier.Empty.FillMaxWidthOfParent(),
                             Text("Notifications", 16),
-                            Spacer(16),
-                            Switch(notifications.Value, "",
-                                value => notifications.Value = value)))));
+                            Right(Switch(notifications.Value, "",
+                                value => notifications.Value = value))))));
         }
     }
     """;

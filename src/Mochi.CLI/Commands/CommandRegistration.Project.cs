@@ -466,6 +466,19 @@ public static partial class CliCommands
                 ProjectTemplates.SettingsPageTemplate(ns));
         }
 
+        var routes = new List<(string PageName, string Path)>
+        {
+            (pageName, RouteRegistry.ToPath(pageName))
+        };
+        if (withNavigation)
+        {
+            routes.Add(("SettingsPage", "/settings"));
+        }
+
+        File.WriteAllText(
+            Path.Combine(dir, RouteRegistry.FileName),
+            RouteRegistry.Create(ns, routes) + "\n");
+
         Directory.CreateDirectory(Path.Combine(dir, "Components"));
         Directory.CreateDirectory(Path.Combine(dir, "ViewModels"));
         Directory.CreateDirectory(Path.Combine(dir, "Models"));
@@ -488,6 +501,7 @@ public static partial class CliCommands
         }
         ConsoleRenderer.Line("      ├── Program.cs              # bootstrap", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── MainWindow.cs           # Scaffold shell", ConsoleColor.Gray);
+        ConsoleRenderer.Line("      ├── Routes.cs               # generated route table", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── Pages/", ConsoleColor.Gray);
         if (withNavigation)
         {

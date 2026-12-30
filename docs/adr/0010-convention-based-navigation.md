@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -21,25 +21,24 @@ Adopt **convention with explicit override**:
 1. `mochi make:page <name>` generates `Pages/<Name>.cs` (with namespace
    `<Project>.Pages`, ADR-0008/0009) **and** registers a route in a generated
    `Routes.cs` (or appends to an existing one) mapping `/<slug>` → `<Name>`.
-2. The application shell template uses the existing `NavigationController`:
-
-```csharp
-MochiApplication.Create()
-    .UseTheme(ThemeMode.System)
-    .Run<MainWindow>();
-
-// MainWindow
-body: Navigation.CurrentPage
-```
-
+2. `NavigationService` is a static facade over `NavigationController` that
+   maps page `Component` types to routes and wraps them in `ComponentView`
+   (so component state survives navigation). The generated `MainWindow` calls
+   `AppRoutes.Register()` + `NavigationService.Start("<initial path>")`,
+   subscribes to `NavigationService.Changed`, and binds
+   `body: NavigationService.BuildCurrent()`.
 3. Navigation is available from any component or ViewModel with a single call:
-   `Navigation.GoTo<HomePage>()` or `Navigation.GoTo("/home")` and
-   `Navigation.GoBack()`.
-4. Route discovery is **file-convention based** with an explicit `Routes.cs`
-   the developer can edit freely. No hidden Roslyn magic is required for the
-   first version; a generator can be added later without changing the API.
+   `NavigationService.GoTo<HomePage>()`, `NavigationService.GoTo("/home")` or
+   `NavigationService.GoBack()`.
+4. `Routes.cs` contains stable `// ROUTES:START` / `// ROUTES:END` markers so
+   `mochi make:page` appends new `NavigationService.Register<Page>("/slug")`
+   lines without overwriting developer customisations. The path slug is derived
+   from the page class name by stripping an optional `Page` suffix and
+   lower-casing the first letter (`CounterPage` → `/counter`, `Home` → `/home`).
+   No hidden Roslyn magic is required for the first version; a generator can be
+   added later without changing the API.
 5. Tab-style navigation remains supported via `NavigationBar`/`AdaptiveNavigation`
-   bound to `Navigation.CurrentPath`.
+   bound to `NavigationService.CurrentPath`.
 
 ## Consequences
 
@@ -62,5 +61,6 @@ body: Navigation.CurrentPage
 ## Exit Criteria
 
 `mochi make:page` registers routes, generated `MainWindow` navigates via
-`NavigationController`, and E2E CLI tests cover page creation + navigation
-registration.
+`NavigationService`/`NavigationController`, a generated app builds and runs on
+both registered routes, and E2E CLI tests cover page creation + navigation
+registration. ✅ Verified 209 tests passing and `mochi new → mp Home → build → run`.

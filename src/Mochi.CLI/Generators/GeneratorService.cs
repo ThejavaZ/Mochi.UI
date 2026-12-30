@@ -77,6 +77,11 @@ public static class GeneratorService
         Directory.CreateDirectory(dir);
         File.WriteAllText(filePath, template(name, ns));
 
+        if (kind == GeneratorKind.Page)
+        {
+            RouteRegistry.RegisterPage(projectDir, ns, name);
+        }
+
         var relativePath = RelativeTo(projectDir, filePath);
         ConsoleRenderer.Success($"Created {relativePath}");
         ConsoleRenderer.Hint(TipFor(kind, name));
@@ -96,7 +101,7 @@ public static class GeneratorService
     private static string TipFor(GeneratorKind kind, string name) => kind switch
     {
         GeneratorKind.Component => $"Use it from a page with {name}()",
-        GeneratorKind.Page => $"Host it in MainWindow with body: new ComponentView(new {name}())",
+        GeneratorKind.Page => $"Route registered as {RouteRegistry.ToPath(name)} — use NavigationService.GoTo<{name}>()",
         GeneratorKind.ViewModel =>
             "Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).",
         GeneratorKind.Model => "Plain domain/UI model with no persistence dependencies.",

@@ -432,6 +432,7 @@ internal sealed partial class AvaloniaRenderer
         }
 
         var native = ContentControl(root);
+        RefreshThemeBrushes(element.Widget, root);
 
         switch (element.Widget)
         {
@@ -1069,6 +1070,29 @@ internal sealed partial class AvaloniaRenderer
         timer.Start();
     }
 
+    /// <summary>
+    /// Reapplies theme-dependent brushes on cached controls so a runtime theme
+    /// switch (ADR-0007) updates existing bars, cards and app bars too.
+    /// </summary>
+    private void RefreshThemeBrushes(Widget widget, AControls.Control native)
+    {
+        switch (widget)
+        {
+            case Card or Drawer or Dialog or BottomSheet
+                when native is AControls.Border border:
+                border.Background = Brush(_theme.Surface);
+                border.BorderBrush = Brush(_theme.Border);
+                break;
+            case AppBar when native is AControls.Border appBarBorder:
+                appBarBorder.Background = Brush(_theme.Primary);
+                break;
+            case NavigationBar or NavigationRail or AdaptiveNavigation
+                when native is AControls.Panel panel:
+                panel.Background = Brush(_theme.Surface);
+                break;
+        }
+    }
+
     private AControls.StackPanel CreateNavigationBar(
         Element element,
         bool horizontal)
@@ -1078,7 +1102,8 @@ internal sealed partial class AvaloniaRenderer
             Orientation = horizontal
                 ? Orientation.Horizontal
                 : Orientation.Vertical,
-            Spacing = 8,
+            Spacing = 4,
+            Height = horizontal ? 72 : double.NaN,
             Background = Brush(_theme.Surface)
         };
 
@@ -1160,26 +1185,40 @@ internal sealed partial class AvaloniaRenderer
         for (var index = 0; index < items.Count; index++)
         {
             var itemIndex = index;
-            panel.Children.Add(new AControls.Button
+            var selected = index == selectedIndex;
+            var pill = new AControls.Border
             {
-                Content = index == selectedIndex
-                    ? $"● {items[index]}"
-                    : items[index],
-                Background = index == selectedIndex
+                Background = selected
                     ? Brush(_theme.Primary)
                     : Brushes.Transparent,
-                Foreground = index == selectedIndex
-                    ? Brushes.White
-                    : Brush(_theme.MutedText),
-                Padding = new Thickness(12, 8),
-                CornerRadius = new CornerRadius(0),
+                CornerRadius = new CornerRadius(isHorizontal ? 16 : 8),
+                Padding = isHorizontal
+                    ? new Thickness(14, 8)
+                    : new Thickness(12, 8),
+                Margin = isHorizontal
+                    ? new Thickness(4, 8)
+                    : new Thickness(4, 2),
+                MinWidth = isHorizontal ? 80 : 0,
                 HorizontalAlignment = isHorizontal
                     ? HorizontalAlignment.Stretch
                     : HorizontalAlignment.Left,
-                HorizontalContentAlignment = isHorizontal
-                    ? HorizontalAlignment.Center
-                    : HorizontalAlignment.Left
-            }.Also(button => button.Click += (_, _) => onChanged?.Invoke(itemIndex)));
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new AControls.TextBlock
+                {
+                    Text = items[index],
+                    Foreground = selected
+                        ? Brushes.White
+                        : Brush(_theme.MutedText),
+                    FontSize = isHorizontal ? 13 : 14,
+                    FontWeight = selected ? AFontWeight.SemiBold : AFontWeight.Normal,
+                    HorizontalAlignment = isHorizontal
+                        ? HorizontalAlignment.Center
+                        : HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            pill.PointerPressed += (_, _) => onChanged?.Invoke(itemIndex);
+            panel.Children.Add(pill);
         }
     }
 

@@ -3,6 +3,7 @@ using Mochi.UI.Runtime;
 
 namespace Mochi.UI.Tests;
 
+[Collection("StatePersistence")]
 public sealed class HookLifecycleTests : IDisposable
 {
     private readonly string _stateDir =
@@ -13,9 +14,16 @@ public sealed class HookLifecycleTests : IDisposable
     public void Dispose()
     {
         Component.DisableStatePersistence();
-        if (Directory.Exists(_stateDir))
+        for (var attempt = 0; attempt < 3 && Directory.Exists(_stateDir); attempt++)
         {
-            Directory.Delete(_stateDir, true);
+            try
+            {
+                Directory.Delete(_stateDir, true);
+            }
+            catch (IOException)
+            {
+                // Best-effort cleanup; state writes are asynchronous.
+            }
         }
     }
 
