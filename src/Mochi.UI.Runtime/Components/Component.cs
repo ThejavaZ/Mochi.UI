@@ -2,44 +2,43 @@ using Mochi.UI.Core;
 
 namespace Mochi.UI.Runtime;
 
-/// <summary>Composable UI unit with local reactive state.</summary>
+/// <summary>Composable UI unit with local reactive state and lifecycle.</summary>
 public abstract class Component
 {
-    private static readonly StatePersistence _persistence = new();
+    private static StatePersistence _persistence = new();
     private static bool _persistenceEnabled;
 
-    private readonly List<object> _states = [];
-    private int _stateCursor;
+    private CancellationTokenSource? _animationCts;
+
+    /// <summary>Hook slots owned by this component (stable across rebuilds).</summary>
+    internal HookContext Hooks { get; } = new();
+
+    /// <summary>
+    /// Optional stable key prefix for persisted state. Defaults to
+    /// <see cref="Type.FullName"/> so components with the same simple name in
+    /// different namespaces never collide. Set this when multiple instances of
+    /// the same type need independent persisted state.
+    /// </summary>
+    public string? PersistenceKeyPrefix { get; init; }
 
     public event Action? Invalidated;
     public bool IsMounted { get; private set; }
 
     /// <summary>
-    /// Enables state persistence across hot reloads.
-    /// Call once at app startup.
+    /// Enables state persistence across hot reloads, optionally supplying the
+    /// storage instance used by the host.
     /// </summary>
     public static void EnableStatePersistence(StatePersistence? persistence = null)
     {
-        if (persistence is not null)
-        {
-            // Can't reassign readonly, so we use the provided one via a different path
-            _persistenceEnabled = true;
-        }
-        else
-        {
-            _persistenceEnabled = true;
-        }
+        _persistence = persistence ?? new StatePersistence();
+        _persistenceEnabled = true;
     }
 
-    /// <summary>
-    /// Disables state persistence.
-    /// </summary>
+    /// <summary>Disables state persistence.</summary>
     public static void DisableStatePersistence() =>
         _persistenceEnabled = false;
 
-    /// <summary>
-    /// Clears all persisted state.
-    /// </summary>
+    /// <summary>Clears all persisted state.</summary>
     public static void ClearPersistedState() =>
         _persistence.Clear();
 
@@ -56,6 +55,11 @@ public abstract class Component
         OnMount();
     }
 
+    /// <summary>
+    /// Detaches the component from the visual tree while preserving its hooks
+    /// and state (e.g. switching tabs). Use <see cref="Destroy"/> for permanent
+    /// removal.
+    /// </summary>
     public void Unmount()
     {
         if (!IsMounted)
@@ -67,18 +71,37 @@ public abstract class Component
         OnUnmount();
     }
 
+    /// <summary>
+    /// Permanently destroys the component: cancels animations, releases hook
+    /// slots and clears persisted state for this instance.
+    /// </summary>
+    public void Destroy()
+    {
+        Unmount();
+        _animationCts?.Cancel();
+        _animationCts?.Dispose();
+        _animationCts = null;
+        IsAnimating = false;
+
+        if (_persistenceEnabled)
+        {
+            _persistence.ClearPrefix(PersistenceKeyPrefix ?? GetType().FullName!);
+        }
+
+        Hooks.Clear();
+    }
+
     protected virtual void OnMount() { }
 
     protected virtual void OnUnmount() { }
 
     public State<T> UseState<T>(T initialValue)
     {
-        var index = _stateCursor++;
-        var key = $"{GetType().Name}.state.{index}";
+        var index = Hooks.NextIndex();
+        var key = $"{PersistenceKeyPrefix ?? GetType().FullName}.state.{index}";
 
-        if (index == _states.Count)
+        return Hooks.GetOrCreate(index, () =>
         {
-            // Try to restore persisted state
             var restored = _persistenceEnabled
                 ? _persistence.Load<T>(key)
                 : default;
@@ -92,24 +115,17 @@ public abstract class Component
                 {
                     _persistence.Save(key, newState.Value);
                 }
+
                 RequestRebuild();
             });
 
-            _states.Add(newState);
-        }
-
-        if (_states[index] is not State<T> state)
-        {
-            throw new InvalidOperationException(
-                $"State slot {index} changed type. UseState calls must keep a stable order.");
-        }
-
-        return state;
+            return newState;
+        });
     }
 
     public Widget Rebuild()
     {
-        _stateCursor = 0;
+        Hooks.ResetCursor();
         return Build();
     }
 
@@ -122,38 +138,65 @@ public abstract class Component
     }
 
     /// <summary>Whether an animation is currently running on this component.</summary>
-    public bool IsAnimating { get; set; }
+    public bool IsAnimating { get; private set; }
 
-    /// <summary>Starts an async animation that updates state over time.</summary>
-    internal async void StartAnimation(
+    /// <summary>
+    /// Runs a cancellable state-driven animation. Cancelling a previous
+    /// animation is automatic when a new one starts or the component is
+    /// destroyed. Exceptions are never swallowed in <c>async void</c>.
+    /// </summary>
+    internal async Task RunAnimationAsync(
         double from,
         double to,
         TimeSpan duration,
         Func<double, double> easing,
         State<double> state,
-        Action<double>? onComplete)
+        Action<double>? onComplete,
+        CancellationToken cancellationToken = default)
     {
+        _animationCts?.Cancel();
+        _animationCts?.Dispose();
+
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _animationCts = cts;
         IsAnimating = true;
         var startTime = DateTime.UtcNow;
 
-        while (IsAnimating)
+        try
         {
-            var elapsed = DateTime.UtcNow - startTime;
-            var rawProgress = Math.Min(1, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
-            var eased = easing(rawProgress);
-            var value = from + (to - from) * eased;
+            while (!cts.Token.IsCancellationRequested)
+            {
+                var elapsed = DateTime.UtcNow - startTime;
+                var rawProgress = Math.Min(
+                    1, elapsed.TotalMilliseconds / Math.Max(1, duration.TotalMilliseconds));
+                var eased = easing(rawProgress);
+                var value = from + (to - from) * eased;
 
-            state.Value = value;
+                state.Value = value;
 
-            if (rawProgress >= 1)
+                if (rawProgress >= 1)
+                {
+                    onComplete?.Invoke(value);
+                    break;
+                }
+
+                await Task.Delay(16, cts.Token);
+                RequestRebuild();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when cancelled by Destroy() or a newer animation.
+        }
+        finally
+        {
+            if (ReferenceEquals(_animationCts, cts))
             {
                 IsAnimating = false;
-                onComplete?.Invoke(value);
-                break;
+                _animationCts = null;
             }
 
-            await Task.Delay(16);
-            RequestRebuild();
+            cts.Dispose();
         }
     }
 }

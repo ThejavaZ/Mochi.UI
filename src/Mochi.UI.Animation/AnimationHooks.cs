@@ -23,45 +23,15 @@ public static class AnimationHooks
         var state = component.UseState(from);
         var easingFunc = easing ?? Easing.EaseOut;
 
-        // Start animation on first build (state stays at initial value)
+        // Start animation on first build (state stays at initial value).
+        // RunAnimationAsync observes its own exceptions and honours cancellation
+        // on Destroy() — no async void.
         if (Math.Abs(state.Value - from) < 0.001 && !component.IsAnimating)
         {
-            component.StartAnimation(from, to, duration, easingFunc, state, onComplete);
+            _ = component.RunAnimationAsync(
+                from, to, duration, easingFunc, state, onComplete);
         }
 
         return state;
-    }
-
-    private static async void StartAnimation(
-        this Component component,
-        double from,
-        double to,
-        TimeSpan duration,
-        Func<double, double> easing,
-        State<double> state,
-        Action<double>? onComplete)
-    {
-        component.IsAnimating = true;
-        var startTime = DateTime.UtcNow;
-
-        while (component.IsAnimating)
-        {
-            var elapsed = DateTime.UtcNow - startTime;
-            var rawProgress = Math.Min(1, elapsed.TotalMilliseconds / duration.TotalMilliseconds);
-            var eased = easing(rawProgress);
-            var value = from + (to - from) * eased;
-
-            state.Value = value;
-
-            if (rawProgress >= 1)
-            {
-                component.IsAnimating = false;
-                onComplete?.Invoke(value);
-                break;
-            }
-
-            await Task.Delay(16);
-            component.RequestRebuild();
-        }
     }
 }

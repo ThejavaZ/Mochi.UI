@@ -10,4 +10,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mochi.UI.Animation" />
+    <InternalsVisibleTo Include="Mochi.UI.Tests" />
+  </ItemGroup>
+
 </Project>

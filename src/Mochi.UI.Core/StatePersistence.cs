@@ -77,6 +77,26 @@ public sealed class StatePersistence
         }
     }
 
+    /// <summary>Removes all persisted keys starting with <paramref name="prefix"/>.</summary>
+    public void ClearPrefix(string prefix)
+    {
+        if (!_loaded)
+        {
+            LoadFromFile();
+        }
+
+        var keys = _state.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+        foreach (var key in keys)
+        {
+            _state.Remove(key);
+        }
+
+        if (keys.Length > 0)
+        {
+            SaveToFile();
+        }
+    }
+
     private string GetStateFile() =>
         Path.Combine(_stateDirectory, "state.json");
 
