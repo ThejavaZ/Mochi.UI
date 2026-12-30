@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -69,3 +69,4 @@ editing solution files with fragile text replacement.
 
 The three solution flows, mutual-exclusion validation, malformed-option
 diagnostics and generated project structure are covered by CLI E2E tests.
+✅ Implemented with `--sln`, `--solution <path>` and solution E2E coverage.

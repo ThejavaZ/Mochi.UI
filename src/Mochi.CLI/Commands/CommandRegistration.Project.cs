@@ -337,17 +337,38 @@ public static partial class CliCommands
     newTemplateOption.DefaultValueFactory = _ => "counter";
     newCommand.Options.Add(newTemplateOption);
     AddProjectOptions(newCommand, out var newTheme, out var newNamespace, out var newNoReadme);
+    var newSlnOption = new Option<bool>("--sln")
+    {
+        Description = "Create a solution beside the project and add the project"
+    };
+    var newSolutionOption = new Option<string>("--solution")
+    {
+        Description = "Add the project to an existing .slnx or .sln"
+    };
+    newCommand.Options.Add(newSlnOption);
+    newCommand.Options.Add(newSolutionOption);
 
-    newCommand.SetAction(parseResult =>
+    newCommand.SetAction(async parseResult =>
     {
         var name = parseResult.GetValue(newNameArg)!;
         var template = parseResult.GetValue(newTemplateOption) ?? "counter";
-        CreateProject(
+        var createSolution = parseResult.GetValue(newSlnOption);
+        var solution = parseResult.GetValue(newSolutionOption);
+        if (createSolution && solution is not null)
+        {
+            ConsoleRenderer.Error("--sln and --solution cannot be used together.");
+            ConsoleRenderer.Hint("Use --sln for a new solution or --solution <path> for an existing one.");
+            return 1;
+        }
+
+        return CreateProject(
             name,
             template,
             parseResult.GetValue(newTheme) ?? "system",
             parseResult.GetValue(newNamespace),
-            parseResult.GetValue(newNoReadme));
+            parseResult.GetValue(newNoReadme),
+            createSolution,
+            solution);
     });
     rootCommand.Subcommands.Add(newCommand);
     }
@@ -375,19 +396,21 @@ public static partial class CliCommands
         command.Options.Add(noReadme);
     }
 
-    private static void CreateProject(
+    private static int CreateProject(
         string name,
         string template,
-        string theme,
-        string? customNamespace,
-        bool noReadme)
+    string theme,
+    string? customNamespace,
+    bool noReadme,
+    bool createSolution = false,
+    string? solutionPath = null)
     {
         var themes = new[] { "light", "dark", "system" };
         if (!themes.Contains(theme, StringComparer.OrdinalIgnoreCase))
         {
             ConsoleRenderer.Error($"Unknown theme '{theme}'.");
             ConsoleRenderer.Hint($"Valid themes: {string.Join(", ", themes)}");
-            return;
+            return 1;
         }
         var validTemplates = new[] { "counter", "landing", "login", "dashboard", "minimal" };
         if (!validTemplates.Contains(template))
@@ -395,7 +418,7 @@ public static partial class CliCommands
             ConsoleRenderer.Line($"  ✗ Unknown template '{template}'.", ConsoleColor.Red);
             ConsoleRenderer.Line($"    Valid templates: {string.Join(", ", validTemplates)}", ConsoleColor.Gray);
             Console.WriteLine();
-            return;
+            return 1;
         }
 
         CliLogo.Print(CliVersion());
@@ -406,7 +429,7 @@ public static partial class CliCommands
         {
             ConsoleRenderer.Line($"  ✗ Directory '{name}' already exists.", ConsoleColor.Red);
             Console.WriteLine();
-            return;
+            return 1;
         }
 
         Directory.CreateDirectory(dir);
@@ -520,6 +543,36 @@ public static partial class CliCommands
         ConsoleRenderer.Line($"      cd {name}", ConsoleColor.White);
         ConsoleRenderer.Line("      mochi run", ConsoleColor.White);
         ConsoleRenderer.Line("      mochi dev                # hot reload", ConsoleColor.White);
+        if (createSolution || solutionPath is not null)
+        {
+            Console.WriteLine();
+            ConsoleRenderer.Line(
+                $"      Solution: {(createSolution ? $"{name}.slnx" : solutionPath)}",
+                ConsoleColor.Gray);
+        }
         Console.WriteLine();
+
+        if (createSolution)
+        {
+            if (!SolutionWorkflow.CreateAndAdd(
+                name,
+                Directory.GetCurrentDirectory(),
+                Path.Combine(dir, $"{name}.csproj")))
+            {
+                return 1;
+            }
+        }
+        else if (solutionPath is not null)
+        {
+            var resolvedSolution = Path.GetFullPath(solutionPath);
+            if (!SolutionWorkflow.Add(
+                resolvedSolution,
+                Path.Combine(dir, $"{name}.csproj")))
+            {
+                return 1;
+            }
+        }
+
+        return 0;
     }
 }

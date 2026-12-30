@@ -100,4 +100,31 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.Equal(0, await root.Parse(["tree"]).InvokeAsync());
         Assert.Equal(0, await root.Parse(["analyze", "--layout"]).InvokeAsync());
     }
+
+    [Fact]
+    public async Task new_can_create_or_join_a_solution()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+
+        Assert.Equal(0, await root.Parse(["new", "WorkspaceApp", "--sln"]).InvokeAsync());
+        var solution = Path.Combine(_root, "WorkspaceApp.slnx");
+        Assert.True(File.Exists(solution));
+        Assert.Contains(
+            "WorkspaceApp/WorkspaceApp.csproj",
+            File.ReadAllText(solution));
+
+        Assert.Equal(
+            0,
+            await root.Parse(["new", "JoinedApp", "--solution", solution]).InvokeAsync());
+        Assert.Contains(
+            "JoinedApp/JoinedApp.csproj",
+            File.ReadAllText(solution));
+
+        Assert.Equal(
+            1,
+            await root.Parse(
+                ["new", "InvalidApp", "--sln", "--solution", solution]).InvokeAsync());
+        Assert.False(Directory.Exists(Path.Combine(_root, "InvalidApp")));
+    }
 }

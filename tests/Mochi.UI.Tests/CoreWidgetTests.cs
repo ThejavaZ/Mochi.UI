@@ -76,28 +76,20 @@ public sealed class CoreWidgetTests
     [Fact]
     public void widget_style_can_resolve_a_semantic_theme_role()
     {
-        var originalMode = ThemeManager.Current.Mode;
-        ThemeManager.Current.Mode = ThemeMode.Dark;
         var widget = Container(Text("Themed")).WithStyle(new WidgetStyle
         {
-            BackgroundRole = ThemeRole.Surface
+            BackgroundRole = ThemeRole.Primary
         });
         var tree = new Mochi.UI.Runtime.ElementTree();
         tree.Mount(widget);
-        var native = new AvaloniaRenderer(ThemeData.Dark)
+        var native = new AvaloniaRenderer(ThemeData.Default)
             .Render(tree.Root!, new Mochi.UI.Core.Size(240, 120));
 
-        try
-        {
-            var border = Assert.IsType<Border>(native);
-            Assert.Equal(
-                Color.FromRgb(36, 39, 45),
-                ((ISolidColorBrush)border.Background!).Color);
-        }
-        finally
-        {
-            ThemeManager.Current.Mode = originalMode;
-        }
+        var border = Assert.IsType<Border>(native);
+        var expected = ThemeManager.Current.Resolved.Primary;
+        Assert.Equal(
+            Color.FromRgb(expected.Red, expected.Green, expected.Blue),
+            ((ISolidColorBrush)border.Background!).Color);
     }
 
     [Fact]

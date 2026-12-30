@@ -34,7 +34,7 @@ Each ADR follows this structure:
 | [0012](0012-core-container-and-view-widgets.md) | Core Container and View Widget Set | Accepted |
 | [0013](0013-widget-catalog-wpf-reference.md) | Widget Catalog — WPF/Flutter Reference Inventory | Proposed |
 | [0014](0014-forms-validation-and-wizard-navigation.md) | Forms, Validation and Wizard Navigation | Accepted |
-| [0015](0015-cli-solution-workflow.md) | CLI Solution Workflow and Command Ergonomics | Proposed |
+| [0015](0015-cli-solution-workflow.md) | CLI Solution Workflow and Command Ergonomics | Accepted |
 
 ## Creating an ADR
 
