@@ -24,6 +24,11 @@ Each ADR follows this structure:
 | [0002](0002-reactive-state-usestate.md) | Reactive State via UseState | Accepted |
 | [0003](0003-widget-element-render-tree.md) | Widget/Element/RenderObject Architecture | Accepted |
 | [0004](0004-mvvm-optional-integration.md) | MVVM as Optional Integration | Accepted |
+| [0005](0005-parent-local-layout-contract.md) | Parent-Local Layout Contract | Accepted |
+| [0006](0006-non-truncating-text-by-default.md) | Non-Truncating Text by Default | Accepted |
+| [0007](0007-reactive-theme-management.md) | Reactive Theme Management | Accepted |
+| [0008](0008-hook-context-and-component-lifecycle.md) | Hook Context and Component Lifecycle | Proposed |
+| [0009](0009-pragmatic-solid-policy.md) | Pragmatic SOLID Policy | Proposed |
 
 ## Creating an ADR
 
