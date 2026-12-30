@@ -2,6 +2,7 @@ using Mochi.CLI;
 
 namespace Mochi.UI.Tests;
 
+[Collection("CliCurrentDirectory")]
 public sealed class CliVersionTests
 {
     [Fact]
