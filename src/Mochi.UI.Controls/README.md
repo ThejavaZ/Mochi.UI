@@ -74,6 +74,26 @@ Spacer(16)      // Horizontal gap
 Spacer(0, 24)   // Vertical gap
 ```
 
+### Core Surfaces and Lists
+
+```csharp
+Container(
+    Text("A themed surface"))
+    .WithStyle(new WidgetStyle
+    {
+        BackgroundRole = ThemeRole.Surface,
+        CornerRadius = 12
+    });
+
+Grid(
+    2,
+    ListTile(Text("Users"), leading: Icon(IconKind.Home)),
+    ListTile(Text("Settings"), leading: Icon(IconKind.Settings)));
+```
+
+`Container`, `Grid` and `ListTile` provide the common building blocks for
+dashboards and settings screens. `WidgetStyle` supports semantic theme roles.
+
 ## Content Widgets
 
 ### Text

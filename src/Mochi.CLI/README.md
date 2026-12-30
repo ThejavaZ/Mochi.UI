@@ -24,6 +24,16 @@ mochi new MyApp --template counter
 mochi create MyApp --template dashboard
 ```
 
+Create a solution with the project or join an existing one:
+
+```bash
+mochi new MyApp --sln
+mochi new MyApp --solution ../Workspace.slnx
+```
+
+`--sln` and `--solution` are mutually exclusive. Unknown options return a
+non-zero exit code with an English correction hint.
+
 **Templates:**
 
 | Template | Description |
@@ -36,7 +46,13 @@ Generated structure:
 ```text
 MyApp/
 ├── MyApp.csproj
-└── Program.cs
+├── Program.cs
+├── MainWindow.cs
+├── Routes.cs
+├── Pages/
+├── Components/
+├── ViewModels/
+└── Models/
 ```
 
 ---

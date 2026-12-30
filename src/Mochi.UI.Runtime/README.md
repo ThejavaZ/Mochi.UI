@@ -30,6 +30,31 @@ public sealed class CounterPage : Component
 }
 ```
 
+### Effects, References and Memoization
+
+```csharp
+var cache = UseRef(new List<string>());
+var total = UseMemo(() => items.Count, items.Count);
+
+UseEffect(() =>
+{
+    Console.WriteLine("Mounted or dependency changed");
+    return () => Console.WriteLine("Cleaned up");
+}, route);
+```
+
+`UseEffect` runs after a build, cleans up before rerunning and cleans up again
+when the component is destroyed. `UseRef` mutations do not trigger rebuilds.
+
+### Services
+
+```csharp
+Component.Services.AddSingleton(new ApiClient());
+var api = UseService<ApiClient>();
+```
+
+`ServiceRegistry` supports explicit singleton and transient registrations.
+
 **How it works:**
 
 1. `UseState(0)` creates a state slot on first build

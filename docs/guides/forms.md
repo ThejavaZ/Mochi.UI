@@ -139,6 +139,55 @@ Calendar(
 
 ## Complete Form Example
 
+## FormController and Wizard State
+
+For multi-step forms, keep field state and validation in an explicit
+`FormController`:
+
+```csharp
+var form = new FormController();
+var name = form.Field("name", "")
+    .AddValidator(value =>
+        string.IsNullOrWhiteSpace(value) ? "Name is required." : null);
+var email = form.Field("email", "")
+    .AddValidator(value =>
+        value.Contains('@') ? null : "Enter a valid email.");
+
+if (form.Validate())
+{
+    // Continue to the next step.
+}
+```
+
+Fields expose `Value`, `Error`, `IsTouched` and `IsDirty`. Async validators and
+`SubmitAsync` are available for server-side checks:
+
+```csharp
+await form.SubmitAsync(async () =>
+{
+    await SaveAsync(name.Value, email.Value);
+});
+```
+
+Use `FormWizardController` for survey-like flows:
+
+```csharp
+var wizard = new FormWizardController(3);
+wizard.Next(form.Validate);
+wizard.Back();
+```
+
+The `Form` widget groups the visual fields without hiding the controller:
+
+```csharp
+Form(
+    form,
+    TextField(name.Value, "Name", value => name.SetValue(value)),
+    Button("Continue", () => wizard.Next(form.Validate)));
+```
+
+## Complete Form Example
+
 ```csharp
 public sealed class RegistrationPage : Component
 {

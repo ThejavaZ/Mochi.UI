@@ -51,6 +51,31 @@ public sealed class FormPage : Component
 
 ## State Types
 
+## Effects, References and Memoization
+
+```csharp
+var renderCount = UseRef(0);
+var total = UseMemo(() => items.Count * price, items.Count, price);
+
+UseEffect(() =>
+{
+    renderCount.Value++;
+    return () => Console.WriteLine("Cleaning up");
+}, route);
+```
+
+Effects run after a build, rerun when dependencies change and clean up before
+the next run or when the component is destroyed.
+
+Application services can be registered explicitly:
+
+```csharp
+Component.Services
+    .AddSingleton(new ApiClient());
+
+var api = UseService<ApiClient>();
+```
+
 ### Primitive state
 
 ```csharp

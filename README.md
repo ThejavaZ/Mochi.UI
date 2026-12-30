@@ -67,13 +67,18 @@ mochi run
 - **Composition** — Build complex UIs from simple widgets.
 - **MVVM** — Optional ViewModel, commands, validation, and source generators.
 - **Navigation** — Routes, parameters, guards, transitions, deep links.
+- **Convention Navigation** — `make:page` registers routes in `Routes.cs`.
 - **Layout Engine** — Own constraint-based layout system.
+- **Core Widgets** — `Container`, `Grid`, `ListTile`, and icon navigation items.
+- **Shared Styling** — `WidgetStyle` with semantic theme roles.
+- **Forms** — Typed fields, validation, async submission and wizard state.
+- **Hooks and Services** — `UseEffect`, `UseRef`, `UseMemo`, and lightweight services.
 - **Theming** — Reactive light, dark and system themes with design tokens.
 - **Animations** — Fade, slide, scale with easing functions.
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
 - **Accessibility** — Focus management, screen reader support, focus traps.
 - **Error Boundaries** — Isolate widget failures.
-- **CLI** — `mochi` command-line tool with 20 commands.
+- **CLI** — `mochi` command-line tool with solution-aware project creation.
 - **No XAML** — Everything in pure C#.
 
 ## MVVM with Attributes
@@ -103,7 +108,7 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 
 | Command | Alias | Description |
 |---------|-------|-------------|
-| `mochi new <name>` | `create` | Create project (`--template`, `--theme`, `--namespace`, `--no-readme`) |
+| `mochi new <name>` | `create` | Create project (`--template`, `--theme`, `--namespace`, `--no-readme`, `--sln`, `--solution`) |
 | `mochi run` | | Run project |
 | `mochi dev` | | Run with hot reload |
 | `mochi build` | | Build project |
@@ -226,8 +231,9 @@ Platform              Windowing, Input, DPI, Clipboard
 dotnet test Mochi.slnx
 ```
 
-**193 tests** covering widgets, runtime hooks and lifecycle, layout containment,
-navigation, MVVM, animations, accessibility, reactive themes and CLI end-to-end flows.
+**225 tests** covering widgets, form state, runtime hooks and lifecycle, layout
+containment, navigation, MVVM, animations, accessibility, reactive themes and
+CLI end-to-end flows.
 
 ## Roadmap
 

@@ -15,7 +15,7 @@ Verify installation:
 
 ```bash
 mochi version
-# Mochi CLI 0.1.8
+# Mochi CLI 0.1.9
 ```
 
 ## Create a Project
@@ -24,6 +24,13 @@ mochi version
 mochi new MyApp --template counter
 cd MyApp
 mochi run
+```
+
+Create a solution automatically or add the project to an existing solution:
+
+```bash
+mochi new MyApp --sln
+mochi new MyApp --solution ../Workspace.slnx
 ```
 
 ## Or Add to Existing Project

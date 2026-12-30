@@ -10,7 +10,7 @@ Mochi uses [Semantic Versioning](https://semver.org/):
 - **Minor** (`0.2.0`) — New features, backward compatible
 - **Patch** (`0.1.1`) — Bug fixes, backward compatible
 
-Current version: `0.1.8`
+Current version: `0.1.9`
 
 ## Release Steps
 
@@ -19,14 +19,13 @@ Current version: `0.1.8`
 Add a new section in `CHANGELOG.md`:
 
 ```markdown
-## [0.2.0] - 2026-12-15
+## [0.1.9] - 2026-12-29
 
 ### Added
-- New widget: TabBar
-- Improved layout engine
+- New feature summary and release notes are maintained in `CHANGELOG.md`.
 
 ### Fixed
-- Button text overflow
+- Release workflow uses the tag version for restore, build, test and pack.
 ```
 
 ### 2. Update Version
@@ -34,7 +33,7 @@ Add a new section in `CHANGELOG.md`:
 Update version in `Directory.Build.props`:
 
 ```xml
-<Version>0.2.0</Version>
+<Version>0.1.9</Version>
 ```
 
 ### 3. Run Tests
@@ -47,9 +46,9 @@ dotnet test Mochi.slnx
 
 ```bash
 git add .
-git commit -m "chore: release v0.2.0"
-git tag v0.2.0
-git push origin main v0.2.0
+git commit -m "chore: release v0.1.9"
+git tag v0.1.9
+git push origin main v0.1.9
 ```
 
 ### 5. GitHub Actions

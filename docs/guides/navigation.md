@@ -4,6 +4,17 @@ Mochi provides a complete navigation system with routes, parameters, guards, and
 
 ## Basic Navigation
 
+Generated projects use `Routes.cs` and `NavigationService`:
+
+```csharp
+NavigationService.Register<HomePage>("/home");
+NavigationService.Start("/home");
+NavigationService.GoTo<SettingsPage>();
+NavigationService.GoBack();
+```
+
+`mochi make:page Settings` appends the route registration automatically.
+
 ### Register Routes
 
 ```csharp

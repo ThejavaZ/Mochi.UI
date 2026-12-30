@@ -15,6 +15,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive documentation (Getting Started, Architecture, API Reference)
 - Security policy
 
+## [0.1.9] - 2026-12-29
+
+### Added
+
+#### Navigation and Application Structure
+
+- Convention-based `Routes.cs` generation for `mochi make:page`.
+- `NavigationService` facade with generic page registration, `GoTo<T>()`,
+  `GoBack()` and `BuildCurrent()`.
+- `Container`, `Grid`, `ListTile` and `NavigationItem` widgets.
+- Icon-aware navigation destinations for `NavigationBar`, `NavigationRail` and
+  `AdaptiveNavigation`.
+- Shared `WidgetStyle` with semantic `ThemeRole` resolution.
+
+#### Runtime Hooks and Services
+
+- `UseEffect` with dependency tracking and cleanup.
+- Stable `UseRef<T>` references.
+- Dependency-aware `UseMemo<T>` values.
+- Lightweight singleton/transient `ServiceRegistry`.
+- `Component.UseService<T>()`.
+
+#### Forms
+
+- Typed `FormController` and `FormField<T>`.
+- Dirty/touched field state and synchronous validation.
+- Asynchronous validation with cancellation.
+- `SubmitAsync` and `FormWizardController`.
+- `Form` composition widget.
+- Common `TextField` presentation properties: labels, helper text, errors,
+  required state, input kind, max length, read-only and enabled state.
+
+#### CLI
+
+- `mochi new <name> --sln`.
+- `mochi new <name> --solution <path>`.
+- Automatic `.slnx` project registration through `dotnet sln`.
+- Clear English diagnostics and non-zero exit codes for invalid options.
+
+### Changed
+
+- Generated applications use `NavigationService` and generated `Routes.cs`
+  instead of manual tab-only navigation.
+- Bottom navigation uses theme-aware Material-style active pills.
+- Runtime theme changes refresh cached navigation, app bar and surface colors.
+- Row layout shrinks visible wrapping text to keep controls inside parent
+  content boxes.
+- Generated project documentation now includes Pages, Components, ViewModels
+  and Models.
+
+### Fixed
+
+- Long visible text no longer escapes cards or parent content boxes.
+- Switches and trailing controls remain contained and aligned inside cards.
+- Bottom navigation no longer stays white in dark mode.
+- Centered and right-aligned text now respects its horizontal alignment.
+- Generated projects start on the same route that `Routes.cs` registers.
+
+### Documentation and Quality
+
+- Accepted ADRs 0010, 0011, 0012, 0014 and 0015.
+- Added navigation, hooks, services, forms and CLI solution documentation.
+- Added regression coverage for layout containment, theme switching, forms,
+  navigation, hooks, services and CLI solution workflows.
+- Full suite: 225 tests passing.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
