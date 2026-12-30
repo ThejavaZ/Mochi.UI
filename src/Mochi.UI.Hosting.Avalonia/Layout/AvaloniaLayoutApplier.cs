@@ -94,24 +94,16 @@ internal sealed partial class AvaloniaRenderer
             return;
         }
 
-        // Visible (non-truncating) text keeps its natural size unless it
-        // explicitly requested FillMax*/Fixed* — assigning a smaller Width
-        // would clip it, but honouring an explicit fill makes it adaptive
-        // while TextWrapping = Wrap prevents information loss (ADR-0006).
-        if (element.Widget is Text { Overflow: TextOverflow.Visible } text)
+        // Visible text wraps inside the width decided by LayoutEngine
+        // (parent content box), so assigning Width never clips it (ADR-0006).
+        if (element.Widget is Text { Overflow: TextOverflow.Visible })
         {
-            var layout = text.Layout;
-            var wantsWidth = layout.FillMaxWidth ||
-                             layout.FixedWidth is > 0 ||
-                             layout.HorizontalAlignment == LayoutAlignment.Stretch;
-            var wantsHeight = layout.FillMaxHeight || layout.FixedHeight is > 0;
-
-            if (wantsWidth && double.IsFinite(bounds.Width))
+            if (double.IsFinite(bounds.Width))
             {
                 SetWidthIfChanged(control, bounds.Width);
             }
 
-            if (wantsHeight && double.IsFinite(bounds.Height))
+            if (element.Widget.Layout.FillMaxHeight || element.Widget.Layout.FixedHeight is > 0)
             {
                 SetHeightIfChanged(control, bounds.Height);
             }

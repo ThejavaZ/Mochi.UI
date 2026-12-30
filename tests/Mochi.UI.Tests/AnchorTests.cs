@@ -98,6 +98,19 @@ public sealed class AnchorTests
     }
 
     [Fact]
+    public void text_alignment_follows_modifier_horizontal_alignment()
+    {
+        var renderer = new AvaloniaRenderer(ThemeData.Default);
+        var tree = new ElementTree();
+        tree.Mount(Center(Text("Centered")));
+
+        var control = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(400, 300));
+        var label = Assert.IsType<Avalonia.Controls.TextBlock>(control);
+
+        Assert.Equal(Avalonia.Media.TextAlignment.Center, label.TextAlignment);
+    }
+
+    [Fact]
     public void text_can_adapt_when_fill_max_width_is_requested_without_clipping()
     {
         var renderer = new AvaloniaRenderer(ThemeData.Default);

@@ -461,6 +461,12 @@ internal sealed partial class AvaloniaRenderer
                 textBlock.TextWrapping = text.Overflow == MTextOverflow.Visible
                     ? ATextWrapping.Wrap
                     : ATextWrapping.NoWrap;
+                textBlock.TextAlignment = text.Layout.HorizontalAlignment switch
+                {
+                    LayoutAlignment.Center => TextAlignment.Center,
+                    LayoutAlignment.End => TextAlignment.Right,
+                    _ => TextAlignment.Left
+                };
                 textBlock.TextTrimming = text.Overflow switch
                 {
                     MTextOverflow.Ellipsis => ATextTrimming.CharacterEllipsis,

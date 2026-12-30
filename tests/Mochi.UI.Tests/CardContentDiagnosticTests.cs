@@ -1,3 +1,4 @@
+using ATextTrimming = global::Avalonia.Media.TextTrimming;
 using ATextWrapping = global::Avalonia.Media.TextWrapping;
 using AControls = global::Avalonia.Controls;
 using Avalonia;
@@ -29,9 +30,10 @@ public sealed class CardContentDiagnosticTests
         var label = FindText(native, "CURRENT COUNT");
         Assert.NotNull(label);
         Assert.Equal(ATextWrapping.Wrap, label.TextWrapping);
+        Assert.Equal(ATextTrimming.None, label.TextTrimming);
         Assert.True(
-            double.IsNaN(label.Width),
-            "forcing a Width on TextBlock silently clips longer text");
+            double.IsFinite(label.Width) && label.Width > 0,
+            "layout must give visible text a finite width to wrap inside");
 
         var layout = Mochi.UI.Layout.LayoutEngine.Layout(
             root,
@@ -54,6 +56,30 @@ public sealed class CardContentDiagnosticTests
             if (found is not null) return found;
         }
         return null;
+    }
+
+    [Fact]
+    public void long_visible_text_wraps_inside_parent_content_box()
+    {
+        var renderer = new AvaloniaRenderer(ThemeData.Default);
+        var tree = new ElementTree();
+        var root = Column(
+            Modifier.Empty.FillMaxSize().Padding(24),
+            Card(
+                Column(
+                    Modifier.Empty.Padding(20),
+                    Text("Fill = FillMaxSize + Expanded + Stretch — a long adaptive label"))));
+
+        tree.Mount(root);
+        var native = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 680));
+
+        var label = FindText(native, "Fill = FillMaxSize + Expanded + Stretch — a long adaptive label");
+        Assert.NotNull(label);
+        Assert.Equal(ATextWrapping.Wrap, label.TextWrapping);
+        Assert.Equal(ATextTrimming.None, label.TextTrimming);
+
+        // Parent Card content box is 480 - 48 (column padding) - 40 (card padding) = 392
+        Assert.True(label.Width <= 393, $"label width {label.Width} escapes the card content box");
     }
 
     [Fact]
