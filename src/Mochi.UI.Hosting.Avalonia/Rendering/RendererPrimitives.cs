@@ -142,7 +142,7 @@ internal sealed partial class AvaloniaRenderer
     private static void UpdateModifier(AControls.Control control, Modifier modifier) =>
         ApplyModifierProperties(control, modifier);
 
-    private static void ApplyButtonVariant(
+    private void ApplyButtonVariant(
         AControls.Button button,
         ButtonVariant variant,
         bool isEnabled)
@@ -157,20 +157,20 @@ internal sealed partial class AvaloniaRenderer
         switch (variant)
         {
             case ButtonVariant.Primary:
-                button.Background = new SolidColorBrush(Color.FromRgb(45, 93, 171));
+                button.Background = Brush(_theme.Primary);
                 button.Foreground = Brushes.White;
                 break;
             case ButtonVariant.Secondary:
-                button.Background = new SolidColorBrush(Color.FromRgb(230, 230, 235));
-                button.Foreground = new SolidColorBrush(Color.FromRgb(45, 93, 171));
+                button.Background = Brush(_theme.Surface);
+                button.Foreground = Brush(_theme.Primary);
                 break;
             case ButtonVariant.Danger:
-                button.Background = new SolidColorBrush(Color.FromRgb(180, 45, 45));
+                button.Background = Brush(_theme.Error);
                 button.Foreground = Brushes.White;
                 break;
             case ButtonVariant.Ghost:
                 button.Background = Brushes.Transparent;
-                button.Foreground = new SolidColorBrush(Color.FromRgb(45, 93, 171));
+                button.Foreground = Brush(_theme.Primary);
                 break;
         }
     }

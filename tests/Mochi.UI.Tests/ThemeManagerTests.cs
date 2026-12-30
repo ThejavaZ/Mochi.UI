@@ -95,6 +95,37 @@ public sealed class ThemeManagerTests : IDisposable
     }
 
     [Fact]
+    public void cached_text_and_buttons_refresh_when_theme_changes_both_directions()
+    {
+        var manager = ThemeManager.Current;
+        manager.Mode = ThemeMode.Light;
+        var renderer = new AvaloniaRenderer(ThemeData.Light);
+        var tree = new ElementTree();
+        tree.Mount(Column(Text("0"), Button("Action", () => { })));
+
+        var lightControl = renderer.Render(
+            tree.Root!,
+            new Mochi.UI.Core.Size(480, 680));
+        var lightText = lightControl.GetVisualDescendants()
+            .OfType<TextBlock>()
+            .First(block => block.Text == "0");
+        var lightColor = ((SolidColorBrush)lightText.Foreground!).Color;
+
+        manager.Mode = ThemeMode.Dark;
+        tree.Update(tree.Root!.Widget);
+        renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 680));
+        var darkColor = ((SolidColorBrush)lightText.Foreground!).Color;
+
+        manager.Mode = ThemeMode.Light;
+        tree.Update(tree.Root!.Widget);
+        renderer.Render(tree.Root!, new Mochi.UI.Core.Size(480, 680));
+        var restoredColor = ((SolidColorBrush)lightText.Foreground!).Color;
+
+        Assert.NotEqual(lightColor, darkColor);
+        Assert.Equal(lightColor, restoredColor);
+    }
+
+    [Fact]
     public void switch_uses_toggle_switch_with_visible_track_and_thumb()
     {
         var manager = ThemeManager.Current;

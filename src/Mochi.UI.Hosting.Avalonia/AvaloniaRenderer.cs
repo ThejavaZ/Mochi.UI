@@ -100,7 +100,7 @@ internal sealed partial class AvaloniaRenderer
                 Padding = new Thickness(14, 10),
                 CornerRadius = new CornerRadius(8),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Background = Brush(new UiColor(30, 33, 40)),
+                Background = Brush(_theme.Surface),
                 Foreground = Brush(_theme.Text),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
@@ -463,11 +463,13 @@ internal sealed partial class AvaloniaRenderer
                     MFontSlant.Oblique => AFontStyle.Oblique,
                     _ => AFontStyle.Normal
                 };
-                if (text.TextColor is { } color)
-                {
-                    textBlock.Foreground = new SolidColorBrush(
-                        Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
-                }
+                var textColor = text.TextColor ?? _theme.Text;
+                textBlock.Foreground = new SolidColorBrush(
+                    Color.FromArgb(
+                        textColor.Alpha,
+                        textColor.Red,
+                        textColor.Green,
+                        textColor.Blue));
                 textBlock.TextWrapping = text.Overflow == MTextOverflow.Visible
                     ? ATextWrapping.Wrap
                     : ATextWrapping.NoWrap;
