@@ -36,6 +36,9 @@ public static partial class LayoutEngine
         var availableWidth = double.IsInfinity(constraints.MaxWidth)
             ? double.PositiveInfinity
             : Math.Max(0, constraints.MaxWidth - gap - insets.Left - insets.Right);
+        var contentMaxHeight = double.IsInfinity(constraints.MaxHeight)
+            ? double.PositiveInfinity
+            : Math.Max(0, constraints.MaxHeight - insets.Top - insets.Bottom);
         var fixedWidth = 0d;
         var totalWeight = row.Children.Sum(child => child.Layout.FlexWeight);
 
@@ -43,7 +46,7 @@ public static partial class LayoutEngine
         {
             var childNode = LayoutWidget(
                 child,
-                new Constraints(0, double.PositiveInfinity, 0, constraints.MaxHeight),
+                new Constraints(0, double.PositiveInfinity, 0, contentMaxHeight),
                 Offset.Zero);
             if (child.Layout.FlexWeight <= 0)
             {
@@ -65,8 +68,8 @@ public static partial class LayoutEngine
                     remainingWidth * child.Layout.FlexWeight / totalWeight,
                     remainingWidth * child.Layout.FlexWeight / totalWeight,
                     0,
-                    constraints.MaxHeight)
-                : new Constraints(0, double.PositiveInfinity, 0, constraints.MaxHeight);
+                    contentMaxHeight)
+                : new Constraints(0, double.PositiveInfinity, 0, contentMaxHeight);
             var childNode = LayoutWidget(child, childConstraints, new Offset(x, insets.Top));
             children.Add(childNode);
             x += childNode.Bounds.Width + 12;
@@ -78,36 +81,74 @@ public static partial class LayoutEngine
             maxHeight + insets.Top + insets.Bottom));
         size = ApplyFill(row, constraints, size);
         var availableCross = Math.Max(0, size.Height - insets.Top - insets.Bottom);
-        var totalChildren = children.Sum(child => child.Bounds.Width);
-        var freeSpace = Math.Max(0, size.Width - insets.Left - insets.Right - totalChildren - gap);
+
+        // Mirror of LayoutColumn: per-child alignment takes precedence over
+        // the container's cross axis. HorizontalAlignment.End anchors to the
+        // right of the parent content box; Center centers without advancing x.
+        var endFlags = row.Children
+            .Select(c => c.Layout.HorizontalAlignment == LayoutAlignment.End)
+            .ToArray();
+        var isAnchored = row.Children
+            .Select(c => c.Layout.HorizontalAlignment is LayoutAlignment.End or LayoutAlignment.Center)
+            .ToArray();
+        var normalCount = isAnchored.Count(a => !a);
+        var normalWidth = children.Where((_, i) => !isAnchored[i]).Sum(c => c.Bounds.Width);
+        var normalGap = Math.Max(0, normalCount - 1) * 12;
+        var normalFree = Math.Max(0,
+            size.Width - insets.Left - insets.Right - normalWidth - normalGap);
         var (leading, distributedGap) = Distribute(
             main,
-            freeSpace,
-            children.Count,
+            normalFree,
+            normalCount,
             12);
         x = insets.Left + leading;
+
+        var endCount = endFlags.Count(f => f);
+        var endWidth = children.Where((_, i) => endFlags[i]).Sum(c => c.Bounds.Width)
+                       + Math.Max(0, endCount - 1) * distributedGap;
+        var endX = size.Width - insets.Right - endWidth;
 
         for (var index = 0; index < children.Count; index++)
         {
             var child = children[index];
-            var childHeight = cross == CrossAxisAlignment.Stretch
+            var childLayout = row.Children[index].Layout;
+            var effectiveCross = MapCross(childLayout.VerticalAlignment, cross);
+            var childHeight = effectiveCross == CrossAxisAlignment.Stretch
                 ? availableCross
                 : child.Bounds.Height;
             var childY = CrossOffset(
-                cross,
+                effectiveCross,
                 availableCross,
                 childHeight,
                 insets.Top);
+
+            double childX;
+            if (endFlags[index])
+            {
+                childX = endX;
+                endX += child.Bounds.Width + distributedGap;
+            }
+            else if (childLayout.HorizontalAlignment == LayoutAlignment.Center)
+            {
+                childX = insets.Left + Math.Max(
+                    0,
+                    (size.Width - insets.Left - insets.Right - child.Bounds.Width) / 2);
+            }
+            else
+            {
+                childX = x;
+                x += child.Bounds.Width + distributedGap;
+            }
+
             children[index] = child with
             {
                 Bounds = child.Bounds with
                 {
-                    X = x,
+                    X = childX,
                     Y = childY,
                     Height = childHeight
                 }
             };
-            x += child.Bounds.Width + distributedGap;
         }
 
         return new LayoutNode(

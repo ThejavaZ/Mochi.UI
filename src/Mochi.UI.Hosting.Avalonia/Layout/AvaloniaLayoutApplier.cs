@@ -88,31 +88,58 @@ internal sealed partial class AvaloniaRenderer
 
     private static void ApplySize(Element element, AControls.Control control, Mochi.UI.Core.Rect bounds)
     {
-        // Buttons and visible (non-truncating) text size themselves:
-        // forcing a smaller Width on TextBlock would silently clip it.
-        if (control is AControls.Button || element.Widget is Text { Overflow: TextOverflow.Visible })
+        // Buttons size themselves to their content.
+        if (control is AControls.Button)
         {
             return;
         }
 
-        const double epsilon = 0.5;
-
-        if (double.IsFinite(bounds.Width))
+        // Visible (non-truncating) text keeps its natural size unless it
+        // explicitly requested FillMax*/Fixed* — assigning a smaller Width
+        // would clip it, but honouring an explicit fill makes it adaptive
+        // while TextWrapping = Wrap prevents information loss (ADR-0006).
+        if (element.Widget is Text { Overflow: TextOverflow.Visible } text)
         {
-            var current = control.Width;
-            if (!double.IsFinite(current) || Math.Abs(current - bounds.Width) > epsilon)
+            var layout = text.Layout;
+            var wantsWidth = layout.FillMaxWidth ||
+                             layout.FixedWidth is > 0 ||
+                             layout.HorizontalAlignment == LayoutAlignment.Stretch;
+            var wantsHeight = layout.FillMaxHeight || layout.FixedHeight is > 0;
+
+            if (wantsWidth && double.IsFinite(bounds.Width))
             {
-                control.Width = bounds.Width;
+                SetWidthIfChanged(control, bounds.Width);
             }
+
+            if (wantsHeight && double.IsFinite(bounds.Height))
+            {
+                SetHeightIfChanged(control, bounds.Height);
+            }
+
+            return;
         }
 
-        if (double.IsFinite(bounds.Height))
+        SetWidthIfChanged(control, bounds.Width);
+        SetHeightIfChanged(control, bounds.Height);
+    }
+
+    private static void SetWidthIfChanged(AControls.Control control, double width)
+    {
+        const double epsilon = 0.5;
+        var current = control.Width;
+        if (!double.IsFinite(current) || Math.Abs(current - width) > epsilon)
         {
-            var current = control.Height;
-            if (!double.IsFinite(current) || Math.Abs(current - bounds.Height) > epsilon)
-            {
-                control.Height = bounds.Height;
-            }
+            control.Width = width;
+        }
+    }
+
+    private static void SetHeightIfChanged(AControls.Control control, double height)
+    {
+        const double epsilon = 0.5;
+        var current = control.Height;
+        if (!double.IsFinite(current) || Math.Abs(current - height) > epsilon)
+        {
+            control.Height = height;
         }
     }
 

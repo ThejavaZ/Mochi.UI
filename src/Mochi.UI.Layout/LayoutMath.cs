@@ -35,7 +35,10 @@ public static partial class LayoutEngine
         double? maximum,
         double? fillValue)
     {
-        var resolved = fixedValue ?? fillValue ?? value;
+        // An unbounded parent cannot be filled — fall back to the natural size
+        // so we never emit infinite bounds into the layout/render trees.
+        double? fill = fillValue is { } f && double.IsFinite(f) ? f : null;
+        var resolved = fixedValue ?? fill ?? value;
         if (minimum is not null)
         {
             resolved = Math.Max(resolved, minimum.Value);
@@ -46,7 +49,7 @@ public static partial class LayoutEngine
             resolved = Math.Min(resolved, maximum.Value);
         }
 
-        return resolved;
+        return double.IsFinite(resolved) ? resolved : value;
     }
 
     private static (double Leading, double Gap) Distribute(
@@ -73,6 +76,17 @@ public static partial class LayoutEngine
             _ => (0, baseGap)
         };
     }
+
+    private static CrossAxisAlignment MapCross(
+        LayoutAlignment alignment,
+        CrossAxisAlignment fallback) =>
+        alignment switch
+        {
+            LayoutAlignment.Center => CrossAxisAlignment.Center,
+            LayoutAlignment.End => CrossAxisAlignment.End,
+            LayoutAlignment.Stretch => CrossAxisAlignment.Stretch,
+            _ => fallback
+        };
 
     private static double CrossOffset(
         CrossAxisAlignment alignment,
