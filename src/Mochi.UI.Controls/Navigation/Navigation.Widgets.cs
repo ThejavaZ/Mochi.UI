@@ -70,6 +70,12 @@ public static class NavigationLimits
     public const int MaxItems = 5;
 }
 
+/// <summary>A navigation destination with an optional icon and action.</summary>
+public sealed record NavigationItem(
+    string Label,
+    IconKind? Icon = null,
+    Action? OnClick = null);
+
 /// <summary>
 /// A bottom navigation bar with a maximum of 5 items.
 /// </summary>
@@ -78,11 +84,27 @@ public sealed record NavigationBar(
     int SelectedIndex = 0,
     Action<int>? OnChanged = null) : Widget
 {
+    public IReadOnlyList<NavigationItem>? DefinedItems { get; init; }
+
+    public NavigationBar(
+        IReadOnlyList<NavigationItem> items,
+        int selectedIndex = 0,
+        Action<int>? onChanged = null) :
+        this(items.Select(item => item.Label).ToArray(), selectedIndex, onChanged)
+    {
+        DefinedItems = items;
+    }
+
     /// <summary>Gets the items limited to <see cref="NavigationLimits.MaxItems"/>.</summary>
     public IReadOnlyList<string> EffectiveItems =>
         Items.Count > NavigationLimits.MaxItems
             ? Items.Take(NavigationLimits.MaxItems).ToArray()
             : Items;
+
+    public IReadOnlyList<NavigationItem> EffectiveNavigationItems =>
+        (DefinedItems ?? Items.Select(label => new NavigationItem(label)).ToArray())
+        .Take(NavigationLimits.MaxItems)
+        .ToArray();
 
     /// <summary>Creates a NavigationBar from item strings.</summary>
     public NavigationBar(
@@ -100,11 +122,27 @@ public sealed record NavigationRail(
     int SelectedIndex = 0,
     Action<int>? OnChanged = null) : Widget
 {
+    public IReadOnlyList<NavigationItem>? DefinedItems { get; init; }
+
+    public NavigationRail(
+        IReadOnlyList<NavigationItem> items,
+        int selectedIndex = 0,
+        Action<int>? onChanged = null) :
+        this(items.Select(item => item.Label).ToArray(), selectedIndex, onChanged)
+    {
+        DefinedItems = items;
+    }
+
     /// <summary>Gets the items limited to <see cref="NavigationLimits.MaxItems"/>.</summary>
     public IReadOnlyList<string> EffectiveItems =>
         Items.Count > NavigationLimits.MaxItems
             ? Items.Take(NavigationLimits.MaxItems).ToArray()
             : Items;
+
+    public IReadOnlyList<NavigationItem> EffectiveNavigationItems =>
+        (DefinedItems ?? Items.Select(label => new NavigationItem(label)).ToArray())
+        .Take(NavigationLimits.MaxItems)
+        .ToArray();
 
     /// <summary>Creates a NavigationRail from item strings.</summary>
     public NavigationRail(
@@ -123,11 +161,28 @@ public sealed record AdaptiveNavigation(
     double Breakpoint = 700,
     Action<int>? OnChanged = null) : Widget
 {
+    public IReadOnlyList<NavigationItem>? DefinedItems { get; init; }
+
+    public AdaptiveNavigation(
+        IReadOnlyList<NavigationItem> items,
+        int selectedIndex = 0,
+        double breakpoint = 700,
+        Action<int>? onChanged = null) :
+        this(items.Select(item => item.Label).ToArray(), selectedIndex, breakpoint, onChanged)
+    {
+        DefinedItems = items;
+    }
+
     /// <summary>Gets the items limited to <see cref="NavigationLimits.MaxItems"/>.</summary>
     public IReadOnlyList<string> EffectiveItems =>
         Items.Count > NavigationLimits.MaxItems
             ? Items.Take(NavigationLimits.MaxItems).ToArray()
             : Items;
+
+    public IReadOnlyList<NavigationItem> EffectiveNavigationItems =>
+        (DefinedItems ?? Items.Select(label => new NavigationItem(label)).ToArray())
+        .Take(NavigationLimits.MaxItems)
+        .ToArray();
 
     /// <summary>Creates an AdaptiveNavigation from item strings.</summary>
     public AdaptiveNavigation(

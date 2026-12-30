@@ -23,6 +23,81 @@ internal sealed partial class AvaloniaRenderer
     private SolidColorBrush Brush(UiColor color) =>
         new(Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue));
 
+    private void ApplyWidgetStyle(Widget widget, AControls.Control control)
+    {
+        var style = widget.Style;
+        if (style is null)
+        {
+            return;
+        }
+
+        if (ResolveStyleColor(style.Background, style.BackgroundRole) is { } background)
+        {
+            switch (control)
+            {
+                case AControls.Border border:
+                    border.Background = Brush(background);
+                    break;
+                case AControls.Panel panel:
+                    panel.Background = Brush(background);
+                    break;
+                case AControls.Button button:
+                    button.Background = Brush(background);
+                    break;
+            }
+        }
+
+        if (ResolveStyleColor(style.Foreground, style.ForegroundRole) is { } foreground)
+        {
+            switch (control)
+            {
+                case AControls.TextBlock text:
+                    text.Foreground = Brush(foreground);
+                    break;
+                case AControls.Button button:
+                    button.Foreground = Brush(foreground);
+                    break;
+                case AControls.ContentControl content:
+                    content.Foreground = Brush(foreground);
+                    break;
+            }
+        }
+
+        if (ResolveStyleColor(style.BorderColor, style.BorderRole) is { } borderColor &&
+            control is AControls.Border styledBorder)
+        {
+            styledBorder.BorderBrush = Brush(borderColor);
+        }
+
+        if (style.BorderThickness is { } thickness &&
+            control is AControls.Border thicknessBorder)
+        {
+            thicknessBorder.BorderThickness = new Thickness(thickness);
+        }
+
+        if (style.CornerRadius is { } radius &&
+            control is AControls.Border radiusBorder)
+        {
+            radiusBorder.CornerRadius = new CornerRadius(radius);
+        }
+
+        control.Opacity = style.Opacity;
+    }
+
+    private UiColor? ResolveStyleColor(UiColor? explicitColor, ThemeRole? role) =>
+        explicitColor ?? role switch
+        {
+            ThemeRole.Primary => _theme.Primary,
+            ThemeRole.Surface => _theme.Surface,
+            ThemeRole.Background => _theme.Background,
+            ThemeRole.OnSurface => _theme.Text,
+            ThemeRole.MutedText => _theme.MutedText,
+            ThemeRole.Border => _theme.Border,
+            ThemeRole.Error => _theme.Error,
+            ThemeRole.Success => _theme.Success,
+            _ => null
+        };
+
     private static string Glyph(IconKind kind) =>
         kind switch
         {

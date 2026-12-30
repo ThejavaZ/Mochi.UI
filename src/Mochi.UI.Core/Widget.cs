@@ -4,6 +4,7 @@ namespace Mochi.UI.Core;
 public abstract record Widget
 {
     public Modifier Layout { get; init; } = Modifier.Empty;
+    public WidgetStyle? Style { get; init; }
     public string? Key { get; init; }
     public AccessibilityInfo Accessibility { get; init; } = new();
 
@@ -17,6 +18,14 @@ public abstract record Widget
 
     public Widget WithLayout(Modifier modifier) => this with { Layout = modifier };
 
+    public Widget WithStyle(WidgetStyle style) => this with { Style = style };
+
+    public Widget WithBackground(UiColor color) =>
+        WithStyle((Style ?? WidgetStyle.Default) with { Background = color });
+
+    public Widget WithForeground(UiColor color) =>
+        WithStyle((Style ?? WidgetStyle.Default) with { Foreground = color });
+
     public Widget WithAccessibilityLabel(string label) =>
         this with { Accessibility = Accessibility.WithLabel(label) };
 
@@ -25,6 +34,38 @@ public abstract record Widget
 
     public Widget AsLiveRegion(LivePoliteness politeness = LivePoliteness.Polite) =>
         this with { Accessibility = Accessibility.AsLiveRegion(politeness) };
+}
+
+public sealed record WidgetStyle
+{
+    public static WidgetStyle Default { get; } = new();
+
+    public UiColor? Background { get; init; }
+    public UiColor? Foreground { get; init; }
+    public UiColor? BorderColor { get; init; }
+    public ThemeRole? BackgroundRole { get; init; }
+    public ThemeRole? ForegroundRole { get; init; }
+    public ThemeRole? BorderRole { get; init; }
+    public double? BorderThickness { get; init; }
+    public double? CornerRadius { get; init; }
+    public double Opacity { get; init; } = 1;
+
+    public WidgetStyle WithOpacity(double opacity) =>
+        opacity is >= 0 and <= 1
+            ? this with { Opacity = opacity }
+            : throw new ArgumentOutOfRangeException(nameof(opacity));
+}
+
+public enum ThemeRole
+{
+    Primary,
+    Surface,
+    Background,
+    OnSurface,
+    MutedText,
+    Border,
+    Error,
+    Success
 }
 
 public sealed record EdgeInsets(double Left, double Top, double Right, double Bottom)

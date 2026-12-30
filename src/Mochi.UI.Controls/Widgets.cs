@@ -47,6 +47,19 @@ public static class Widgets
     /// <summary>Creates a <see cref="Spacer"/> with the specified dimensions.</summary>
     public static Spacer Spacer(double width = 0, double height = 0) => new(width, height);
 
+    public static Container Container(Widget? child = null) => new(child);
+
+    public static Grid Grid(int columns, double spacing = 12, params Widget[] children) =>
+        new(columns, spacing, children);
+
+    public static ListTile ListTile(
+        Widget title,
+        Widget? leading = null,
+        Widget? subtitle = null,
+        Widget? trailing = null,
+        Action? onClick = null) =>
+        new(leading, title, subtitle, trailing, onClick);
+
     // ── Display ─────────────────────────────────────────────
 
     /// <summary>Creates a <see cref="Text"/> widget.</summary>
@@ -257,12 +270,24 @@ public static class Widgets
         params string[] items) =>
         new(items, selectedIndex, onChanged);
 
+    public static NavigationBar NavigationBar(
+        int selectedIndex,
+        Action<int>? onChanged,
+        params NavigationItem[] items) =>
+        new((IReadOnlyList<NavigationItem>)items, selectedIndex, onChanged);
+
     /// <summary>Creates a <see cref="NavigationRail"/> widget.</summary>
     public static NavigationRail NavigationRail(
         int selectedIndex = 0,
         Action<int>? onChanged = null,
         params string[] items) =>
         new(items, selectedIndex, onChanged);
+
+    public static NavigationRail NavigationRail(
+        int selectedIndex,
+        Action<int>? onChanged,
+        params NavigationItem[] items) =>
+        new((IReadOnlyList<NavigationItem>)items, selectedIndex, onChanged);
 
     /// <summary>Creates an <see cref="AdaptiveNavigation"/> widget.</summary>
     public static AdaptiveNavigation AdaptiveNavigation(
@@ -271,6 +296,13 @@ public static class Widgets
         Action<int>? onChanged = null,
         params string[] items) =>
         new(items, selectedIndex, breakpoint, onChanged);
+
+    public static AdaptiveNavigation AdaptiveNavigation(
+        int selectedIndex,
+        double breakpoint,
+        Action<int>? onChanged,
+        params NavigationItem[] items) =>
+        new((IReadOnlyList<NavigationItem>)items, selectedIndex, breakpoint, onChanged);
 
     /// <summary>Creates a <see cref="Drawer"/> widget.</summary>
     public static Drawer Drawer(bool isOpen, params Widget[] children) =>

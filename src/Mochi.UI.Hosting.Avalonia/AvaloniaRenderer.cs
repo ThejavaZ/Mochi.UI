@@ -84,7 +84,14 @@ internal sealed partial class AvaloniaRenderer
                 Height = iconButton.Size,
                 FontSize = iconButton.Size * 0.55
             }.Also(button => button.Click += (_, _) => iconButton.OnClick()),
-            Column or Row or Box or Stack or ComponentView => new AControls.Canvas(),
+            Column or Row or Box or Stack or ComponentView or Grid =>
+                new AControls.Canvas(),
+            Container => new AControls.Border
+            {
+                Child = new AControls.Canvas()
+            },
+            ListTile tile => new AControls.Canvas().Also(canvas =>
+                canvas.PointerPressed += (_, _) => tile.OnClick?.Invoke()),
             Spacer => new AControls.Border(),
             TextField => new AControls.TextBox
             {
@@ -433,6 +440,7 @@ internal sealed partial class AvaloniaRenderer
 
         var native = ContentControl(root);
         RefreshThemeBrushes(element.Widget, root);
+        ApplyWidgetStyle(element.Widget, root);
 
         switch (element.Widget)
         {
@@ -483,6 +491,9 @@ internal sealed partial class AvaloniaRenderer
             case Box:
             case Stack:
             case ComponentView:
+            case Grid:
+            case Container:
+            case ListTile:
                 if (native is AControls.Panel panel)
                 {
                     UpdateChildren(panel, element);
@@ -1125,7 +1136,7 @@ internal sealed partial class AvaloniaRenderer
         bool horizontal) =>
         UpdateNavigationItems(
             panel,
-            navigationBar.EffectiveItems,
+            navigationBar.EffectiveNavigationItems,
             navigationBar.SelectedIndex,
             navigationBar.OnChanged);
 
@@ -1135,7 +1146,7 @@ internal sealed partial class AvaloniaRenderer
         bool horizontal) =>
         UpdateNavigationItems(
             panel,
-            navigationRail.EffectiveItems,
+            navigationRail.EffectiveNavigationItems,
             navigationRail.SelectedIndex,
             navigationRail.OnChanged);
 
@@ -1163,14 +1174,14 @@ internal sealed partial class AvaloniaRenderer
 
         UpdateNavigationItems(
             panel,
-            navigation.EffectiveItems,
+            navigation.EffectiveNavigationItems,
             navigation.SelectedIndex,
             navigation.OnChanged);
     }
 
     private void UpdateNavigationItems(
         AControls.Panel panel,
-        IReadOnlyList<string> items,
+        IReadOnlyList<NavigationItem> items,
         int selectedIndex,
         Action<int>? onChanged)
     {
@@ -1185,6 +1196,7 @@ internal sealed partial class AvaloniaRenderer
         for (var index = 0; index < items.Count; index++)
         {
             var itemIndex = index;
+            var item = items[index];
             var selected = index == selectedIndex;
             var pill = new AControls.Border
             {
@@ -1205,7 +1217,9 @@ internal sealed partial class AvaloniaRenderer
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new AControls.TextBlock
                 {
-                    Text = items[index],
+                    Text = item.Icon is { } icon
+                        ? $"{Glyph(icon)}  {item.Label}"
+                        : item.Label,
                     Foreground = selected
                         ? Brushes.White
                         : Brush(_theme.MutedText),
@@ -1217,7 +1231,11 @@ internal sealed partial class AvaloniaRenderer
                     VerticalAlignment = VerticalAlignment.Center
                 }
             };
-            pill.PointerPressed += (_, _) => onChanged?.Invoke(itemIndex);
+            pill.PointerPressed += (_, _) =>
+            {
+                onChanged?.Invoke(itemIndex);
+                item.OnClick?.Invoke();
+            };
             panel.Children.Add(pill);
         }
     }
