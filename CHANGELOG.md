@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cached text, buttons and text fields now refresh their colors when the
   runtime theme changes in either direction.
 - Default text no longer remains white after switching from dark to light mode.
+- Text now supports reusable typography styles, internal alignment, transforms,
+  letter spacing, line height, font families and decorations.
 
 ## [0.1.9] - 2026-12-29
 

@@ -9,6 +9,7 @@ using static Mochi.UI.Controls.Widgets;
 
 namespace Mochi.UI.Tests;
 
+[Collection("ThemeManager")]
 public sealed class ThemeManagerTests : IDisposable
 {
     public ThemeManagerTests()

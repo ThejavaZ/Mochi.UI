@@ -13,6 +13,7 @@ namespace Mochi.UI.Tests;
 /// Guards reactive theme updates (ADR-0007) on cached native controls such as
 /// the bottom navigation bar and app bar.
 /// </summary>
+[Collection("ThemeManager")]
 public sealed class ThemeNavigationBarTests : IDisposable
 {
     private readonly ThemeMode _original = ThemeManager.Current.Mode;

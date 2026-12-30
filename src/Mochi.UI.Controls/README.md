@@ -114,6 +114,26 @@ Text("Styled")
     .WithMaxLines(3);
 ```
 
+Text-specific typography is grouped in `TextStyle`, while `Modifier` still
+controls the widget's position and `WidgetStyle` controls shared visuals:
+
+```csharp
+Text("Dashboard")
+    .WithTextStyle(TextStyle.Default with
+    {
+        FontSize = 40,
+        Weight = FontWeight.Bold,
+        Alignment = TextAlignment.Center,
+        LetterSpacing = 0.5,
+        LineHeight = 1.25,
+        Transform = TextTransform.Uppercase,
+        Underline = true
+    });
+```
+
+`TextAlignment` aligns glyphs inside the text bounds; it is deliberately
+different from `Modifier.Center()`, which positions the widget in its parent.
+
 ### Icon
 
 Displays an icon:

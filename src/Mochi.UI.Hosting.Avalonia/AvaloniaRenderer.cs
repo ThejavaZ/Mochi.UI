@@ -446,9 +446,15 @@ internal sealed partial class AvaloniaRenderer
         switch (element.Widget)
         {
             case Text text when native is AControls.TextBlock textBlock:
-                textBlock.Text = text.Value;
-                textBlock.FontSize = text.FontSize;
-                textBlock.FontWeight = text.Weight switch
+                var typography = text.Typography ?? TextStyle.Default;
+                textBlock.Text = typography.Transform switch
+                {
+                    TextTransform.Uppercase => text.Value.ToUpperInvariant(),
+                    TextTransform.Lowercase => text.Value.ToLowerInvariant(),
+                    _ => text.Value
+                };
+                textBlock.FontSize = typography.FontSize ?? text.FontSize;
+                textBlock.FontWeight = (typography.Weight ?? text.Weight) switch
                 {
                     MFontWeight.Bold => AFontWeight.Bold,
                     MFontWeight.Light => AFontWeight.Light,
@@ -457,13 +463,16 @@ internal sealed partial class AvaloniaRenderer
                     MFontWeight.ExtraBold => AFontWeight.ExtraBold,
                     _ => AFontWeight.Normal
                 };
-                textBlock.FontStyle = text.Slant switch
+                textBlock.FontStyle = (typography.Slant ?? text.Slant) switch
                 {
                     MFontSlant.Italic => AFontStyle.Italic,
                     MFontSlant.Oblique => AFontStyle.Oblique,
                     _ => AFontStyle.Normal
                 };
-                var textColor = text.TextColor ?? _theme.Text;
+                var textColor = text.TextColor ??
+                    typography.Foreground ??
+                    ResolveStyleColor(null, typography.ForegroundRole) ??
+                    _theme.Text;
                 textBlock.Foreground = new SolidColorBrush(
                     Color.FromArgb(
                         textColor.Alpha,
@@ -473,12 +482,38 @@ internal sealed partial class AvaloniaRenderer
                 textBlock.TextWrapping = text.Overflow == MTextOverflow.Visible
                     ? ATextWrapping.Wrap
                     : ATextWrapping.NoWrap;
-                textBlock.TextAlignment = text.Layout.HorizontalAlignment switch
+                textBlock.TextAlignment = typography.Alignment switch
                 {
-                    LayoutAlignment.Center => TextAlignment.Center,
-                    LayoutAlignment.End => TextAlignment.Right,
-                    _ => TextAlignment.Left
+                    Mochi.UI.Controls.TextAlignment.Center => global::Avalonia.Media.TextAlignment.Center,
+                    Mochi.UI.Controls.TextAlignment.End => global::Avalonia.Media.TextAlignment.Right,
+                    _ => text.Layout.HorizontalAlignment switch
+                    {
+                        LayoutAlignment.Center => global::Avalonia.Media.TextAlignment.Center,
+                        LayoutAlignment.End => global::Avalonia.Media.TextAlignment.Right,
+                        _ => global::Avalonia.Media.TextAlignment.Left
+                    }
                 };
+                if (typography.LetterSpacing is { } letterSpacing)
+                {
+                    textBlock.LetterSpacing = letterSpacing;
+                }
+
+                if (typography.LineHeight is { } lineHeight)
+                {
+                    textBlock.LineHeight = textBlock.FontSize * lineHeight;
+                }
+
+                if (typography.FontFamily is { } fontFamily)
+                {
+                    textBlock.FontFamily = new FontFamily(fontFamily);
+                }
+
+                textBlock.TextDecorations =
+                    typography.Underline
+                        ? TextDecorations.Underline
+                        : typography.Strikethrough
+                            ? TextDecorations.Strikethrough
+                            : null;
                 textBlock.TextTrimming = text.Overflow switch
                 {
                     MTextOverflow.Ellipsis => ATextTrimming.CharacterEllipsis,

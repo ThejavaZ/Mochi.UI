@@ -34,6 +34,7 @@ public sealed record Text(string Value, double FontSize = 24) : Widget
 
     /// <summary>Gets the maximum number of lines to display, or null for unlimited.</summary>
     public int? MaxLines { get; init; }
+    public TextStyle? Typography { get; init; }
 
     /// <summary>Creates a copy with the specified font size.</summary>
     public Text WithFontSize(double size) => this with { FontSize = size };
@@ -52,6 +53,52 @@ public sealed record Text(string Value, double FontSize = 24) : Widget
 
     /// <summary>Creates a copy with the specified maximum lines.</summary>
     public Text WithMaxLines(int lines) => this with { MaxLines = lines };
+
+    public Text WithTextStyle(TextStyle style) => this with { Typography = style };
+
+    public Text WithTextAlignment(TextAlignment alignment) =>
+        this with { Typography = (Typography ?? TextStyle.Default) with { Alignment = alignment } };
+
+    public Text WithLetterSpacing(double spacing) =>
+        this with { Typography = (Typography ?? TextStyle.Default) with { LetterSpacing = spacing } };
+
+    public Text WithLineHeight(double height) =>
+        height > 0
+            ? this with { Typography = (Typography ?? TextStyle.Default) with { LineHeight = height } }
+            : throw new ArgumentOutOfRangeException(nameof(height));
+}
+
+public sealed record TextStyle
+{
+    public static TextStyle Default { get; } = new();
+
+    public double? FontSize { get; init; }
+    public FontWeight? Weight { get; init; }
+    public FontSlant? Slant { get; init; }
+    public UiColor? Foreground { get; init; }
+    public ThemeRole? ForegroundRole { get; init; }
+    public TextAlignment Alignment { get; init; } = TextAlignment.Start;
+    public double? LetterSpacing { get; init; }
+    public double? LineHeight { get; init; }
+    public string? FontFamily { get; init; }
+    public bool Underline { get; init; }
+    public bool Strikethrough { get; init; }
+    public TextTransform Transform { get; init; } = TextTransform.None;
+    public bool Selectable { get; init; }
+}
+
+public enum TextAlignment
+{
+    Start,
+    Center,
+    End
+}
+
+public enum TextTransform
+{
+    None,
+    Uppercase,
+    Lowercase
 }
 
 /// <summary>
