@@ -37,11 +37,35 @@ public sealed record Button(string Label, Action OnClick) : Widget
 /// <summary>
 /// A text input field with optional password mode.
 /// </summary>
-public sealed record TextField(
+public sealed partial record TextField(
     string Value = "",
     string Placeholder = "",
     Action<string>? OnChanged = null,
     bool IsPassword = false) : Widget;
+
+public enum InputKind
+{
+    Text,
+    Email,
+    Phone,
+    Number,
+    Multiline
+}
+
+public partial record TextField
+{
+    public string Label { get; init; } = "";
+    public string HelperText { get; init; } = "";
+    public string? ErrorText { get; init; }
+    public bool IsRequired { get; init; }
+    public bool IsEnabled { get; init; } = true;
+    public bool IsReadOnly { get; init; }
+    public InputKind InputKind { get; init; } = InputKind.Text;
+    public int? MaxLength { get; init; }
+
+    public TextField WithLabel(string label) => this with { Label = label };
+    public TextField WithError(string? error) => this with { ErrorText = error };
+}
 
 /// <summary>
 /// A password input field with optional reveal button.

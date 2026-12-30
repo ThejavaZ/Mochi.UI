@@ -47,6 +47,9 @@ public static class Widgets
     /// <summary>Creates a <see cref="Spacer"/> with the specified dimensions.</summary>
     public static Spacer Spacer(double width = 0, double height = 0) => new(width, height);
 
+    public static Form Form(FormController? controller = null, params Widget[] children) =>
+        new(controller, children);
+
     public static Container Container(Widget? child = null) => new(child);
 
     public static Grid Grid(int columns, double spacing = 12, params Widget[] children) =>

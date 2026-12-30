@@ -84,7 +84,7 @@ internal sealed partial class AvaloniaRenderer
                 Height = iconButton.Size,
                 FontSize = iconButton.Size * 0.55
             }.Also(button => button.Click += (_, _) => iconButton.OnClick()),
-            Column or Row or Box or Stack or ComponentView or Grid =>
+            Column or Row or Box or Stack or ComponentView or Grid or Form =>
                 new AControls.Canvas(),
             Container => new AControls.Border
             {
@@ -104,6 +104,7 @@ internal sealed partial class AvaloniaRenderer
                 Foreground = Brush(_theme.Text),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
+                AcceptsReturn = false,
                 SelectionBrush = Brush(_theme.Primary),
                 Focusable = true,
                 IsTabStop = true,
@@ -494,6 +495,7 @@ internal sealed partial class AvaloniaRenderer
             case Grid:
             case Container:
             case ListTile:
+            case Form:
                 if (native is AControls.Panel panel)
                 {
                     UpdateChildren(panel, element);
@@ -510,8 +512,17 @@ internal sealed partial class AvaloniaRenderer
                     textBox.Text = textField.Value;
                 }
 
-                textBox.PlaceholderText = textField.Placeholder;
+                textBox.PlaceholderText = string.IsNullOrWhiteSpace(textField.Label)
+                    ? textField.Placeholder
+                    : textField.Label;
                 textBox.PasswordChar = textField.IsPassword ? '•' : '\0';
+                textBox.IsEnabled = textField.IsEnabled;
+                textBox.IsReadOnly = textField.IsReadOnly;
+                textBox.MaxLength = textField.MaxLength ?? 0;
+                textBox.AcceptsReturn = textField.InputKind == InputKind.Multiline;
+                textBox.BorderBrush = textField.ErrorText is not null
+                    ? Brush(_theme.Error)
+                    : Brush(_theme.Border);
                 break;
             case PasswordField passwordField when native is AControls.Grid passwordGrid:
                 UpdatePasswordField(passwordGrid, element, passwordField);

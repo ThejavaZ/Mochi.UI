@@ -36,6 +36,7 @@ public static partial class LayoutEngine
             Container container => LayoutContainer(container, constraints, origin, insets),
             Grid grid => LayoutGrid(grid, constraints, origin, insets),
             ListTile tile => LayoutListTile(tile, constraints, origin, insets),
+            Form form => LayoutOverlay(form, constraints, origin, insets),
             Box box => LayoutOverlay(box, constraints, origin, insets),
             Stack stack => LayoutOverlay(stack, constraints, origin, insets),
             ComponentView componentView => LayoutComponentView(

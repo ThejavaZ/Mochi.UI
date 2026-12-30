@@ -97,3 +97,13 @@ return Form(
 back navigation, a summary page and no manual `Map<String, dynamic>` plumbing.
 The implementation must include field-state, validation, async cancellation,
 accessibility and wizard regression tests.
+
+### Implementation status
+
+The reusable foundation is implemented: `FormController`, typed
+`FormField<T>`, synchronous and asynchronous validation, cancellation-safe
+submission, `FormWizardController`, the `Form` composition widget and common
+`TextField` presentation properties. The complete `MyApp` migration remains
+the next integration sample: typed `Select<T>`, first-invalid-field focus,
+and host-level accessibility/error announcement are still required to close
+the full exit criteria.
