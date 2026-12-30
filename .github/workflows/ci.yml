@@ -8,10 +8,12 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         dotnet-version: ['10.0.x']
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout
@@ -29,6 +31,7 @@ jobs:
         run: dotnet build Mochi.slnx --configuration Release --no-restore
 
       - name: Test with coverage
+        shell: bash
         run: |
           dotnet test Mochi.slnx --configuration Release --no-build \
             --verbosity normal \
@@ -37,6 +40,7 @@ jobs:
             --logger "trx;LogFileName=test-results.trx"
 
       - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
@@ -44,6 +48,7 @@ jobs:
           retention-days: 7
 
       - name: Pack
+        if: matrix.os == 'ubuntu-latest'
         run: |
           mkdir -p artifacts/nuget
           for project in src/Mochi.UI.Core src/Mochi.UI.Runtime src/Mochi.UI.Controls src/Mochi.UI.Layout src/Mochi.UI.Navigation src/Mochi.UI.MVVM src/Mochi.UI.Animation src/Mochi.UI.HotReload src/Mochi.UI.Hosting.Avalonia src/Mochi.CLI; do
@@ -51,6 +56,7 @@ jobs:
           done
 
       - name: Upload NuGet packages
+        if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: nuget-packages

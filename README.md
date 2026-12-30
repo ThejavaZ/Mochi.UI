@@ -68,12 +68,12 @@ mochi run
 - **MVVM** — Optional ViewModel, commands, validation, and source generators.
 - **Navigation** — Routes, parameters, guards, transitions, deep links.
 - **Layout Engine** — Own constraint-based layout system.
-- **Theming** — Light and dark themes with design tokens.
+- **Theming** — Reactive light, dark and system themes with design tokens.
 - **Animations** — Fade, slide, scale with easing functions.
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
 - **Accessibility** — Focus management, screen reader support, focus traps.
 - **Error Boundaries** — Isolate widget failures.
-- **CLI** — `mochi` command-line tool with 17 commands.
+- **CLI** — `mochi` command-line tool with 20 commands.
 - **No XAML** — Everything in pure C#.
 
 ## MVVM with Attributes
@@ -101,24 +101,30 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 
 ## CLI Commands
 
-| Command | Description |
-|---------|-------------|
-| `mochi new <name>` | Create project |
-| `mochi run` | Run project |
-| `mochi dev` | Run with hot reload |
-| `mochi build` | Build project |
-| `mochi test` | Run tests |
-| `mochi clean` | Clean bin/obj |
-| `mochi add <pkg>` | Add NuGet dependency |
-| `mochi remove <pkg>` | Remove NuGet dependency |
-| `mochi make:component <name>` | Generate component |
-| `mochi make:page <name>` | Generate page |
-| `mochi make:viewmodel <name>` | Generate ViewModel |
-| `mochi analyze` | Code analysis |
-| `mochi format` | Format code |
-| `mochi publish` | Pack for NuGet |
-| `mochi doctor` | Diagnose environment |
-| `mochi version` | Show version |
+| Command | Alias | Description |
+|---------|-------|-------------|
+| `mochi new <name>` | `create` | Create project (`--template`, `--theme`, `--namespace`, `--no-readme`) |
+| `mochi run` | | Run project |
+| `mochi dev` | | Run with hot reload |
+| `mochi build` | | Build project |
+| `mochi test` | | Run tests |
+| `mochi clean` | | Clean bin/obj |
+| `mochi add <pkg>` | | Add NuGet dependency |
+| `mochi remove <pkg>` | | Remove NuGet dependency |
+| `mochi make:page <name>` | `mp` | Generate page (`-o, --output`) |
+| `mochi make:component <name>` | `mco` | Generate component (`-o, --output`) |
+| `mochi make:viewmodel <name>` | `make:vm`, `mvm` | Generate ViewModel (`-o, --output`) |
+| `mochi make:model <name>` | `mm` | Generate plain domain/UI model (`-o, --output`) |
+| `mochi make:all <name>` | | Generate Page + ViewModel + Model |
+| `mochi analyze` | | Code analysis (`--layout` checks layout hazards) |
+| `mochi format` | | Format code |
+| `mochi publish` | | Pack for NuGet |
+| `mochi doctor` | | Diagnose environment (incl. mixed package versions) |
+| `mochi version` | | Show version |
+| `mochi list` | | List available commands |
+| `mochi tree` | | Show project file tree |
+
+Generated files never overwrite existing files and return a non-zero exit code when they would.
 
 ## NuGet Packages
 
@@ -131,6 +137,7 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 | [Mochi.UI.Navigation](https://www.nuget.org/packages/Mochi.UI.Navigation) | Routes, stack, transitions |
 | [Mochi.UI.MVVM](https://www.nuget.org/packages/Mochi.UI.MVVM) | ObservableObject, commands, validation |
 | [Mochi.UI.Animation](https://www.nuget.org/packages/Mochi.UI.Animation) | Animations, easing, gestures |
+| [Mochi.UI.HotReload](https://www.nuget.org/packages/Mochi.UI.HotReload) | Hot reload server, client and state persistence |
 | [Mochi.UI.Hosting.Avalonia](https://www.nuget.org/packages/Mochi.UI.Hosting.Avalonia) | Temporary Avalonia backend |
 | [Mochi.CLI](https://www.nuget.org/packages/Mochi.CLI) | Command-line tool |
 
@@ -139,8 +146,8 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 ```
 Mochi.UI/
 ├── src/
-│   ├── Mochi.UI.Core/              # Widget, Component, Geometry, Themes, Accessibility
-│   ├── Mochi.UI.Runtime/           # State, lifecycle, element tree, error boundaries
+│   ├── Mochi.UI.Core/              # Widget, Geometry, Themes, ThemeManager, StatePersistence, Accessibility
+│   ├── Mochi.UI.Runtime/           # Components/, Hooks/, Elements/, State/
 │   ├── Mochi.UI.Controls/          # UI widgets organized by category
 │   │   ├── Enums/                  # FontWeight, IconKind, ButtonVariant, etc.
 │   │   ├── Layout/                 # Column, Row, Box, Stack, Spacer
@@ -149,14 +156,15 @@ Mochi.UI/
 │   │   ├── Feedback/               # Card, Dialog, Alert, Snackbar, etc.
 │   │   ├── Navigation/             # Scaffold, AppBar, FAB, NavigationBar, etc.
 │   │   └── Widgets.cs              # Factory methods
-│   ├── Mochi.UI.Layout/            # Constraint-based layout engine
+│   ├── Mochi.UI.Layout/            # Constraint-based parent-local layout engine
 │   ├── Mochi.UI.Navigation/        # Routes, stack, guards, transitions
 │   ├── Mochi.UI.MVVM/              # ObservableObject, commands, validation
 │   ├── Mochi.UI.MVVM.Generators/   # Source generators
 │   ├── Mochi.UI.Animation/         # Animations, easing, gestures
-│   ├── Mochi.UI.Hosting.Avalonia/  # Temporary Avalonia backend
-│   └── Mochi.CLI/                  # mochi command-line tool
-├── samples/                        # 15 example applications
+│   ├── Mochi.UI.HotReload/         # Hot reload server, client
+│   ├── Mochi.UI.Hosting.Avalonia/  # Rendering/, Layout/, temporary backend
+│   └── Mochi.CLI/                  # Commands/, Generators/, Output/, Project/, Templates/
+├── samples/                        # 13 example applications
 ├── tests/                          # xUnit test suite
 ├── docs/                           # Architecture, guides, API reference
 ├── assets/branding/                # Logos and brand assets
@@ -218,7 +226,8 @@ Platform              Windowing, Input, DPI, Clipboard
 dotnet test Mochi.slnx
 ```
 
-**142 tests** covering widgets, runtime, layout, navigation, MVVM, animations, and accessibility.
+**193 tests** covering widgets, runtime hooks and lifecycle, layout containment,
+navigation, MVVM, animations, accessibility, reactive themes and CLI end-to-end flows.
 
 ## Roadmap
 

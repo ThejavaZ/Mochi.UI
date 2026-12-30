@@ -25,16 +25,27 @@ public abstract class Component
 {
     public event Action? Invalidated;
     public bool IsMounted { get; }
+    public bool IsAnimating { get; }
+    public string? PersistenceKeyPrefix { get; init; }
 
     public abstract Widget Build();
 
-    protected State<T> UseState<T>(T initialValue);
-    protected void RequestRebuild();
+    public State<T> UseState<T>(T initialValue);
+    public Widget Rebuild();
+    public void RequestRebuild();
 
     public void Mount();
-    public void Unmount();
+    public void Unmount();   // preserves hooks and state
+    public void Destroy();   // cancels animations, clears hooks and persisted keys
+
+    public static void EnableStatePersistence(StatePersistence? persistence = null);
+    public static void DisableStatePersistence();
+    public static void ClearPersistedState();
 }
 ```
+
+See [ADR-0008](../adr/0008-hook-context-and-component-lifecycle.md) for the
+`HookContext` separation and lifecycle policy.
 
 ## State
 

@@ -15,7 +15,7 @@ Verify installation:
 
 ```bash
 mochi version
-# Mochi CLI 0.1.0
+# Mochi CLI 0.1.8
 ```
 
 ## Create a Project

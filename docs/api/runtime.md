@@ -2,10 +2,10 @@
 
 ## UseState
 
-Creates reactive local state.
+Creates or retrieves reactive local state managed by `HookContext`.
 
 ```csharp
-protected State<T> UseState<T>(T initialValue);
+public State<T> UseState<T>(T initialValue);
 ```
 
 ### Example
@@ -24,12 +24,29 @@ public override Widget Build()
 - Call order must be stable across builds
 - Each call creates a separate slot
 
+## HookContext
+
+Owns the state slots and cursor for a component. Slots are keyed by call order
+and preserved across `Rebuild()`; `Destroy()` clears them.
+
+```csharp
+public sealed class HookContext
+{
+    public int SlotCount { get; }
+    public int NextIndex();
+    public T GetOrCreate<T>(int index, Func<T> create) where T : notnull;
+    public void ResetCursor();
+    public void Clear();
+}
+```
+
 ## Component Lifecycle
 
 ```csharp
 public abstract class Component
 {
     public bool IsMounted { get; }
+    public bool IsAnimating { get; }
 
     public abstract Widget Build();
 
@@ -37,8 +54,9 @@ public abstract class Component
     protected virtual void OnUnmount() { }
 
     public void Mount();
-    public void Unmount();
-    protected void RequestRebuild();
+    public void Unmount();   // preserves hooks/state (e.g. tab switching)
+    public void Destroy();   // cancels animations, releases hooks/persisted state
+    public void RequestRebuild();
 }
 ```
 
@@ -48,7 +66,8 @@ public abstract class Component
 2. `Build()` — Called on every rebuild
 3. `OnMount()` — Custom mount logic
 4. `OnUnmount()` — Custom unmount logic
-5. `Unmount()` — Component removed from tree
+5. `Unmount()` — Detached from tree; hooks and state are preserved
+6. `Destroy()` — Permanent destruction; animations cancelled and hooks cleared
 
 ## Scheduler
 

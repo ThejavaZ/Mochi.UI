@@ -10,7 +10,7 @@ Mochi uses [Semantic Versioning](https://semver.org/):
 - **Minor** (`0.2.0`) — New features, backward compatible
 - **Patch** (`0.1.1`) — Bug fixes, backward compatible
 
-Current version: `0.1.0`
+Current version: `0.1.8`
 
 ## Release Steps
 

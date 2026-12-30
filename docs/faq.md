@@ -16,7 +16,7 @@ API, reactive state, layout engine, and developer experience.
 
 ### Is Mochi production-ready?
 
-Mochi is in active development (v0.1.0). The core is stable for building
+Mochi is in active development (v0.1.8). The core is stable for building
 applications, but some features like hot reload and the custom renderer are
 still in progress.
 

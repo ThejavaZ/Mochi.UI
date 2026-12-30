@@ -1,8 +1,41 @@
 # Theming
 
-Mochi provides a token-based theming system with built-in light and dark themes.
+Mochi provides a token-based, **reactive** theming system with light, dark and
+system modes. See [ADR-0007](../adr/0007-reactive-theme-management.md).
 
-## Built-in Themes
+## Theme Modes
+
+```csharp
+MochiApplication.Create()
+    .UseTheme(ThemeMode.Light)    // or ThemeMode.Dark / ThemeMode.System
+    .Run<MainWindow>();
+```
+
+`ThemeMode.System` follows the OS preference **live** — no restart required.
+
+### Runtime switching (one line)
+
+`ThemeManager.Current` coordinates the whole tree. Change `Mode` from any page,
+component or ViewModel; the host subscribes once and re-renders the entire UI
+(AppBar, Cards, Buttons, Navigation, window background):
+
+```csharp
+ThemeManager.Current.Mode =
+    isDark.Value ? ThemeMode.Dark : ThemeMode.Light;
+
+// Follow the OS again:
+ThemeManager.Current.Mode = ThemeMode.System;
+
+// Current resolved tokens:
+var isDark = ThemeManager.Current.IsDark;
+var tokens = ThemeManager.Current.Resolved;
+```
+
+The generated Settings page uses exactly this API — no per-page subscriptions.
+
+## Static Theme Override
+
+`UseTheme(ThemeData)` is still available for a fixed startup theme:
 
 ```csharp
 MochiApplication.Create()
@@ -102,16 +135,14 @@ Card(Text("Content"))
         .Background(theme.Surface));
 ```
 
-## Dark Mode Detection
+## Theme Detection
 
 ```csharp
 public sealed class MyPage : Component
 {
     public override Widget Build()
     {
-        // Use different content based on theme
-        var isDark = ThemeData.Dark.IsDark;
-
+        var isDark = ThemeManager.Current.IsDark;
         return Text(isDark ? "Dark mode" : "Light mode");
     }
 }
@@ -119,23 +150,20 @@ public sealed class MyPage : Component
 
 ## Theme Switching
 
-```csharp
-public sealed class AppShell : Component
-{
-    private readonly State<ThemeData> _theme = UseState(ThemeData.Dark);
+Do **not** store the theme in local `UseState` — local state only rebuilds the
+widget tree, not the host's theme tokens. Use `ThemeManager.Current.Mode`:
 
-    public override Widget Build()
-    {
-        return Column(
-            Button("Toggle Theme", () =>
-                _theme.Value = _theme.Value.IsDark
-                    ? ThemeData.Default
-                    : ThemeData.Dark),
-            // ... rest of app
-        );
-    }
-}
+```csharp
+Switch(
+    ThemeManager.Current.IsDark,
+    "",
+    value => ThemeManager.Current.Mode =
+        value ? ThemeMode.Dark : ThemeMode.Light);
 ```
+
+`ThemeManager.Changed` is raised when the resolved theme changes; the host
+updates `RequestedThemeVariant`, the window background and triggers a full
+rebuild automatically.
 
 ## Best Practices
 
