@@ -30,7 +30,7 @@ Each ADR follows this structure:
 | [0008](0008-hook-context-and-component-lifecycle.md) | Hook Context and Component Lifecycle | Proposed |
 | [0009](0009-pragmatic-solid-policy.md) | Pragmatic SOLID Policy | Proposed |
 | [0010](0010-convention-based-navigation.md) | Convention-Based Navigation and CLI Registration | Accepted |
-| [0011](0011-effect-hooks-and-services.md) | Effect Hooks and Lightweight Services | Proposed |
+| [0011](0011-effect-hooks-and-services.md) | Effect Hooks and Lightweight Services | Accepted |
 | [0012](0012-core-container-and-view-widgets.md) | Core Container and View Widget Set | Accepted |
 | [0013](0013-widget-catalog-wpf-reference.md) | Widget Catalog — WPF/Flutter Reference Inventory | Proposed |
 

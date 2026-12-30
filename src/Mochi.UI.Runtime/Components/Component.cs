@@ -7,6 +7,7 @@ public abstract class Component
 {
     private static StatePersistence _persistence = new();
     private static bool _persistenceEnabled;
+    public static ServiceRegistry Services { get; } = new();
 
     private CancellationTokenSource? _animationCts;
 
@@ -123,10 +124,57 @@ public abstract class Component
         });
     }
 
+    /// <summary>
+    /// Runs an effect after the current build when its dependencies change.
+    /// The returned action is called before the next run and on destruction.
+    /// </summary>
+    public void UseEffect(
+        Func<Action?> effect,
+        params object?[] dependencies)
+    {
+        var index = Hooks.NextIndex();
+        Hooks.RegisterEffect(index, effect, dependencies);
+    }
+
+    public void UseEffect(Action effect, params object?[] dependencies) =>
+        UseEffect(() =>
+        {
+            effect();
+            return null;
+        }, dependencies);
+
+    /// <summary>Returns a stable mutable reference without invalidating the component.</summary>
+    public Ref<T> UseRef<T>(T initialValue)
+    {
+        var index = Hooks.NextIndex();
+        return Hooks.GetOrCreate(index, () => new Ref<T>(initialValue));
+    }
+
+    /// <summary>Memoizes a value until one of its dependencies changes.</summary>
+    public T UseMemo<T>(Func<T> compute, params object?[] dependencies)
+    {
+        ArgumentNullException.ThrowIfNull(compute);
+        var index = Hooks.NextIndex();
+        var slot = Hooks.GetOrCreate(index, () => new MemoSlot<T>());
+        if (!slot.Initialized ||
+            !DependenciesEqual(slot.Dependencies, dependencies))
+        {
+            slot.Value = compute();
+            slot.Dependencies = dependencies.ToArray();
+            slot.Initialized = true;
+        }
+
+        return slot.Value!;
+    }
+
+    public T UseService<T>() where T : notnull => Services.GetRequired<T>();
+
     public Widget Rebuild()
     {
         Hooks.ResetCursor();
-        return Build();
+        var widget = Build();
+        Hooks.RunEffects();
+        return widget;
     }
 
     public void RequestRebuild()
@@ -198,5 +246,18 @@ public abstract class Component
 
             cts.Dispose();
         }
+    }
+
+    private static bool DependenciesEqual(
+        IReadOnlyList<object?> left,
+        IReadOnlyList<object?> right) =>
+        left.Count == right.Count &&
+        left.Zip(right).All(pair => Equals(pair.First, pair.Second));
+
+    private sealed class MemoSlot<T>
+    {
+        public T? Value { get; set; }
+        public IReadOnlyList<object?> Dependencies { get; set; } = [];
+        public bool Initialized { get; set; }
     }
 }

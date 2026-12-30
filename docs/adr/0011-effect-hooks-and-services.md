@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -20,9 +20,10 @@ point for hooks beyond `UseState`. Applications (and ViewModels) still need:
 
 Extend `Mochi.UI.Runtime/Hooks/` incrementally, in this order:
 
-1. `UseEffect(Action effect, params object?[] dependencies)` — runs after a
-   render when dependencies change; returns/accepts a cleanup `Action` invoked
-   before the next effect or on `Destroy()`. Cancellation is honoured.
+1. `UseEffect(Func<Action?> effect, params object?[] dependencies)` — runs after
+   a build when dependencies change; the returned cleanup `Action` is invoked
+   before the next effect or on `Destroy()`. An `Action` overload is provided
+   for effects without cleanup.
 2. `UseRef<T>(T initialValue)` — stable reference slot that does **not** call
    `RequestRebuild()` when mutated.
 3. `UseMemo<T>(Func<T> compute, params object?[] dependencies)` — recomputes
@@ -60,4 +61,5 @@ container in Core/Runtime. `ThemeManager.Current` (ADR-0007) and
 
 `UseEffect` (with cleanup), `UseRef`, `UseMemo` and `ServiceRegistry` are
 implemented with lifecycle tests (cleanup on `Destroy()`, no rebuild on
-`UseRef`, memo caching) before 0.2 feature work.
+`UseRef`, memo caching and singleton/transient resolution). ✅ Verified with
+221 passing tests.

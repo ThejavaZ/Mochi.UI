@@ -36,13 +36,67 @@ public sealed class HookContext
         return value;
     }
 
+    internal void RegisterEffect(
+        int index,
+        Func<Action?> effect,
+        IReadOnlyList<object?> dependencies)
+    {
+        var slot = GetOrCreate(index, () => new EffectSlot());
+        if (!slot.HasDependencies || !DependenciesEqual(slot.Dependencies, dependencies))
+        {
+            slot.Dependencies = dependencies.ToArray();
+            slot.Effect = effect;
+            slot.Pending = true;
+        }
+        else
+        {
+            slot.Effect = effect;
+        }
+    }
+
+    internal void RunEffects()
+    {
+        foreach (var slot in _slots.OfType<EffectSlot>())
+        {
+            if (!slot.Pending)
+            {
+                continue;
+            }
+
+            slot.Cleanup?.Invoke();
+            slot.Cleanup = slot.Effect?.Invoke();
+            slot.Pending = false;
+            slot.HasDependencies = true;
+        }
+    }
+
     /// <summary>Resets the cursor before a new Build() pass.</summary>
     public void ResetCursor() => _cursor = 0;
 
     /// <summary>Releases all hook slots (used on permanent destroy).</summary>
     public void Clear()
     {
+        foreach (var slot in _slots.OfType<EffectSlot>())
+        {
+            slot.Cleanup?.Invoke();
+        }
+
         _slots.Clear();
         _cursor = 0;
+    }
+
+    private static bool DependenciesEqual(
+        IReadOnlyList<object?> left,
+        IReadOnlyList<object?> right) =>
+        left.Count == right.Count &&
+        left.Zip(right).All(pair => Equals(pair.First, pair.Second));
+
+    private sealed class EffectSlot
+    {
+        public IReadOnlyList<object?> Dependencies { get; set; } = [];
+        public Func<Action?>? Effect { get; set; }
+        public Action? Cleanup { get; set; }
+        public bool HasDependencies { get; set; }
+        public bool Pending { get; set; }
     }
 }
