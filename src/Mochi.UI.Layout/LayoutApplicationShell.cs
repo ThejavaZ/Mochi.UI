@@ -25,6 +25,9 @@ public static partial class LayoutEngine
         var height = double.IsInfinity(constraints.MaxHeight)
             ? 600
             : constraints.MaxHeight;
+        // Slot positions are expressed as parent-local Bounds on the child
+        // LayoutNodes. Children inside each slot are measured locally, so
+        // passing an origin into LayoutWidget would only be overwritten.
         var children = new List<LayoutNode>();
         var topHeight = scaffold.TopBar is null ? 0 : 56;
         var desktopRail = scaffold.BottomBar is AdaptiveNavigation adaptive &&
@@ -39,7 +42,7 @@ public static partial class LayoutEngine
             var top = LayoutWidget(
                 scaffold.TopBar,
                 new Constraints(width, width, topHeight, topHeight),
-                new Offset(0, 0));
+                Offset.Zero);
             children.Add(top with
             {
                 Bounds = new Rect(0, 0, width, topHeight)
@@ -49,7 +52,7 @@ public static partial class LayoutEngine
         var body = LayoutWidget(
             scaffold.Body,
             new Constraints(bodyWidth, bodyWidth, bodyHeight, bodyHeight),
-            new Offset(railWidth, topHeight));
+            Offset.Zero);
         children.Add(body with
         {
             Bounds = new Rect(railWidth, topHeight, bodyWidth, bodyHeight)
@@ -61,7 +64,7 @@ public static partial class LayoutEngine
             var fab = LayoutWidget(
                 scaffold.Fab,
                 new Constraints(fabSize, fabSize, fabSize, fabSize),
-                new Offset(bodyWidth - fabSize - 24, height - bottomHeight - fabSize - 24));
+                Offset.Zero);
             children.Add(fab with
             {
                 Bounds = new Rect(
@@ -84,7 +87,7 @@ public static partial class LayoutEngine
                     navigationWidth,
                     navigationHeight,
                     navigationHeight),
-                new Offset(0, navigationY));
+                Offset.Zero);
             children.Add(bottom with
             {
                 Bounds = new Rect(0, navigationY, navigationWidth, navigationHeight)
@@ -96,7 +99,7 @@ public static partial class LayoutEngine
             var drawer = LayoutWidget(
                 scaffold.SideDrawer,
                 new Constraints(280, 280, bodyHeight, bodyHeight),
-                new Offset(0, topHeight));
+                Offset.Zero);
             children.Add(drawer with
             {
                 Bounds = new Rect(0, topHeight, 280, bodyHeight)

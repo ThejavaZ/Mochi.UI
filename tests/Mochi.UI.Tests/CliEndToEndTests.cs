@@ -1,0 +1,90 @@
+using Mochi.CLI;
+
+namespace Mochi.UI.Tests;
+
+/// <summary>
+/// End-to-end CLI regression: drives the real command tree (no local swaps)
+/// to verify project creation, generation, namespaces and non-overwrite.
+/// </summary>
+[Collection("CliCurrentDirectory")]
+public sealed class CliEndToEndTests : IDisposable
+{
+    private readonly string _originalDirectory = Directory.GetCurrentDirectory();
+    private readonly string _root =
+        Path.Combine(Path.GetTempPath(), "mochi-e2e", Guid.NewGuid().ToString("N"));
+
+    public CliEndToEndTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        Directory.SetCurrentDirectory(_originalDirectory);
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, true);
+        }
+    }
+
+    [Fact]
+    public async Task new_and_make_commands_produce_a_buildable_structure()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+
+        var parse = root.Parse(
+            ["new", "E2EApp", "--template", "counter", "--theme", "system"]);
+        var newExit = await parse.InvokeAsync();
+
+        Assert.True(newExit == 0, "mochi new failed");
+
+        var appDir = Path.Combine(_root, "E2EApp");
+        Assert.True(File.Exists(Path.Combine(appDir, "E2EApp.csproj")));
+        Assert.True(File.Exists(Path.Combine(appDir, "README.md")));
+        Assert.True(File.Exists(Path.Combine(appDir, "MainWindow.cs")));
+        Assert.True(File.Exists(Path.Combine(appDir, "Pages", "CounterPage.cs")));
+        Assert.True(File.Exists(Path.Combine(appDir, "Pages", "SettingsPage.cs")));
+
+        var csproj = File.ReadAllText(Path.Combine(appDir, "E2EApp.csproj"));
+        Assert.Contains($"Version=\"{VersionResolver.Current}\"", csproj);
+        Assert.Contains(".UseTheme(ThemeMode.System)", File.ReadAllText(Path.Combine(appDir, "Program.cs")));
+        Assert.Contains("namespace E2EApp;", File.ReadAllText(Path.Combine(appDir, "MainWindow.cs")));
+        Assert.Contains("namespace E2EApp.Pages;", File.ReadAllText(Path.Combine(appDir, "Pages", "CounterPage.cs")));
+
+        Directory.SetCurrentDirectory(appDir);
+
+        Assert.Equal(0, await root.Parse(
+            ["make:vm", "UserViewModel", "-o", "ViewModels/Users"]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["mm", "User"]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["mp", "Home"]).InvokeAsync());
+
+        Assert.Contains(
+            "namespace E2EApp.ViewModels.Users;",
+            File.ReadAllText(Path.Combine(appDir, "ViewModels", "Users", "UserViewModel.cs")));
+        Assert.Contains(
+            "namespace E2EApp.Models;",
+            File.ReadAllText(Path.Combine(appDir, "Models", "User.cs")));
+        Assert.Contains(
+            "namespace E2EApp.Pages;",
+            File.ReadAllText(Path.Combine(appDir, "Pages", "Home.cs")));
+
+        // Never overwrite an existing file and return a non-zero exit code.
+        var homeFile = Path.Combine(appDir, "Pages", "Home.cs");
+        var content = File.ReadAllText(homeFile);
+        var repeatExit = await root.Parse(["mp", "Home"]).InvokeAsync();
+        Assert.NotEqual(0, repeatExit);
+        Assert.Equal(content, File.ReadAllText(homeFile));
+    }
+
+    [Fact]
+    public async Task extra_commands_run_without_errors()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+
+        Assert.Equal(0, await root.Parse(["new", "InspectApp"]).InvokeAsync());
+        Directory.SetCurrentDirectory(Path.Combine(_root, "InspectApp"));
+
+        Assert.Equal(0, await root.Parse(["list"]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["tree"]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["analyze", "--layout"]).InvokeAsync());
+    }
+}
