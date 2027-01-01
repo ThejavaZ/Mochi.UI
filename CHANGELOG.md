@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.11] - 2027-01-01
+
+### Added
+- Seven design-system presets: Fluent, Material3, Cupertino, Classic95,
+  ClassicXP, Aero and RetroMono.
+- Live `DesignManager` switching and the `DesignGallery` sample.
+- `CultureManager`, `UseCulture(...)` and generated `.resx` resource accessors.
+- `MochiApplication` host controls: `Current`, `Reload`, `Exit`, `Restart`,
+  `Minimize`, `Restore` and `Activate`.
+- Progressive `simple`, `feature-based` and `clean` architecture generation.
+- `RelayCommand` support for non-void synchronous methods.
+
+### Fixed
+- Reliable root invalidation after hot-reload rebuilds.
+- AppBar action ownership during rebuilds.
+- ScrollView/ListView child layout and rendering.
+- Adaptive navigation rail sizing.
+- Alert and tooltip theme contrast.
+- TextField and PasswordField state preservation across resize/rebuild.
+- Password reveal control integrated into the input surface.
+- Built-in icons replaced with centered vector geometries.
+- RelayCommand generator no longer silently ignores methods returning `bool`
+  or another synchronous value.
+
+### Quality
+- Added DesignGallery, localization, widget stability and MVVM generator
+  regression coverage.
+- Full suite: 244 tests passing.
+
 ## [0.1.10] - 2026-12-31
 
 ### Added

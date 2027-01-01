@@ -260,7 +260,7 @@ Platform              Windowing, Input, DPI, Clipboard
 dotnet test Mochi.slnx
 ```
 
-**243 tests** covering widgets, typography, form state, runtime hooks and
+**244 tests** covering widgets, typography, form state, runtime hooks and
 lifecycle, layout containment, navigation, MVVM, animations, accessibility,
 reactive themes, assets and CLI end-to-end flows.
 
