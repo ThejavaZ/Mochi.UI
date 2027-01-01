@@ -52,7 +52,8 @@ public sealed class ThemeNavigationBarTests : IDisposable
             ((ISolidColorBrush)navBarBrush!).Color);
 
         var selected = FindNavPills(native)
-            .First(p => p.Child is TextBlock t && t.Text == "Counter");
+            .First(p => p.GetVisualDescendants().OfType<TextBlock>()
+                .Any(t => t.Text == "Counter"));
         Assert.Equal(
             Color.FromRgb(111, 168, 255),
             ((ISolidColorBrush)selected.Background!).Color);
@@ -64,7 +65,7 @@ public sealed class ThemeNavigationBarTests : IDisposable
         var list = new List<Avalonia.Controls.Border>();
         void Walk(Avalonia.Controls.Control c)
         {
-            if (c is Avalonia.Controls.Border { CornerRadius: { TopLeft: 16 } } b)
+            if (c is Avalonia.Controls.Border { CornerRadius: { TopLeft: 12 } } b)
             {
                 list.Add(b);
             }
@@ -91,7 +92,8 @@ public sealed class ThemeNavigationBarTests : IDisposable
             }
             else if (control is Avalonia.Controls.StackPanel barPanel &&
                      barPanel.Children.OfType<Avalonia.Controls.Border>()
-                         .Any(p => p.Child is TextBlock t && t.Text == "Counter"))
+                         .Any(p => p.GetVisualDescendants().OfType<TextBlock>()
+                             .Any(t => t.Text == "Counter")))
             {
                 navBar = barPanel.Background;
             }

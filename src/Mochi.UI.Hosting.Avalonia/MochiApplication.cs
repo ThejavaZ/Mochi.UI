@@ -66,6 +66,12 @@ public sealed class MochiApplicationBuilder
         return this;
     }
 
+    public MochiApplicationBuilder UseDesignSystem(DesignSystem system)
+    {
+        DesignManager.Current.System = system;
+        return this;
+    }
+
     public MochiApplicationBuilder UseWindow(Action<WindowOptions> configure)
     {
         configure(_windowOptions);
@@ -196,6 +202,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _component.Mount();
         _elementTree.SubtreeInvalidated += ScheduleRebuild;
         ThemeManager.Current.Changed += OnThemeChanged;
+        DesignManager.Current.Changed += OnDesignChanged;
         ActualThemeVariantChanged += (_, _) =>
             ThemeManager.Current.RefreshSystemPreference();
         _elementTree.Mount(_component.Rebuild());
@@ -217,6 +224,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _window.Closed += (_, _) =>
         {
             ThemeManager.Current.Changed -= OnThemeChanged;
+            DesignManager.Current.Changed -= OnDesignChanged;
             _hotReloadServer?.Stop();
             _elementTree.Unmount();
             _component.Unmount();
@@ -256,9 +264,18 @@ internal sealed class AvaloniaApp<TComponent> : Application
             ApplyRequestedThemeVariant(theme);
             if (_window is not null)
             {
-                _window.Background = ToBrush(theme.Background);
+                _window.Background = ToBrush(DesignManager.Current.Resolved.Background);
             }
 
+            ScheduleRebuild();
+        });
+    }
+
+    private void OnDesignChanged(DesignSystem _)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            ApplyRequestedThemeVariant(DesignManager.Current.Resolved);
             ScheduleRebuild();
         });
     }

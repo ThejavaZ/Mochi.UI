@@ -7,6 +7,7 @@
     <Project Path="samples/Controls/Controls.csproj" />
     <Project Path="samples/Counter/Counter.csproj" />
     <Project Path="samples/Dashboard/Dashboard.csproj" />
+    <Project Path="samples/DesignGallery/DesignGallery.csproj" />
     <Project Path="samples/Flow/Flow.csproj" />
     <Project Path="samples/HelloWorld/HelloWorld.csproj" />
     <Project Path="samples/Layout/Layout.csproj" />

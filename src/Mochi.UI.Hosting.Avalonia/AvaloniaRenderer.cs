@@ -25,7 +25,8 @@ internal sealed partial class AvaloniaRenderer
 {
     // Theme tokens are resolved live from ThemeManager so a runtime theme
     // change re-renders the whole tree with new colors without a restart.
-    private ThemeData _theme => ThemeManager.Current.Resolved;
+    private ThemeData _theme => DesignManager.Current.Resolved;
+    private DesignTokens _tokens => DesignManager.Current.Tokens;
     private readonly Dictionary<Element, AControls.Control> _controls = [];
     private readonly Dictionary<Element, bool> _passwordVisibility = [];
     private readonly Dictionary<Element, string> _fieldValues = [];
@@ -82,7 +83,7 @@ internal sealed partial class AvaloniaRenderer
                 Width = iconButton.Size,
                 Height = iconButton.Size,
                 Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(_tokens.RadiusMedium),
                 Background = Brushes.Transparent,
                 Foreground = Brush(_theme.Text),
                 HorizontalContentAlignment = HorizontalAlignment.Center,
@@ -237,7 +238,7 @@ internal sealed partial class AvaloniaRenderer
             Divider => new AControls.Border(),
             Card => new AControls.Border
             {
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(_tokens.RadiusLarge),
                 Background = Brush(_theme.Surface),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
@@ -268,7 +269,7 @@ internal sealed partial class AvaloniaRenderer
                 Background = Brush(_theme.Surface),
                 BorderBrush = Brush(_theme.Border),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(_tokens.RadiusMedium),
                 Child = new AControls.TextBlock
                 {
                     Foreground = Brush(_theme.Text)
@@ -713,7 +714,7 @@ internal sealed partial class AvaloniaRenderer
                 avaloniaButton.FontSize = 14;
                 avaloniaButton.FontWeight = AFontWeight.Medium;
                 avaloniaButton.Padding = new Thickness(20, 10);
-                avaloniaButton.CornerRadius = new CornerRadius(8);
+                avaloniaButton.CornerRadius = new CornerRadius(_tokens.RadiusMedium);
                 avaloniaButton.HorizontalContentAlignment = HorizontalAlignment.Center;
                 avaloniaButton.VerticalContentAlignment = VerticalAlignment.Center;
                 ApplyButtonVariant(avaloniaButton, button.Variant, button.IsEnabled);
@@ -1236,7 +1237,8 @@ internal sealed partial class AvaloniaRenderer
                 Background = selected
                     ? Brush(_theme.Primary)
                     : Brushes.Transparent,
-                CornerRadius = new CornerRadius(isHorizontal ? 16 : 8),
+                CornerRadius = new CornerRadius(
+                    isHorizontal ? _tokens.RadiusLarge : _tokens.RadiusMedium),
                 Padding = isHorizontal
                     ? new Thickness(14, 8)
                     : new Thickness(12, 8),
