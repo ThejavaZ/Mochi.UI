@@ -24,6 +24,15 @@ mochi new MyApp --template counter
 mochi create MyApp --template dashboard
 ```
 
+Choose an architecture preset:
+
+```bash
+mochi new MyApp -a simple
+mochi new SAFCLIENT -a feature-based --sln
+mochi new EnterpriseApp -a clean --with mvvm,forms,navigation
+mochi new PreviewApp --dry-run
+```
+
 Create a solution with the project or join an existing one:
 
 ```bash
@@ -208,7 +217,7 @@ mochi update --all       # explicit opt-in: update all outdated NuGet packages
 ```
 
 Project-scoped commands accept `-p, --project`, and generators accept
-`--dry-run`.
+`--dry-run` and `-f, --feature` when using feature-based or clean layouts.
 
 ---
 

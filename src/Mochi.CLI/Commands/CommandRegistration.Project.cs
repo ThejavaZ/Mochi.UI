@@ -54,6 +54,26 @@ public static partial class CliCommands
                 "Package versions",
                 mixed.Length == 0,
                 mixed.Length == 0 ? "consistent" : string.Join("; ", mixed)));
+
+            if (ArchitectureInfo.Read(projectForDoctor) == MochiArchitecture.Clean)
+            {
+                var projectDir = Path.GetDirectoryName(projectForDoctor)!;
+                var violations = Directory.GetFiles(projectDir, "*.cs", SearchOption.AllDirectories)
+                    .Where(path =>
+                    {
+                        var rel = Path.GetRelativePath(projectDir, path).Replace('\\', '/');
+                        return (rel.Contains("/Pages/") || rel.StartsWith("Components/")) &&
+                               File.ReadAllText(path).Contains(".Infrastructure", StringComparison.Ordinal);
+                    })
+                    .Select(path => Path.GetRelativePath(projectDir, path).Replace('\\', '/'))
+                    .ToArray();
+                checks.Add((
+                    "Architecture",
+                    violations.Length == 0,
+                    violations.Length == 0
+                        ? "clean boundaries"
+                        : $"Presentation references Infrastructure: {string.Join("; ", violations)}"));
+            }
         }
 
         foreach (var (name, ok, detail) in checks)
@@ -83,6 +103,7 @@ public static partial class CliCommands
     createCommand.Options.Add(createTemplateOption);
     AddProjectOptions(createCommand, out var createTheme, out var createNamespace, out var createNoReadme);
     AddOutputOption(createCommand, out var createOutput);
+    AddArchitectureOptions(createCommand, out var createArch, out var createWith, out var createDryRun);
 
     createCommand.SetAction(parseResult =>
     {
@@ -96,7 +117,10 @@ public static partial class CliCommands
             parseResult.GetValue(createNoReadme),
             createSolution: false,
             solutionPath: null,
-            output: parseResult.GetValue(createOutput));
+            output: parseResult.GetValue(createOutput),
+            architecture: parseResult.GetValue(createArch) ?? "simple",
+            with: parseResult.GetValue(createWith),
+            dryRun: parseResult.GetValue(createDryRun));
     });
     rootCommand.Subcommands.Add(createCommand);
 
@@ -348,6 +372,7 @@ public static partial class CliCommands
     newCommand.Options.Add(newTemplateOption);
     AddProjectOptions(newCommand, out var newTheme, out var newNamespace, out var newNoReadme);
     AddOutputOption(newCommand, out var newOutput);
+    AddArchitectureOptions(newCommand, out var newArch, out var newWith, out var newDryRun);
     var newSlnOption = new Option<bool>("--sln")
     {
         Description = "Create a solution beside the project and add the project"
@@ -380,7 +405,10 @@ public static partial class CliCommands
             parseResult.GetValue(newNoReadme),
             createSolution,
             solution,
-            parseResult.GetValue(newOutput));
+            parseResult.GetValue(newOutput),
+            parseResult.GetValue(newArch) ?? "simple",
+            parseResult.GetValue(newWith),
+            parseResult.GetValue(newDryRun));
     });
     rootCommand.Subcommands.Add(newCommand);
     }
@@ -417,6 +445,30 @@ public static partial class CliCommands
         command.Options.Add(output);
     }
 
+    private static void AddArchitectureOptions(
+        Command command,
+        out Option<string> architecture,
+        out Option<string> with,
+        out Option<bool> dryRun)
+    {
+        architecture = new Option<string>("--architecture", ["-a"])
+        {
+            Description = "Project layout: simple, feature-based or clean"
+        };
+        architecture.DefaultValueFactory = _ => "simple";
+        with = new Option<string>("--with")
+        {
+            Description = "Capabilities: mvvm, navigation, animation, forms, hotreload, themes, localization"
+        };
+        dryRun = new Option<bool>("--dry-run")
+        {
+            Description = "Show the files that would be generated without writing"
+        };
+        command.Options.Add(architecture);
+        command.Options.Add(with);
+        command.Options.Add(dryRun);
+    }
+
     private static int CreateProject(
         string name,
         string template,
@@ -425,8 +477,32 @@ public static partial class CliCommands
         bool noReadme,
         bool createSolution = false,
         string? solutionPath = null,
-        string? output = null)
+        string? output = null,
+        string architecture = "simple",
+        string? with = null,
+        bool dryRun = false)
     {
+        if (!ArchitectureInfo.TryParse(architecture, out var arch))
+        {
+            ConsoleRenderer.Error($"Unknown architecture '{architecture}'.");
+            ConsoleRenderer.Hint("Valid architectures: simple, feature-based, clean.");
+            return 1;
+        }
+
+        var validCapabilities = new[] { "mvvm", "navigation", "animation", "forms", "hotreload", "themes", "localization" };
+        var capabilities = string.IsNullOrWhiteSpace(with)
+            ? []
+            : with.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        foreach (var capability in capabilities)
+        {
+            if (!validCapabilities.Contains(capability, StringComparer.OrdinalIgnoreCase))
+            {
+                ConsoleRenderer.Error($"Unknown capability '{capability}'.");
+                ConsoleRenderer.Hint($"Valid capabilities: {string.Join(", ", validCapabilities)}");
+                return 1;
+            }
+        }
+
         var themes = new[] { "light", "dark", "system" };
         if (!themes.Contains(theme, StringComparer.OrdinalIgnoreCase))
         {
@@ -457,9 +533,23 @@ public static partial class CliCommands
             Console.WriteLine();
             return 1;
         }
+        if (dryRun)
+        {
+            ConsoleRenderer.Line(
+                $"  Would create {name}/ ({ArchitectureInfo.Token(arch)} architecture, template '{template}')",
+                ConsoleColor.Cyan);
+            if (createSolution)
+            {
+                ConsoleRenderer.Line($"  Would create {name}.slnx", ConsoleColor.Cyan);
+            }
+
+            return 0;
+        }
 
         Directory.CreateDirectory(dir);
 
+        var architectureToken = ArchitectureInfo.Token(arch);
+        var capabilitiesToken = string.Join(",", capabilities.Select(c => c.ToLowerInvariant()));
         var csproj = $$"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -467,6 +557,8 @@ public static partial class CliCommands
                 <TargetFramework>net10.0</TargetFramework>
                 <ImplicitUsings>enable</ImplicitUsings>
                 <Nullable>enable</Nullable>
+                <MochiArchitecture>{{architectureToken}}</MochiArchitecture>
+                <MochiFeatures>{{capabilitiesToken}}</MochiFeatures>
               </PropertyGroup>
               <ItemGroup>
                 <PackageReference Include="Mochi.UI.Core" Version="{{CliVersion()}}" />
@@ -485,56 +577,116 @@ public static partial class CliCommands
             """;
         File.WriteAllText(Path.Combine(dir, $"{name}.csproj"), csproj);
 
-        // Flutter-like architecture: Program (bootstrap) → MainWindow (Scaffold
-        // shell) → Pages (Components hosted via ComponentView)
         var ns = customNamespace is not null
             ? GeneratorService.BuildNamespace(customNamespace, "")
             : GeneratorService.BuildNamespace(name, "");
-        var (pageName, pageContent, width, height, tabLabel) = template switch
+        var isFeatureBased = arch != MochiArchitecture.Simple;
+        var starterPage = template switch
         {
-            "counter" => ("CounterPage", ProjectTemplates.CounterPageTemplate(ns), 480, 680, "Counter"),
-            "landing" => ("LandingPage", ProjectTemplates.LandingPageTemplate(ns), 1024, 760, ""),
-            "login" => ("LoginPage", ProjectTemplates.LoginPageTemplate(ns), 480, 640, ""),
-            "dashboard" => ("DashboardPage", ProjectTemplates.DashboardPageTemplate(ns), 1024, 720, "Dashboard"),
-            _ => ("AppPage", ProjectTemplates.AppPageTemplate(ns), 800, 600, "")
+            "counter" => "CounterPage",
+            "landing" => "LandingPage",
+            "login" => "LoginPage",
+            "dashboard" => "DashboardPage",
+            _ => "AppPage"
         };
-
+        var pageFeature = ArchitectureInfo.DeriveFeature(starterPage);
+        var pageRootNs = isFeatureBased ? $"{ns}.Features.{pageFeature}" : ns;
+        var settingsRootNs = isFeatureBased ? $"{ns}.Features.Settings" : ns;
+        var pageFolder = isFeatureBased ? $"Features/{pageFeature}/Pages" : "Pages";
+        var settingsFolder = isFeatureBased ? "Features/Settings/Pages" : "Pages";
+        var (_, width, height, tabLabel) = template switch
+        {
+            "counter" => ("", 480, 680, "Counter"),
+            "landing" => ("", 1024, 760, ""),
+            "login" => ("", 480, 640, ""),
+            "dashboard" => ("", 1024, 720, "Dashboard"),
+            _ => ("", 800, 600, "")
+        };
+        var pageContent = template switch
+        {
+            "counter" => ProjectTemplates.CounterPageTemplate(pageRootNs),
+            "landing" => ProjectTemplates.LandingPageTemplate(pageRootNs),
+            "login" => ProjectTemplates.LoginPageTemplate(pageRootNs),
+            "dashboard" => ProjectTemplates.DashboardPageTemplate(pageRootNs),
+            _ => ProjectTemplates.AppPageTemplate(pageRootNs)
+        };
         var withNavigation = tabLabel.Length > 0;
         var topBarTitle = template == "login" ? "Sign in" : name;
 
         File.WriteAllText(
             Path.Combine(dir, "Program.cs"),
             ProjectTemplates.BootstrapTemplate(name, ns, theme.ToLowerInvariant(), width, height));
-        File.WriteAllText(
-            Path.Combine(dir, "MainWindow.cs"),
-            ProjectTemplates.MainWindowTemplate(name, ns, topBarTitle, pageName, tabLabel, withNavigation));
-
-        Directory.CreateDirectory(Path.Combine(dir, "Pages"));
-        File.WriteAllText(Path.Combine(dir, "Pages", $"{pageName}.cs"), pageContent);
+        var mainUsings = new List<string> { $"{pageRootNs}.Pages" };
         if (withNavigation)
         {
-            File.WriteAllText(
-                Path.Combine(dir, "Pages", "SettingsPage.cs"),
-                ProjectTemplates.SettingsPageTemplate(ns));
+            mainUsings.Add($"{settingsRootNs}.Pages");
         }
 
-        var routes = new List<(string PageName, string Path)>
+        File.WriteAllText(
+            Path.Combine(dir, "MainWindow.cs"),
+            ProjectTemplates.MainWindowTemplate(
+                name, ns, topBarTitle, starterPage, tabLabel, withNavigation, mainUsings));
+
+        Directory.CreateDirectory(Path.Combine(dir, pageFolder));
+        File.WriteAllText(Path.Combine(dir, pageFolder, $"{starterPage}.cs"), pageContent);
+        if (withNavigation)
         {
-            (pageName, RouteRegistry.ToPath(pageName))
+            Directory.CreateDirectory(Path.Combine(dir, settingsFolder));
+            File.WriteAllText(
+                Path.Combine(dir, settingsFolder, "SettingsPage.cs"),
+                ProjectTemplates.SettingsPageTemplate(settingsRootNs));
+        }
+
+        var routes = new List<(string PageName, string Path, string Namespace)>
+        {
+            (starterPage, RouteRegistry.ToPath(starterPage), $"{pageRootNs}.Pages")
         };
         if (withNavigation)
         {
-            routes.Add(("SettingsPage", "/settings"));
+            routes.Add(("SettingsPage", "/settings", $"{settingsRootNs}.Pages"));
         }
 
         File.WriteAllText(
             Path.Combine(dir, RouteRegistry.FileName),
             RouteRegistry.Create(ns, routes) + "\n");
 
-        Directory.CreateDirectory(Path.Combine(dir, "Components"));
-        Directory.CreateDirectory(Path.Combine(dir, "ViewModels"));
-        Directory.CreateDirectory(Path.Combine(dir, "Models"));
-        Directory.CreateDirectory(Path.Combine(dir, "Services"));
+        var folders = isFeatureBased
+            ? new[]
+            {
+                "Components/Layouts", "Components/Shared", "Components/UI",
+                "Core/Models", "Core/Interfaces", "Core/Services",
+                "Infrastructure/Api", "Infrastructure/Storage", "Infrastructure/Services",
+                "Configuration",
+                $"Features/{pageFeature}/ViewModels", $"Features/{pageFeature}/Models",
+                $"Features/{pageFeature}/Services", $"Features/{pageFeature}/Components"
+            }
+            : new[] { "Components", "ViewModels", "Models", "Services" };
+
+        if (arch == MochiArchitecture.Clean)
+        {
+            folders = [.. folders, "Core/Results", "Core/Exceptions", "Infrastructure/Database"];
+        }
+
+        if (withNavigation)
+        {
+            folders = [.. folders, "Features/Settings/ViewModels", "Features/Settings/Models"];
+        }
+
+        foreach (var folder in folders)
+        {
+            Directory.CreateDirectory(Path.Combine(dir, folder.Replace('/', Path.DirectorySeparatorChar)));
+        }
+
+        if (isFeatureBased)
+        {
+            File.WriteAllText(
+                Path.Combine(dir, "Configuration", "DependencyInjection.cs"),
+                ProjectTemplates.DependencyInjectionTemplate(ns));
+            File.WriteAllText(
+                Path.Combine(dir, "Configuration", "AppSettings.cs"),
+                ProjectTemplates.AppSettingsTemplate(ns));
+        }
+
         foreach (var folder in new[] { "Images", "Icons", "Fonts", "Themes", "Localization" })
         {
             Directory.CreateDirectory(Path.Combine(dir, "Assets", folder));
@@ -548,9 +700,8 @@ public static partial class CliCommands
         {
             File.WriteAllText(
                 Path.Combine(dir, "README.md"),
-                ProjectTemplates.ReadmeTemplate(name, pageName));
+                ProjectTemplates.ReadmeTemplate(name, starterPage));
         }
-
         Console.WriteLine();
         ConsoleRenderer.Line($"  ✦ Created {name}/", ConsoleColor.Green);
         Console.WriteLine();
@@ -563,20 +714,23 @@ public static partial class CliCommands
         ConsoleRenderer.Line("      ├── Program.cs              # bootstrap", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── MainWindow.cs           # Scaffold shell", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── Routes.cs               # generated route table", ConsoleColor.Gray);
-        ConsoleRenderer.Line("      ├── Pages/", ConsoleColor.Gray);
-        if (withNavigation)
+        ConsoleRenderer.Line(
+            $"      ├── {(isFeatureBased ? "Features/" : "Pages/")}  ({architectureToken})",
+            ConsoleColor.Gray);
+        ConsoleRenderer.Line("      ├── Components/", ConsoleColor.Gray);
+        if (isFeatureBased)
         {
-            ConsoleRenderer.Line($"      │   ├── {pageName}.cs", ConsoleColor.Gray);
-            ConsoleRenderer.Line("      │   └── SettingsPage.cs", ConsoleColor.Gray);
+            ConsoleRenderer.Line("      ├── Core/", ConsoleColor.Gray);
+            ConsoleRenderer.Line("      ├── Infrastructure/", ConsoleColor.Gray);
+            ConsoleRenderer.Line("      ├── Configuration/", ConsoleColor.Gray);
         }
         else
         {
-            ConsoleRenderer.Line($"      │   └── {pageName}.cs", ConsoleColor.Gray);
+            ConsoleRenderer.Line("      ├── ViewModels/", ConsoleColor.Gray);
+            ConsoleRenderer.Line("      ├── Models/", ConsoleColor.Gray);
+            ConsoleRenderer.Line("      ├── Services/", ConsoleColor.Gray);
         }
-        ConsoleRenderer.Line("      ├── Components/", ConsoleColor.Gray);
-        ConsoleRenderer.Line("      ├── ViewModels/", ConsoleColor.Gray);
-        ConsoleRenderer.Line("      ├── Models/", ConsoleColor.Gray);
-        ConsoleRenderer.Line("      ├── Services/", ConsoleColor.Gray);
+
         ConsoleRenderer.Line("      └── Assets/", ConsoleColor.Gray);
         Console.WriteLine();
         ConsoleRenderer.Line("  Next steps:", ConsoleColor.Cyan);

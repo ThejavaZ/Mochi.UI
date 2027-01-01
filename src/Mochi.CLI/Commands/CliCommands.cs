@@ -143,9 +143,14 @@ public static partial class CliCommands
         {
             Description = "Show the target path without writing files"
         };
+        var featureOption = new Option<string>("--feature", ["-f"])
+        {
+            Description = "Feature folder for feature-based and clean architectures"
+        };
         var projectOption = AddProjectOption(command);
         command.Options.Add(outputOption);
         command.Options.Add(dryRunOption);
+        command.Options.Add(featureOption);
 
         command.SetAction(parseResult =>
         {
@@ -160,7 +165,8 @@ public static partial class CliCommands
                 parseResult.GetValue(nameArg)!,
                 parseResult.GetValue(outputOption),
                 Path.GetDirectoryName(project)!,
-                parseResult.GetValue(dryRunOption));
+                parseResult.GetValue(dryRunOption),
+                feature: parseResult.GetValue(featureOption));
         });
 
         root.Subcommands.Add(command);
@@ -189,9 +195,14 @@ public static partial class CliCommands
         {
             Description = "Show the target path without writing files"
         };
+        var featureOption = new Option<string>("--feature", ["-f"])
+        {
+            Description = "Feature folder for feature-based and clean architectures"
+        };
         var projectOption = AddProjectOption(command);
         command.Options.Add(outputOption);
         command.Options.Add(dryRunOption);
+        command.Options.Add(featureOption);
 
         Option<string>? valuesOption = null;
         Option<bool>? flagsOption = null;
@@ -228,7 +239,8 @@ public static partial class CliCommands
                 string.IsNullOrWhiteSpace(values)
                     ? null
                     : values.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-                flags);
+                flags,
+                parseResult.GetValue(featureOption));
         });
 
         root.Subcommands.Add(command);
@@ -252,10 +264,15 @@ public static partial class CliCommands
         {
             Description = "Show the target path without writing files"
         };
+        var featureOption = new Option<string>("--feature", ["-f"])
+        {
+            Description = "Feature folder for feature-based and clean architectures"
+        };
         var projectOption = AddProjectOption(command);
         command.Options.Add(outputOption);
         command.Options.Add(interfaceOption);
         command.Options.Add(dryRunOption);
+        command.Options.Add(featureOption);
         command.SetAction(parseResult =>
         {
             var project = ResolveProject(parseResult.GetValue(projectOption));
@@ -269,7 +286,8 @@ public static partial class CliCommands
                 parseResult.GetValue(outputOption),
                 parseResult.GetValue(interfaceOption),
                 Path.GetDirectoryName(project)!,
-                parseResult.GetValue(dryRunOption));
+                parseResult.GetValue(dryRunOption),
+                parseResult.GetValue(featureOption));
         });
         root.Subcommands.Add(command);
     }

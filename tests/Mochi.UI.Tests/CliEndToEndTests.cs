@@ -202,6 +202,56 @@ public sealed class CliEndToEndTests : IDisposable
     }
 
     [Fact]
+    public async Task architecture_presets_shape_project_and_generators()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+
+        Assert.Equal(
+            1,
+            await root.Parse(["new", "BadApp", "--architecture", "unknown"]).InvokeAsync());
+
+        Assert.Equal(
+            0,
+            await root.Parse(["new", "FeatureApp", "-t", "counter", "-a", "feature-based", "--dry-run"])
+                .InvokeAsync());
+        Assert.False(Directory.Exists(Path.Combine(_root, "FeatureApp")));
+
+        Assert.Equal(
+            0,
+            await root.Parse(["new", "FeatureApp", "-t", "counter", "-a", "feature-based"])
+                .InvokeAsync());
+        var featureDir = Path.Combine(_root, "FeatureApp");
+        Assert.Contains(
+            "<MochiArchitecture>feature-based</MochiArchitecture>",
+            File.ReadAllText(Path.Combine(featureDir, "FeatureApp.csproj")));
+        Assert.True(Directory.Exists(Path.Combine(featureDir, "Components", "Layouts")));
+        Assert.True(Directory.Exists(Path.Combine(featureDir, "Features", "Counter", "Pages")));
+        Assert.True(File.Exists(Path.Combine(featureDir, "Configuration", "DependencyInjection.cs")));
+        Assert.Contains(
+            "FeatureApp.Features.Counter.Pages",
+            File.ReadAllText(Path.Combine(featureDir, "Routes.cs")));
+
+        Directory.SetCurrentDirectory(featureDir);
+        Assert.Equal(0, await root.Parse(["mp", "AssetsPage", "-f", "Assets"]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["ms", "AssetsService", "-f", "Assets"]).InvokeAsync());
+        Assert.True(File.Exists(Path.Combine(featureDir, "Features", "Assets", "Pages", "AssetsPage.cs")));
+        Assert.True(File.Exists(Path.Combine(featureDir, "Features", "Assets", "Services", "AssetsService.cs")));
+        Assert.Contains(
+            "FeatureApp.Features.Assets.Pages",
+            File.ReadAllText(Path.Combine(featureDir, "Routes.cs")));
+
+        Directory.SetCurrentDirectory(_root);
+        Assert.Equal(0, await root.Parse(["new", "CleanApp", "-a", "clean", "--with", "mvvm,forms"]).InvokeAsync());
+        var cleanDir = Path.Combine(_root, "CleanApp");
+        Assert.Contains(
+            "<MochiArchitecture>clean</MochiArchitecture>",
+            File.ReadAllText(Path.Combine(cleanDir, "CleanApp.csproj")));
+        Assert.True(Directory.Exists(Path.Combine(cleanDir, "Core", "Results")));
+        Assert.True(Directory.Exists(Path.Combine(cleanDir, "Infrastructure", "Database")));
+    }
+
+    [Fact]
     public async Task new_can_create_or_join_a_solution()
     {
         Directory.SetCurrentDirectory(_root);

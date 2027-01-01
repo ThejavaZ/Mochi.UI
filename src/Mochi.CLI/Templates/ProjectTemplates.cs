@@ -104,12 +104,14 @@ public static class ProjectTemplates
     }
 
     /// <summary>Validation rules for {{name}}.</summary>
-    public sealed class {{name}}Validator : Mochi.UI.MVVM.Validator
+    public sealed class {{name}}Validator
     {
-        public {{name}}Validator()
-        {
-            Required(nameof({{name}}.Title));
-        }
+        public Mochi.UI.MVVM.Validator Rules { get; } =
+            new Mochi.UI.MVVM.Validator()
+                .Required(nameof({{name}}.Title));
+
+        public Mochi.UI.MVVM.ValidationResult Validate({{name}} request) =>
+            Rules.Validate(request);
     }
     """;
 
@@ -146,6 +148,30 @@ public static class ProjectTemplates
             ? text
             : "Value";
     }
+
+    public static string DependencyInjectionTemplate(string ns) => $$"""
+    using Mochi.UI.Runtime;
+
+    namespace {{ns}}.Configuration;
+
+    /// <summary>Explicit service registration for the application.</summary>
+    public static class DependencyInjection
+    {
+        public static void Configure()
+        {
+            // Component.Services.AddSingleton(new ApiService(httpClient));
+        }
+    }
+    """;
+
+    public static string AppSettingsTemplate(string ns) => $$"""
+    namespace {{ns}}.Configuration;
+
+    public sealed class AppSettings
+    {
+        public string ApplicationName { get; init; } = "";
+    }
+    """;
 
     public static string ResourceTemplate() =>
         """
@@ -193,9 +219,15 @@ public static class ProjectTemplates
         string title,
         string pageName,
         string tab1,
-        bool withNavigation)
+        bool withNavigation,
+        IReadOnlyList<string>? pageNamespaces = null)
     {
         var startPath = RouteRegistry.ToPath(pageName);
+        var pageUsings = string.Join("\n",
+            (pageNamespaces ?? [$"{ns}.Pages"])
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(u => u, StringComparer.Ordinal)
+                .Select(u => $"using {u};"));
 
         return withNavigation
             ? $$"""
@@ -204,7 +236,7 @@ public static class ProjectTemplates
                 using Mochi.UI.Hosting.Avalonia;
                 using Mochi.UI.Navigation;
                 using Mochi.UI.Runtime;
-                using {{ns}}.Pages;
+                {{pageUsings}}
                 using static Mochi.UI.Controls.Widgets;
 
                 namespace {{ns}};
@@ -239,7 +271,7 @@ public static class ProjectTemplates
                 using Mochi.UI.Hosting.Avalonia;
                 using Mochi.UI.Navigation;
                 using Mochi.UI.Runtime;
-                using {{ns}}.Pages;
+                {{pageUsings}}
                 using static Mochi.UI.Controls.Widgets;
 
                 namespace {{ns}};

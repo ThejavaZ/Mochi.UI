@@ -8,7 +8,8 @@ public enum GeneratorKind
     Model,
     Request,
     Enum,
-    Config
+    Config,
+    Service
 }
 
 /// <summary>
@@ -32,7 +33,8 @@ public static class GeneratorService
         string workingDirectory,
         bool dryRun = false,
         string[]? enumValues = null,
-        bool flags = false)
+        bool flags = false,
+        string? feature = null)
     {
         if (!ProjectNameValidator.IsValidCSharpIdentifier(name))
         {
@@ -51,11 +53,14 @@ public static class GeneratorService
 
         var projectDir = Path.GetDirectoryName(project)!;
         var projectName = Path.GetFileNameWithoutExtension(project);
-        var (defaultFolder, template) = Resolve(kind, enumValues, flags);
-
-        var relativeFolder = string.IsNullOrWhiteSpace(output)
-            ? defaultFolder
-            : NormalizeRelativePath(output);
+        var (_, template) = Resolve(kind, enumValues, flags);
+        var architecture = ArchitectureInfo.Read(project);
+        var relativeFolder = ArchitectureInfo.ResolveFolder(
+            architecture,
+            kind,
+            name,
+            output,
+            feature);
 
         if (Path.IsPathRooted(relativeFolder))
         {

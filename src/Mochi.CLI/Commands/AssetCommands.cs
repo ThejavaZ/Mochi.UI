@@ -224,6 +224,9 @@ public static class AssetCommands
         ConsoleRenderer.Line(
             $"  Solution:  {(solution is null ? "none" : Path.GetFileName(solution))}",
             ConsoleColor.Gray);
+        ConsoleRenderer.Line(
+            $"  Architecture: {ArchitectureInfo.Token(ArchitectureInfo.Read(project))}",
+            ConsoleColor.Gray);
 
         var csproj = File.ReadAllText(project);
         var packages = Regex.Matches(

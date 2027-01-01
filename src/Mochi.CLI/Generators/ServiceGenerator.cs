@@ -8,7 +8,8 @@ public static class ServiceGenerator
         string? output,
         bool withInterface,
         string workingDirectory,
-        bool dryRun = false)
+        bool dryRun = false,
+        string? feature = null)
     {
         if (!ProjectNameValidator.IsValidCSharpIdentifier(name))
         {
@@ -24,9 +25,13 @@ public static class ServiceGenerator
         }
 
         var projectDir = Path.GetDirectoryName(project)!;
-        var relativeFolder = string.IsNullOrWhiteSpace(output)
-            ? "Services"
-            : output.Replace('\\', '/').Trim('/', ' ', '.');
+        var architecture = ArchitectureInfo.Read(project);
+        var relativeFolder = ArchitectureInfo.ResolveFolder(
+            architecture,
+            GeneratorKind.Service,
+            name,
+            output,
+            feature);
 
         if (Path.IsPathRooted(relativeFolder))
         {

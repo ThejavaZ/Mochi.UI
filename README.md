@@ -78,6 +78,7 @@ mochi run
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
 - **Accessibility** — Focus management, screen reader support, focus traps.
 - **Error Boundaries** — Isolate widget failures.
+- **Progressive Architecture** — `simple`, `feature-based` and `clean` project layouts.
 - **Assets and Resources** — Images, icons, fonts, themes and `.resx` localization.
 - **Services** — API/integration service generators and explicit DI registry.
 - **CLI** — `mochi` command-line tool with solution-aware project creation.
@@ -110,7 +111,7 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 
 | Command | Alias | Description |
 |---------|-------|-------------|
-| `mochi new <name>` | `create` | Create project (`-o`, `--template`, `--theme`, `--namespace`, `--no-readme`, `--sln`, `--solution`) |
+| `mochi new <name>` | `create` | Create project (`-o`, `-t`, `-a`, `--with`, `--theme`, `--sln`, `--solution`, `--dry-run`) |
 | `mochi run` | | Run project |
 | `mochi dev` | | Run with hot reload |
 | `mochi build` | | Build project |
@@ -141,6 +142,23 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 | `mochi tree` | | Show project file tree |
 
 Generated files never overwrite existing files and return a non-zero exit code when they would.
+
+### Architecture presets
+
+```bash
+mochi new MyApp                                   # simple (default)
+mochi new SAFCLIENT -t dashboard -a feature-based --sln
+mochi new EnterpriseApp -a clean --with mvvm,forms,navigation
+```
+
+`make:*` generators adapt to `<MochiArchitecture>` in the `.csproj` and accept
+`-f, --feature <name>` for feature-based and clean layouts:
+
+```bash
+mochi mp AssetsPage -f Assets
+mochi mvm AssetsViewModel -f Assets
+mochi ms AssetsService -f Assets
+```
 
 ## NuGet Packages
 
@@ -242,7 +260,7 @@ Platform              Windowing, Input, DPI, Clipboard
 dotnet test Mochi.slnx
 ```
 
-**232 tests** covering widgets, typography, form state, runtime hooks and
+**233 tests** covering widgets, typography, form state, runtime hooks and
 lifecycle, layout containment, navigation, MVVM, animations, accessibility,
 reactive themes, assets and CLI end-to-end flows.
 

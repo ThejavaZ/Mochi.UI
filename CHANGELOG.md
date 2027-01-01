@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `-o, --output` (ADR-0018).
 - CLI `update`, `make:request`, `make:enum`, `make:config`, `routes`,
   `-p/--project` and `--dry-run` on generators (ADR-0018).
+- Progressive architecture presets (`simple`, `feature-based`, `clean`) with
+  architecture-aware generation, `-f/--feature`, `--with` and `Routes.cs`
+  namespaces (ADR-0019).
 
 ### Fixed
 - Cached text, buttons and text fields now refresh their colors when the

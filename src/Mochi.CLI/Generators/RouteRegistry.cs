@@ -12,15 +12,27 @@ public static class RouteRegistry
 
     public static string FileName => "Routes.cs";
 
-    public static string Create(string ns, IEnumerable<(string PageName, string Path)> routes)
+    public static string Create(
+        string ns,
+        IEnumerable<(string PageName, string Path)> routes) =>
+        Create(ns, routes.Select(r => (r.PageName, r.Path, $"{ns}.Pages")));
+
+    public static string Create(
+        string ns,
+        IEnumerable<(string PageName, string Path, string Namespace)> routes)
     {
-        var lines = routes.Select(r =>
+        var entries = routes.ToArray();
+        var usings = new List<string> { "using Mochi.UI.Navigation;" };
+        usings.AddRange(entries
+            .Select(r => $"using {r.Namespace};")
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(u => u, StringComparer.Ordinal));
+        var lines = entries.Select(r =>
             $"        NavigationService.Register<{r.PageName}>(\"{r.Path}\");");
         var body = string.Join(Environment.NewLine, lines);
 
         return $$"""
-            using {{ns}}.Pages;
-            using Mochi.UI.Navigation;
+            {{string.Join("\n", usings)}}
 
             namespace {{ns}};
 
@@ -61,6 +73,15 @@ public static class RouteRegistry
         if (!content.Contains(EndMarker, StringComparison.Ordinal))
         {
             return false; // customised file without markers — leave untouched
+        }
+
+        var usingLine = $"using {ns};";
+        if (!content.Contains(usingLine, StringComparison.Ordinal))
+        {
+            content = content.Replace(
+                "using Mochi.UI.Navigation;",
+                $"using Mochi.UI.Navigation;\n{usingLine}",
+                StringComparison.Ordinal);
         }
 
         content = content.Replace(

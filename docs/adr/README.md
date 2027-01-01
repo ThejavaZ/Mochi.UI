@@ -38,7 +38,7 @@ Each ADR follows this structure:
 | [0016](0016-application-assets-and-resources.md) | Application Assets and Resources | Accepted |
 | [0017](0017-cli-services-and-resource-generators.md) | CLI Services and Resource Generators | Accepted |
 | [0018](0018-cli-update-and-frontend-generators.md) | CLI Update and Frontend Generators | Accepted |
-| [0019](0019-application-architecture-standard.md) | Application Architecture Standard | Proposed |
+| [0019](0019-application-architecture-standard.md) | Application Architecture Standard | Accepted |
 
 ## Creating an ADR
 

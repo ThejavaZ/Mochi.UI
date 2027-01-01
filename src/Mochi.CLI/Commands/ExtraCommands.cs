@@ -106,15 +106,21 @@ public static class ExtraCommands
         {
             Description = "Show target paths without writing files"
         };
+        var featureOption = new Option<string>("--feature", ["-f"])
+        {
+            Description = "Feature folder for feature-based and clean architectures"
+        };
         var projectOption = CliCommands.AddProjectOption(command);
         command.Options.Add(outputOption);
         command.Options.Add(dryRunOption);
+        command.Options.Add(featureOption);
 
         command.SetAction(parseResult =>
         {
             var name = parseResult.GetValue(nameArg)!;
             var output = parseResult.GetValue(outputOption);
             var dryRun = parseResult.GetValue(dryRunOption);
+            var feature = parseResult.GetValue(featureOption);
             var project = CliCommands.ResolveProject(parseResult.GetValue(projectOption));
             if (project is null)
             {
@@ -125,9 +131,9 @@ public static class ExtraCommands
 
             var results = new[]
             {
-                GeneratorService.Generate(GeneratorKind.Page, $"{name}Page", output, dir, dryRun),
-                GeneratorService.Generate(GeneratorKind.ViewModel, $"{name}ViewModel", output, dir, dryRun),
-                GeneratorService.Generate(GeneratorKind.Model, name, output, dir, dryRun)
+                GeneratorService.Generate(GeneratorKind.Page, $"{name}Page", output, dir, dryRun, feature: feature),
+                GeneratorService.Generate(GeneratorKind.ViewModel, $"{name}ViewModel", output, dir, dryRun, feature: feature),
+                GeneratorService.Generate(GeneratorKind.Model, name, output, dir, dryRun, feature: feature)
             };
 
             return results.Any(r => r != GeneratorService.Success)
