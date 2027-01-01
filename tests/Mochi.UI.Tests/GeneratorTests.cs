@@ -116,6 +116,17 @@ public sealed class GeneratorTests
         Assert.True(vm.Saved);
     }
 
+    [Fact]
+    public void RelayCommand_generates_for_non_void_sync_methods()
+    {
+        var vm = new AttributeViewModel();
+
+        Assert.NotNull(vm.CanLoginCommand);
+        Assert.IsType<RelayCommand>(vm.CanLoginCommand);
+        vm.CanLoginCommand.Execute(null);
+        Assert.True(vm.LoginResult);
+    }
+
     private sealed class TestViewModel : ObservableObject
     {
         private string _name = "";
@@ -141,9 +152,17 @@ public partial class AttributeViewModel : ViewModel
     private int _count;
 
     public bool Saved { get; private set; }
+    public bool LoginResult { get; private set; }
 
     [RelayCommand]
     private void Save() => Saved = true;
+
+    [RelayCommand]
+    private bool CanLogin()
+    {
+        LoginResult = true;
+        return LoginResult;
+    }
 
     [RelayCommand]
     private async Task LoginAsync()

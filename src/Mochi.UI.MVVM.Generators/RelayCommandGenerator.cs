@@ -99,8 +99,8 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
         {
             { IsAsync: true, HasParameter: false } => GenerateAsyncCommand(method),
             { IsAsync: true, HasParameter: true } => GenerateAsyncParameterCommand(method),
-            { ReturnsVoid: true, HasParameter: false } => GenerateSyncCommand(method),
-            { ReturnsVoid: true, HasParameter: true } => GenerateSyncParameterCommand(method),
+            { HasParameter: false } => GenerateSyncCommand(method),
+            { HasParameter: true } => GenerateSyncParameterCommand(method),
             _ => null
         };
 
@@ -118,7 +118,8 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             private Mochi.UI.MVVM.AsyncRelayCommand? _{{ToCamelCase(method.CommandName)}};
 
             public global::System.Windows.Input.ICommand {{method.CommandName}} =>
-                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.AsyncRelayCommand({{method.MethodName}});
+                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.AsyncRelayCommand(
+                    async () => { await {{method.MethodName}}(); });
         }
         """;
 
@@ -128,7 +129,8 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             private Mochi.UI.MVVM.AsyncRelayCommand<{{method.ParameterType!}}>? _{{ToCamelCase(method.CommandName)}};
 
             public global::System.Windows.Input.ICommand {{method.CommandName}} =>
-                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.AsyncRelayCommand<{{method.ParameterType!}}>({{method.MethodName}});
+                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.AsyncRelayCommand<{{method.ParameterType!}}>(
+                    async value => { await {{method.MethodName}}(value); });
         }
         """;
 
@@ -138,7 +140,8 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             private Mochi.UI.MVVM.RelayCommand? _{{ToCamelCase(method.CommandName)}};
 
             public global::System.Windows.Input.ICommand {{method.CommandName}} =>
-                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.RelayCommand({{method.MethodName}});
+                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.RelayCommand(
+                    {{(method.ReturnsVoid ? method.MethodName : $"() => {{ _ = {method.MethodName}(); }}")}});
         }
         """;
 
@@ -148,7 +151,8 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             private Mochi.UI.MVVM.RelayCommand<{{method.ParameterType!}}>? _{{ToCamelCase(method.CommandName)}};
 
             public global::System.Windows.Input.ICommand {{method.CommandName}} =>
-                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.RelayCommand<{{method.ParameterType!}}>({{method.MethodName}});
+                _{{ToCamelCase(method.CommandName)}} ??= new Mochi.UI.MVVM.RelayCommand<{{method.ParameterType!}}>(
+                    {{(method.ReturnsVoid ? method.MethodName : $"value => {{ _ = {method.MethodName}(value); }}")}});
         }
         """;
 
