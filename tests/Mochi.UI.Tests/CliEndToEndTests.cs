@@ -42,6 +42,7 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.True(File.Exists(Path.Combine(appDir, "MainWindow.cs")));
         Assert.True(File.Exists(Path.Combine(appDir, RouteRegistry.FileName)));
         Assert.True(File.Exists(Path.Combine(appDir, "Assets", "Localization", "Strings.resx")));
+        Assert.True(File.Exists(Path.Combine(appDir, "Assets", "Localization", "Strings.cs")));
         Assert.True(Directory.Exists(Path.Combine(appDir, "Services")));
         Assert.True(File.Exists(Path.Combine(appDir, "Pages", "CounterPage.cs")));
         Assert.True(File.Exists(Path.Combine(appDir, "Pages", "SettingsPage.cs")));

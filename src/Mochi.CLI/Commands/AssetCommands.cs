@@ -10,7 +10,7 @@ public static class AssetCommands
     {
         ".png", ".jpg", ".jpeg", ".webp", ".svg",
         ".ttf", ".otf",
-        ".resx", ".json"
+        ".resx", ".json", ".cs"
     };
 
     public static void AddAssetCommands(this RootCommand root)
@@ -73,8 +73,9 @@ public static class AssetCommands
             }
 
             var file = Path.Combine(dir, $"{name}.resx");
+            var accessor = Path.Combine(dir, $"{name}.cs");
             var relativeFile = Path.GetRelativePath(projectDir, file).Replace('\\', '/');
-            if (File.Exists(file))
+            if (File.Exists(file) || File.Exists(accessor))
             {
                 ConsoleRenderer.Error($"Resource already exists: {relativeFile}");
                 return GeneratorService.Failure;
@@ -83,11 +84,24 @@ public static class AssetCommands
             if (parseResult.GetValue(dryRunOption))
             {
                 ConsoleRenderer.Line($"  Would create {relativeFile}", ConsoleColor.Cyan);
+                ConsoleRenderer.Line(
+                    $"  Would create {Path.GetRelativePath(projectDir, accessor).Replace('\\', '/')}",
+                    ConsoleColor.Cyan);
                 return GeneratorService.Success;
             }
 
             Directory.CreateDirectory(dir);
             File.WriteAllText(file, ProjectTemplates.ResourceTemplate() + "\n");
+            var projectName = Path.GetFileNameWithoutExtension(projectOptionValue);
+            var resourceNamespace = GeneratorService.BuildNamespace(projectName, relativeFolder);
+            var baseName = resourceNamespace + "." + name;
+            File.WriteAllText(
+                accessor,
+                ProjectTemplates.ResourceAccessorTemplate(
+                    projectName,
+                    resourceNamespace,
+                    name,
+                    baseName) + "\n");
             ConsoleRenderer.Success($"Created {relativeFile}");
             ConsoleRenderer.Hint("Add strings with <data name=\"Key\"><value>Text</value></data>.");
             return GeneratorService.Success;

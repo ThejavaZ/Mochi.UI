@@ -192,6 +192,28 @@ public static class ProjectTemplates
         </root>
         """;
 
+    public static string ResourceAccessorTemplate(
+        string projectNamespace,
+        string resourceNamespace,
+        string resourceName,
+        string baseName) => $$"""
+    using System.Resources;
+    using Mochi.UI.Core;
+
+    namespace {{resourceNamespace}};
+
+    /// <summary>Strongly typed access to {{resourceName}}.resx resources.</summary>
+    public static class {{resourceName}}
+    {
+        private static readonly ResourceManager Manager = new(
+            "{{baseName}}",
+            typeof({{resourceName}}).Assembly);
+
+        public static string Get(string key) =>
+            Manager.GetString(key, CultureManager.Current.CurrentCulture) ?? key;
+    }
+    """;
+
     public static string BootstrapTemplate(
         string projectName,
         string ns,

@@ -695,6 +695,13 @@ public static partial class CliCommands
         File.WriteAllText(
             Path.Combine(dir, "Assets", "Localization", "Strings.resx"),
             ProjectTemplates.ResourceTemplate() + "\n");
+        File.WriteAllText(
+            Path.Combine(dir, "Assets", "Localization", "Strings.cs"),
+            ProjectTemplates.ResourceAccessorTemplate(
+                ns,
+                $"{ns}.Assets.Localization",
+                "Strings",
+                $"{ns}.Assets.Localization.Strings") + "\n");
 
         if (!noReadme)
         {

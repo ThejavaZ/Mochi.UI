@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.Themes.Fluent;
 using Avalonia.VisualTree;
+using System.Globalization;
 using AControls = global::Avalonia.Controls;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
@@ -81,6 +82,12 @@ public sealed class MochiApplicationBuilder
     public MochiApplicationBuilder UseDesignSystem(DesignSystem system)
     {
         DesignManager.Current.System = system;
+        return this;
+    }
+
+    public MochiApplicationBuilder UseCulture(CultureInfo culture)
+    {
+        CultureManager.Current.SetCulture(culture);
         return this;
     }
 
@@ -219,6 +226,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         _elementTree.SubtreeInvalidated += ScheduleRebuild;
         ThemeManager.Current.Changed += OnThemeChanged;
         DesignManager.Current.Changed += OnDesignChanged;
+        CultureManager.Current.Changed += OnCultureChanged;
         ActualThemeVariantChanged += (_, _) =>
             ThemeManager.Current.RefreshSystemPreference();
         _elementTree.Mount(_component.Rebuild());
@@ -241,6 +249,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
         {
             ThemeManager.Current.Changed -= OnThemeChanged;
             DesignManager.Current.Changed -= OnDesignChanged;
+            CultureManager.Current.Changed -= OnCultureChanged;
             _hotReloadServer?.Stop();
             _elementTree.Unmount();
             _component.Unmount();
@@ -295,6 +304,11 @@ internal sealed class AvaloniaApp<TComponent> : Application
             ApplyRequestedThemeVariant(DesignManager.Current.Resolved);
             ScheduleRebuild();
         });
+    }
+
+    private void OnCultureChanged(CultureInfo _)
+    {
+        Dispatcher.UIThread.Post(Reload);
     }
 
     private void ApplyRequestedThemeVariant(ThemeData theme)

@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   typed text across rebuilds.
 - All built-in icons now use centered 24x24 vector geometries instead of font
   glyphs, including AppBar actions and navigation items.
+- Reactive `.resx` localization through `CultureManager`, `UseCulture(...)` and
+  generated resource accessors.
 
 ### Documentation and Quality
 - Accepted ADRs 0016, 0017, 0018 and 0019.
