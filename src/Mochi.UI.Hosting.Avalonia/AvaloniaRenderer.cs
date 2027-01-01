@@ -28,6 +28,7 @@ internal sealed partial class AvaloniaRenderer
     private ThemeData _theme => ThemeManager.Current.Resolved;
     private readonly Dictionary<Element, AControls.Control> _controls = [];
     private readonly Dictionary<Element, bool> _passwordVisibility = [];
+    private readonly Dictionary<Element, string> _fieldValues = [];
     private int _updateDepth;
     private double _viewportWidth = 480;
     public readonly Mochi.UI.Core.FocusManager FocusManager = new();
@@ -73,18 +74,19 @@ internal sealed partial class AvaloniaRenderer
             AnimatedWidget => CreateAnimatedWidget(element),
             ErrorBoundary => CreateErrorBoundary(element),
             StatCard => CreateStatCard(element),
-            Icon icon => new AControls.TextBlock
-            {
-                Text = Glyph(icon.Kind),
-                FontSize = icon.Size,
-                HorizontalAlignment = HorizontalAlignment.Center
-            },
+            Icon icon => CreateIcon(icon.Kind, icon.Size).Also(glyph =>
+                glyph.Foreground = Brush(_theme.Text)),
             IconButton iconButton => new AControls.Button
             {
-                Content = Glyph(iconButton.Kind),
+                Content = CreateIcon(iconButton.Kind, iconButton.Size * 0.55),
                 Width = iconButton.Size,
                 Height = iconButton.Size,
-                FontSize = iconButton.Size * 0.55
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(8),
+                Background = Brushes.Transparent,
+                Foreground = Brush(_theme.Text),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center
             }.Also(button => button.Click += (_, _) => iconButton.OnClick()),
             Column or Row or Box or Stack or ComponentView or Grid or Form =>
                 new AControls.Canvas(),
@@ -95,42 +97,7 @@ internal sealed partial class AvaloniaRenderer
             ListTile tile => new AControls.Canvas().Also(canvas =>
                 canvas.PointerPressed += (_, _) => tile.OnClick?.Invoke()),
             Spacer => new AControls.Border(),
-            TextField => new AControls.TextBox
-            {
-                MinWidth = 240,
-                Height = 44,
-                Padding = new Thickness(14, 10),
-                CornerRadius = new CornerRadius(8),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Background = Brush(_theme.Surface),
-                Foreground = Brush(_theme.Text),
-                BorderBrush = Brush(_theme.Border),
-                BorderThickness = new Thickness(1),
-                AcceptsReturn = false,
-                SelectionBrush = Brush(_theme.Primary),
-                Focusable = true,
-                IsTabStop = true,
-                IsEnabled = true,
-                IsHitTestVisible = true
-            }.Also(textBox =>
-                {
-                    textBox.PointerPressed += (_, _) =>
-                        textBox.Focus(NavigationMethod.Pointer);
-                    textBox.PointerReleased += (_, _) =>
-                        textBox.Focus(NavigationMethod.Pointer);
-                    textBox.TextChanged += (_, _) =>
-                    {
-                        if (_updateDepth > 0)
-                        {
-                            return;
-                        }
-
-                        if (element.Widget is TextField currentTextField)
-                        {
-                            currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
-                        }
-                    };
-                }),
+            TextField => CreateTextField(element),
             PasswordField => CreatePasswordField(element),
             Select => new AControls.ComboBox
             {
@@ -351,13 +318,15 @@ internal sealed partial class AvaloniaRenderer
                 BoxShadow = BoxShadows.Parse("0 4 12 0 rgba(0,0,0,0.3)"),
                 Child = new AControls.Button
                 {
+                    Content = CreateIcon(
+                        (element.Widget as FloatingActionButton)?.Icon ?? IconKind.Add,
+                        24),
                     Width = 56,
                     Height = 56,
                     Padding = new Thickness(0),
                     CornerRadius = new CornerRadius(16),
                     Background = Brush(_theme.Primary),
                     Foreground = Brushes.White,
-                    FontSize = 24,
                     HorizontalContentAlignment = HorizontalAlignment.Center,
                     VerticalContentAlignment = VerticalAlignment.Center
                 }.Also(button =>
@@ -557,35 +526,15 @@ internal sealed partial class AvaloniaRenderer
                 spacerBorder.Width = spacer.Width > 0 ? spacer.Width : double.NaN;
                 spacerBorder.Height = spacer.Height > 0 ? spacer.Height : double.NaN;
                 break;
-            case TextField textField when native is AControls.TextBox textBox:
-                if (textBox.Text != textField.Value)
-                {
-                    textBox.Text = textField.Value;
-                }
-
-                textBox.PlaceholderText = string.IsNullOrWhiteSpace(textField.Label)
-                    ? textField.Placeholder
-                    : textField.Label;
-                textBox.PasswordChar = textField.IsPassword ? '•' : '\0';
-                textBox.IsEnabled = textField.IsEnabled;
-                textBox.IsReadOnly = textField.IsReadOnly;
-                textBox.MaxLength = textField.MaxLength ?? 0;
-                textBox.AcceptsReturn = textField.InputKind == InputKind.Multiline;
-                textBox.BorderBrush = textField.ErrorText is not null
-                    ? Brush(_theme.Error)
-                    : Brush(_theme.Border);
+            case TextField textField
+                when root is AControls.Border { Child: AControls.StackPanel fieldPanel } &&
+                     fieldPanel.Children.Count == 3:
+                UpdateTextField(element, textField, fieldPanel);
                 break;
-            case PasswordField passwordField when native is AControls.Grid passwordGrid:
-                UpdatePasswordField(passwordGrid, element, passwordField);
-                break;
-            case PasswordField passwordField when native is AControls.TextBox passwordBox:
-                if (passwordBox.Text != passwordField.Value)
-                {
-                    passwordBox.Text = passwordField.Value;
-                }
-
-                passwordBox.PlaceholderText = passwordField.Placeholder;
-                passwordBox.PasswordChar = '•';
+            case PasswordField passwordField
+                when root is AControls.Border { Child: AControls.StackPanel passwordPanel } &&
+                     passwordPanel.Children.Count == 3:
+                UpdatePasswordField(element, passwordField, passwordPanel);
                 break;
             case Select select when native is AControls.ComboBox comboBox:
                 comboBox.ItemsSource = select.Options;
@@ -719,7 +668,7 @@ internal sealed partial class AvaloniaRenderer
                 UpdateAppBar(appBar, element, dockPanel);
                 break;
             case FloatingActionButton fab when native is AControls.Button fabButton:
-                fabButton.Content = Glyph(fab.Icon);
+                fabButton.Content = CreateIcon(fab.Icon, 24);
                 fabButton.Background = Brush(_theme.Primary);
                 fabButton.Foreground = Brushes.White;
                 break;
@@ -1178,6 +1127,13 @@ internal sealed partial class AvaloniaRenderer
                 when native is AControls.Panel panel:
                 panel.Background = Brush(_theme.Surface);
                 break;
+            case Icon or IconButton
+                when native is AControls.PathIcon pathIcon:
+                pathIcon.Foreground = Brush(_theme.Text);
+                break;
+            case IconButton when native is AControls.Button iconButton:
+                iconButton.Foreground = Brush(_theme.Text);
+                break;
         }
     }
 
@@ -1292,21 +1248,7 @@ internal sealed partial class AvaloniaRenderer
                     ? HorizontalAlignment.Stretch
                     : HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new AControls.TextBlock
-                {
-                    Text = item.Icon is { } icon
-                        ? $"{Glyph(icon)}  {item.Label}"
-                        : item.Label,
-                    Foreground = selected
-                        ? Brushes.White
-                        : Brush(_theme.MutedText),
-                    FontSize = isHorizontal ? 13 : 14,
-                    FontWeight = selected ? AFontWeight.SemiBold : AFontWeight.Normal,
-                    HorizontalAlignment = isHorizontal
-                        ? HorizontalAlignment.Center
-                        : HorizontalAlignment.Left,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
+                Child = CreateNavigationItemContent(item, selected, isHorizontal)
             };
             pill.PointerPressed += (_, _) =>
             {
@@ -1315,6 +1257,45 @@ internal sealed partial class AvaloniaRenderer
             };
             panel.Children.Add(pill);
         }
+    }
+
+    private AControls.Control CreateNavigationItemContent(
+        NavigationItem item,
+        bool selected,
+        bool isHorizontal)
+    {
+        IBrush foreground = selected
+            ? Brushes.White
+            : Brush(_theme.MutedText);
+        var text = new AControls.TextBlock
+        {
+            Text = item.Label,
+            Foreground = foreground,
+            FontSize = isHorizontal ? 13 : 14,
+            FontWeight = selected ? AFontWeight.SemiBold : AFontWeight.Normal,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        if (item.Icon is null)
+        {
+            text.HorizontalAlignment = isHorizontal
+                ? HorizontalAlignment.Center
+                : HorizontalAlignment.Left;
+            return text;
+        }
+
+        var icon = CreateIcon(item.Icon.Value, 18);
+        icon.Foreground = foreground;
+        return new AControls.StackPanel
+        {
+            Orientation = isHorizontal ? Orientation.Horizontal : Orientation.Vertical,
+            Spacing = isHorizontal ? 8 : 4,
+            HorizontalAlignment = isHorizontal
+                ? HorizontalAlignment.Center
+                : HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { icon, text }
+        };
     }
 
     private void UpdateDrawer(AControls.Panel panel, Element element)
@@ -1364,22 +1345,134 @@ internal sealed partial class AvaloniaRenderer
         }
     }
 
-    private AControls.Grid CreatePasswordField(Element element)
+    private AControls.Border CreateTextField(Element element)
     {
-        _passwordVisibility[element] = false;
-
+        _fieldValues[element] = ((TextField)element.Widget).Value;
         var textBox = new AControls.TextBox
         {
-            Height = 40,
-            Padding = new Thickness(12, 8),
-            PasswordChar = '•',
+            MinHeight = 40,
+            Padding = new Thickness(12, 9),
+            CornerRadius = new CornerRadius(8),
+            FontSize = 14,
             Background = Brush(_theme.Surface),
             Foreground = Brush(_theme.Text),
             BorderBrush = Brush(_theme.Border),
             BorderThickness = new Thickness(1),
+            CaretBrush = Brush(_theme.Primary),
+            SelectionBrush = Brush(_theme.Primary),
+            AcceptsReturn = false,
             Focusable = true,
-            IsTabStop = true,
-            IsHitTestVisible = true
+            IsTabStop = true
+        };
+
+        var label = new AControls.TextBlock
+        {
+            FontSize = 12,
+            Foreground = Brush(_theme.MutedText),
+            Margin = new Thickness(2, 0, 0, 0)
+        };
+        var helper = new AControls.TextBlock
+        {
+            FontSize = 11,
+            Foreground = Brush(_theme.MutedText),
+            Margin = new Thickness(2, 0, 0, 0)
+        };
+
+        textBox.GotFocus += (_, _) =>
+        {
+            if (element.Widget is TextField field && field.ErrorText is null)
+            {
+                textBox.BorderBrush = Brush(_theme.Primary);
+            }
+        };
+        textBox.LostFocus += (_, _) =>
+        {
+            if (element.Widget is TextField field)
+            {
+                textBox.BorderBrush = field.ErrorText is not null
+                    ? Brush(_theme.Error)
+                    : Brush(_theme.Border);
+            }
+        };
+        textBox.TextChanged += (_, _) =>
+        {
+            if (_updateDepth > 0)
+            {
+                return;
+            }
+
+            if (element.Widget is TextField currentTextField)
+            {
+                currentTextField.OnChanged?.Invoke(textBox.Text ?? string.Empty);
+            }
+        };
+
+        return new AControls.Border
+        {
+            Child = new AControls.StackPanel
+            {
+                Spacing = 4,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Children = { label, textBox, helper }
+            }
+        };
+    }
+
+    private void UpdateTextField(Element element, TextField field, AControls.StackPanel panel)
+    {
+        var label = (AControls.TextBlock)panel.Children[0];
+        var textBox = (AControls.TextBox)panel.Children[1];
+        var helper = (AControls.TextBlock)panel.Children[2];
+
+        var previous = _fieldValues.GetValueOrDefault(element);
+        if (field.Value != previous || textBox.Text is null)
+        {
+            textBox.Text = field.Value;
+        }
+
+        _fieldValues[element] = field.Value;
+
+        label.Text = field.IsRequired
+            ? $"{field.Label} *"
+            : field.Label;
+        label.IsVisible = !string.IsNullOrWhiteSpace(field.Label);
+        label.Foreground = Brush(_theme.MutedText);
+
+        helper.Text = field.ErrorText ?? field.HelperText;
+        helper.IsVisible = !string.IsNullOrWhiteSpace(helper.Text);
+        helper.Foreground = Brush(field.ErrorText is not null ? _theme.Error : _theme.MutedText);
+
+        textBox.PlaceholderText = field.Placeholder;
+        textBox.PasswordChar = field.IsPassword ? '•' : '\0';
+        textBox.IsEnabled = field.IsEnabled;
+        textBox.IsReadOnly = field.IsReadOnly;
+        textBox.MaxLength = field.MaxLength ?? 0;
+        textBox.AcceptsReturn = field.InputKind == InputKind.Multiline;
+        textBox.Background = Brush(_theme.Surface);
+        textBox.Foreground = Brush(_theme.Text);
+        textBox.BorderBrush = Brush(field.ErrorText is not null ? _theme.Error : _theme.Border);
+        textBox.CaretBrush = Brush(_theme.Primary);
+        textBox.SelectionBrush = Brush(_theme.Primary);
+    }
+
+    private AControls.Border CreatePasswordField(Element element)
+    {
+        _passwordVisibility[element] = false;
+        _fieldValues[element] = ((PasswordField)element.Widget).Value;
+
+        var textBox = new AControls.TextBox
+        {
+            MinHeight = 40,
+            Padding = new Thickness(12, 9),
+            FontSize = 14,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Foreground = Brush(_theme.Text),
+            CaretBrush = Brush(_theme.Primary),
+            SelectionBrush = Brush(_theme.Primary),
+            PasswordChar = '\u2022',
+            Focusable = true,
+            IsTabStop = true
         };
 
         textBox.TextChanged += (_, _) =>
@@ -1395,55 +1488,132 @@ internal sealed partial class AvaloniaRenderer
             }
         };
 
+        AControls.StackPanel? panel = null;
         var revealButton = new AControls.Button
         {
-            Content = "👁",
-            Width = 44,
-            Height = 40
+            Width = 40,
+            Height = 40,
+            Padding = new Thickness(0),
+            Background = Brushes.Transparent,
+            Foreground = Brush(_theme.MutedText),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center
         };
         revealButton.Click += (_, _) =>
         {
             _passwordVisibility[element] = !_passwordVisibility[element];
-            UpdatePasswordField(
-                (AControls.Grid)_controls[element],
-                element,
-                (PasswordField)element.Widget);
+            if (element.Widget is PasswordField passwordField && panel is not null)
+            {
+                UpdatePasswordField(element, passwordField, panel);
+            }
         };
 
-        var grid = new AControls.Grid
+        var inputRow = new AControls.Border
         {
-            MinWidth = 240,
-            ColumnDefinitions = new AControls.ColumnDefinitions("*,Auto")
+            Background = Brush(_theme.Surface),
+            BorderBrush = Brush(_theme.Border),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Child = new AControls.Grid
+            {
+                ColumnDefinitions = new AControls.ColumnDefinitions("*,Auto"),
+                Children = { textBox, revealButton }
+            }
         };
-        grid.Children.Add(textBox);
-        grid.Children.Add(revealButton);
         AControls.Grid.SetColumn(revealButton, 1);
-        return grid;
+
+        textBox.GotFocus += (_, _) =>
+        {
+            if (element.Widget is PasswordField field && field.ErrorText is null)
+            {
+                inputRow.BorderBrush = Brush(_theme.Primary);
+            }
+        };
+        textBox.LostFocus += (_, _) =>
+        {
+            if (element.Widget is PasswordField field)
+            {
+                inputRow.BorderBrush = Brush(field.ErrorText is not null
+                    ? _theme.Error
+                    : _theme.Border);
+            }
+        };
+
+        var label = new AControls.TextBlock
+        {
+            FontSize = 12,
+            Foreground = Brush(_theme.MutedText),
+            Margin = new Thickness(2, 0, 0, 0)
+        };
+        var helper = new AControls.TextBlock
+        {
+            FontSize = 11,
+            Foreground = Brush(_theme.MutedText),
+            Margin = new Thickness(2, 0, 0, 0)
+        };
+
+        panel = new AControls.StackPanel
+        {
+            Spacing = 4,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Children = { label, inputRow, helper }
+        };
+        return new AControls.Border { Child = panel };
     }
 
     private void UpdatePasswordField(
-        AControls.Grid grid,
         Element element,
-        PasswordField passwordField)
+        PasswordField passwordField,
+        AControls.StackPanel panel)
     {
-        if (grid.Children[0] is not AControls.TextBox textBox ||
-            grid.Children[1] is not AControls.Button revealButton)
-        {
-            return;
-        }
+        var label = (AControls.TextBlock)panel.Children[0];
+        var inputRow = (AControls.Border)panel.Children[1];
+        var rowGrid = (AControls.Grid)inputRow.Child!;
+        var textBox = (AControls.TextBox)rowGrid.Children[0];
+        var revealButton = (AControls.Button)rowGrid.Children[1];
+        var helper = (AControls.TextBlock)panel.Children[2];
 
-        if (textBox.Text != passwordField.Value)
+        var previous = _fieldValues.GetValueOrDefault(element);
+        if (passwordField.Value != previous || textBox.Text is null)
         {
             textBox.Text = passwordField.Value;
         }
 
+        _fieldValues[element] = passwordField.Value;
+
+        label.Text = passwordField.IsRequired
+            ? $"{passwordField.Label} *"
+            : passwordField.Label;
+        label.IsVisible = !string.IsNullOrWhiteSpace(label.Text);
+        label.Foreground = Brush(_theme.MutedText);
+
+        helper.Text = passwordField.ErrorText ?? passwordField.HelperText;
+        helper.IsVisible = !string.IsNullOrWhiteSpace(helper.Text);
+        helper.Foreground = Brush(passwordField.ErrorText is not null
+            ? _theme.Error
+            : _theme.MutedText);
+
         textBox.PlaceholderText = passwordField.Placeholder;
+        textBox.IsEnabled = passwordField.IsEnabled;
+        textBox.Foreground = Brush(_theme.Text);
+        textBox.CaretBrush = Brush(_theme.Primary);
+        textBox.SelectionBrush = Brush(_theme.Primary);
+
         var isRevealed = _passwordVisibility.GetValueOrDefault(element);
-        textBox.PasswordChar = isRevealed ? '\0' : '•';
-        revealButton.Content = isRevealed
-            ? Glyph(IconKind.VisibilityOff)
-            : Glyph(IconKind.Visibility);
+        textBox.PasswordChar = isRevealed ? '\0' : '\u2022';
+        inputRow.Background = Brush(_theme.Surface);
+        inputRow.BorderBrush = Brush(passwordField.ErrorText is not null
+            ? _theme.Error
+            : _theme.Border);
+
         revealButton.IsVisible = passwordField.ShowRevealButton;
+        revealButton.Foreground = Brush(isRevealed ? _theme.Primary : _theme.MutedText);
+        var iconKind = isRevealed
+            ? (passwordField.RevealIcon == IconKind.Visibility
+                ? IconKind.VisibilityOff
+                : IconKind.Visibility)
+            : passwordField.RevealIcon;
+        revealButton.Content = CreateIcon(iconKind, 18);
     }
 
     private void UpdateDialog(

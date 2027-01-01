@@ -108,8 +108,11 @@ public sealed class CoreWidgetTests
         var text = native.GetVisualDescendants().OfType<TextBlock>()
             .Select(block => block.Text)
             .ToArray();
-        Assert.Contains(text, value => value?.Contains("⌂") == true);
-        Assert.Contains(text, value => value?.Contains("Settings") == true);
+        Assert.Contains("Home", text);
+        Assert.Contains("Settings", text);
+        Assert.Contains(
+            native.GetVisualDescendants().OfType<Avalonia.Controls.PathIcon>(),
+            icon => icon.Width == 18);
 
     }
 }

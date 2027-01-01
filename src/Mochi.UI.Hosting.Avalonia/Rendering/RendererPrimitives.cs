@@ -31,6 +31,37 @@ internal sealed partial class AvaloniaRenderer
             return;
         }
 
+        if (widget is TextField &&
+            control is AControls.Border { Child: AControls.StackPanel { Children.Count: 3 } panel } &&
+            panel.Children[1] is AControls.TextBox innerBox)
+        {
+            ((AControls.Border)control).Background = null;
+            ApplyStyleValues(style, widget, innerBox);
+            return;
+        }
+
+        if (widget is PasswordField &&
+            control is AControls.Border { Child: AControls.StackPanel { Children.Count: 3 } passwordPanel } &&
+            passwordPanel.Children[1] is AControls.Border inputRow)
+        {
+            ((AControls.Border)control).Background = null;
+            ApplyStyleValues(style, widget, inputRow);
+            if (inputRow.Child is AControls.Grid { Children.Count: > 0 } rowGrid &&
+                rowGrid.Children[0] is AControls.TextBox passwordBox &&
+                ResolveStyleColor(style.Foreground, style.ForegroundRole) is { } foreground)
+            {
+                passwordBox.Foreground = Brush(foreground);
+            }
+
+            return;
+        }
+
+        ApplyStyleValues(style, widget, control);
+    }
+
+    private void ApplyStyleValues(WidgetStyle style, Widget widget, AControls.Control control)
+    {
+
         if (ResolveStyleColor(style.Background, style.BackgroundRole) is { } background)
         {
             switch (control)
@@ -104,20 +135,14 @@ internal sealed partial class AvaloniaRenderer
             _ => null
         };
 
-    private static string Glyph(IconKind kind) =>
-        kind switch
+    private static AControls.PathIcon CreateIcon(IconKind kind, double size) =>
+        new()
         {
-            IconKind.Add => "+",
-            IconKind.Close => "×",
-            IconKind.Menu => "≡",
-            IconKind.Settings => "⚙",
-            IconKind.Visibility => "◉",
-            IconKind.VisibilityOff => "⊘",
-            IconKind.Home => "⌂",
-            IconKind.Search => "⌕",
-            IconKind.ArrowBack => "‹",
-            IconKind.More => "⋯",
-            _ => "?"
+            Data = MochiGlyphs.For(kind),
+            Width = size,
+            Height = size,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
         };
 
     private static Bitmap? LoadBitmap(string source)

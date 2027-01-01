@@ -17,8 +17,16 @@ internal static class IntrinsicSizing
             Button button => new Size(
                 Math.Max(80, button.Label.Length * 8 + 32),
                 40),
-            TextField => new Size(240, 40),
-            PasswordField => new Size(240, 40),
+            TextField field => new Size(
+                240,
+                40 +
+                (string.IsNullOrWhiteSpace(field.Label) ? 0 : 18) +
+                (string.IsNullOrWhiteSpace(field.ErrorText ?? field.HelperText) ? 0 : 16)),
+            PasswordField field => new Size(
+                240,
+                40 +
+                (string.IsNullOrWhiteSpace(field.Label) ? 0 : 18) +
+                (string.IsNullOrWhiteSpace(field.ErrorText ?? field.HelperText) ? 0 : 16)),
             Icon icon => new Size(icon.Size, icon.Size),
             IconButton iconButton => new Size(iconButton.Size, iconButton.Size),
             Select => new Size(240, 40),

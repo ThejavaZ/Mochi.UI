@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Layout;
+using AGrid = Avalonia.Controls.Grid;
 using Avalonia.Media;
 using Mochi.UI.Controls;
 using Mochi.UI.Core;
@@ -104,6 +106,76 @@ public sealed class WidgetStabilityTests
         var canvas = Assert.IsType<Canvas>(border.Child);
         Assert.Single(canvas.Children);
         Assert.Equal("Protected", Assert.IsType<TextBlock>(canvas.Children[0]).Text);
+    }
+
+    [Fact]
+    public void uncontrolled_text_and_password_fields_keep_typed_text_after_rebuild()
+    {
+        var tree = new ElementTree();
+        tree.Mount(Column(
+            TextField("", "Email"),
+            PasswordField("", "Password")));
+        var renderer = new AvaloniaRenderer(ThemeData.Default);
+        var root = renderer.Render(tree.Root!, new Mochi.UI.Core.Size(400, 300));
+
+        var panel = Assert.IsType<Canvas>(root);
+        var textPanel = Assert.IsType<StackPanel>(
+            Assert.IsType<Border>(panel.Children[0]).Child!);
+        var passwordPanel = Assert.IsType<StackPanel>(
+            Assert.IsType<Border>(panel.Children[1]).Child!);
+        var emailBox = Assert.IsType<TextBox>(textPanel.Children[1]);
+        var passwordRow = Assert.IsType<Border>(passwordPanel.Children[1]);
+        var passwordBox = Assert.IsType<TextBox>(
+            Assert.IsType<AGrid>(passwordRow.Child!).Children[0]);
+
+        emailBox.Text = "user@example.com";
+        passwordBox.Text = "secret";
+
+        tree.Update(tree.Root!.Widget);
+        renderer.Render(tree.Root!, new Mochi.UI.Core.Size(520, 420));
+
+        Assert.Equal("user@example.com", emailBox.Text);
+        Assert.Equal("secret", passwordBox.Text);
+    }
+
+    [Fact]
+    public void password_reveal_toggles_visibility_and_uses_vector_icon()
+    {
+        var tree = new ElementTree();
+        tree.Mount(PasswordField("secret", "Password"));
+        var root = new AvaloniaRenderer(ThemeData.Default)
+            .Render(tree.Root!, new Mochi.UI.Core.Size(300, 120));
+
+        var outer = Assert.IsType<Border>(root);
+        var panel = Assert.IsType<StackPanel>(outer.Child!);
+        var inputRow = Assert.IsType<Border>(panel.Children[1]);
+        var grid = Assert.IsType<AGrid>(inputRow.Child!);
+        var textBox = Assert.IsType<TextBox>(grid.Children[0]);
+        var reveal = Assert.IsType<Avalonia.Controls.Button>(grid.Children[1]);
+
+        Assert.Equal('•', textBox.PasswordChar);
+        Assert.IsType<Avalonia.Controls.PathIcon>(reveal.Content);
+
+        reveal.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(
+            Avalonia.Controls.Button.ClickEvent));
+
+        Assert.Equal('\0', textBox.PasswordChar);
+    }
+
+    [Fact]
+    public void icon_buttons_render_centered_vector_geometries()
+    {
+        var tree = new ElementTree();
+        tree.Mount(Row(Icon(IconKind.Home), IconButton(IconKind.Settings, () => { })));
+        var root = new AvaloniaRenderer(ThemeData.Default)
+            .Render(tree.Root!, new Mochi.UI.Core.Size(200, 80));
+
+        var canvas = Assert.IsType<Canvas>(root);
+        Assert.IsType<Avalonia.Controls.PathIcon>(canvas.Children[0]);
+
+        var button = Assert.IsType<Avalonia.Controls.Button>(canvas.Children[1]);
+        Assert.Equal(HorizontalAlignment.Center, button.HorizontalContentAlignment);
+        Assert.IsType<Avalonia.Controls.PathIcon>(button.Content);
     }
 
     [Fact]

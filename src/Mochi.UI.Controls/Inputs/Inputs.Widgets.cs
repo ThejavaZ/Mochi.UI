@@ -70,11 +70,21 @@ public partial record TextField
 /// <summary>
 /// A password input field with optional reveal button.
 /// </summary>
-public sealed record PasswordField(
+public sealed partial record PasswordField(
     string Value = "",
     string Placeholder = "",
     Action<string>? OnChanged = null,
-    bool ShowRevealButton = true) : Widget;
+    bool ShowRevealButton = true) : Widget
+{
+    public string Label { get; init; } = "";
+    public string HelperText { get; init; } = "";
+    public string? ErrorText { get; init; }
+    public bool IsRequired { get; init; }
+    public bool IsEnabled { get; init; } = true;
+    public IconKind RevealIcon { get; init; } = IconKind.Visibility;
+
+    public PasswordField WithRevealIcon(IconKind icon) => this with { RevealIcon = icon };
+}
 
 /// <summary>
 /// A dropdown select control.

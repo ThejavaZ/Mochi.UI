@@ -41,6 +41,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Alert and tooltip surfaces now use theme-aware foreground/background colors.
 - Grid children receive finite widths even when the parent is unbounded.
 - Labeled switches, checkboxes and radio buttons reserve enough intrinsic width.
+- `TextField` now renders persistent labels, helper/error text and focus borders.
+- `PasswordField` reveal icon is integrated into the input border and preserves
+  typed text across rebuilds.
+- All built-in icons now use centered 24x24 vector geometries instead of font
+  glyphs, including AppBar actions and navigation items.
 
 ## [0.1.9] - 2026-12-29
 
