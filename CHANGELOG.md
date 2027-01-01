@@ -7,28 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- Source generator infrastructure for `[ObservableProperty]` and `[RelayCommand]`
-- GitHub Actions CI/CD workflows
-- Issue templates and PR template
-- NuGet packaging infrastructure
-- Comprehensive documentation (Getting Started, Architecture, API Reference)
-- Security policy
+## [0.1.10] - 2026-12-31
 
 ### Added
 - `TextStyle` for reusable typography, internal alignment, transforms, letter
-  spacing, line height, font families and decorations.
+  spacing, line height, font families, decorations and selectable text.
 - Application `Assets/` convention with `AssetResolver`, font registration and
   asset copying to output (ADR-0016).
 - CLI commands `make:service` (`ms`), `make:resource` (`mr`, `make:strings`),
-  `assets` and `info` (ADR-0017).
-- CLI `new`/`create` support `-o, --output`; all `make:*` generators support
-  `-o, --output` (ADR-0018).
-- CLI `update`, `make:request`, `make:enum`, `make:config`, `routes`,
-  `-p/--project` and `--dry-run` on generators (ADR-0018).
+  `assets`, `info`, `update`, `make:request` (`mreq`), `make:enum` (`me`),
+  `make:config` (`mcfg`) and `routes` (ADR-0017, ADR-0018).
+- `mochi new`/`create` support `-o, --output`, `-a, --architecture`, `--with`
+  and `--dry-run`; all `make:*` generators support `-o, --output`,
+  `-p, --project`, `-f, --feature` and `--dry-run` (ADR-0018, ADR-0019).
 - Progressive architecture presets (`simple`, `feature-based`, `clean`) with
-  architecture-aware generation, `-f/--feature`, `--with` and `Routes.cs`
-  namespaces (ADR-0019).
+  architecture-aware generation, `<MochiArchitecture>` metadata and
+  feature-based `Routes.cs` namespaces (ADR-0019).
 
 ### Fixed
 - Cached text, buttons and text fields now refresh their colors when the
@@ -46,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   typed text across rebuilds.
 - All built-in icons now use centered 24x24 vector geometries instead of font
   glyphs, including AppBar actions and navigation items.
+
+### Documentation and Quality
+- Accepted ADRs 0016, 0017, 0018 and 0019.
+- Updated READMEs, forms guide, state management guide, navigation guide,
+  installation and release docs.
+- Full suite: 242 tests passing.
 
 ## [0.1.9] - 2026-12-29
 

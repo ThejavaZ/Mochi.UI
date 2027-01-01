@@ -173,9 +173,11 @@ public sealed class CliEndToEndTests : IDisposable
         Directory.SetCurrentDirectory(_root);
 
         var csproj = File.ReadAllText(project);
-        File.WriteAllText(project, csproj.Replace("Version=\"0.1.9\"", "Version=\"0.1.8\""));
+        File.WriteAllText(
+            project,
+            csproj.Replace($"Version=\"{VersionResolver.Current}\"", "Version=\"0.0.0\""));
         Assert.Equal(0, await root.Parse(["update", "-p", project, "--dry-run"]).InvokeAsync());
-        Assert.Contains("Version=\"0.1.8\"", File.ReadAllText(project));
+        Assert.Contains("Version=\"0.0.0\"", File.ReadAllText(project));
         Assert.Equal(0, await root.Parse(["update", "-p", project]).InvokeAsync());
         Assert.Contains($"Version=\"{VersionResolver.Current}\"", File.ReadAllText(project));
 
