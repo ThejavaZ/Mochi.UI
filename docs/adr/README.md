@@ -35,8 +35,8 @@ Each ADR follows this structure:
 | [0013](0013-widget-catalog-wpf-reference.md) | Widget Catalog — WPF/Flutter Reference Inventory | Proposed |
 | [0014](0014-forms-validation-and-wizard-navigation.md) | Forms, Validation and Wizard Navigation | Accepted |
 | [0015](0015-cli-solution-workflow.md) | CLI Solution Workflow and Command Ergonomics | Accepted |
-| [0016](0016-application-assets-and-resources.md) | Application Assets and Resources | Proposed |
-| [0017](0017-cli-services-and-resource-generators.md) | CLI Services and Resource Generators | Proposed |
+| [0016](0016-application-assets-and-resources.md) | Application Assets and Resources | Accepted |
+| [0017](0017-cli-services-and-resource-generators.md) | CLI Services and Resource Generators | Accepted |
 
 ## Creating an ADR
 
