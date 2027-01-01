@@ -40,6 +40,7 @@ Each ADR follows this structure:
 | [0018](0018-cli-update-and-frontend-generators.md) | CLI Update and Frontend Generators | Accepted |
 | [0019](0019-application-architecture-standard.md) | Application Architecture Standard | Accepted |
 | [0020](0020-design-system-presets.md) | Design System Presets | Proposed |
+| [0021](0021-application-host-and-live-hot-reload.md) | Application Host API, Live Hot Reload and Configuration | Proposed |
 
 ## Creating an ADR
 
