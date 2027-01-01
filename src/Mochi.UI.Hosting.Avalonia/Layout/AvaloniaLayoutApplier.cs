@@ -27,6 +27,22 @@ internal sealed partial class AvaloniaRenderer
     {
         ApplySize(element, root, layout.Bounds);
 
+        if (root is AControls.ScrollViewer { Content: AControls.Canvas scrollCanvas } &&
+            layout.Children.Count > 0)
+        {
+            var extentWidth = layout.Children.Max(c => c.Bounds.X + c.Bounds.Width);
+            var extentHeight = layout.Children.Max(c => c.Bounds.Y + c.Bounds.Height);
+            if (double.IsFinite(extentWidth) && extentWidth > 0)
+            {
+                scrollCanvas.Width = extentWidth;
+            }
+
+            if (double.IsFinite(extentHeight) && extentHeight > 0)
+            {
+                scrollCanvas.Height = extentHeight;
+            }
+        }
+
         // SizeChanged triggers a rebuild; avoid reassigning identical sizes.
         if (!TryGetOwnerCanvas(root, out var canvas))
         {

@@ -29,9 +29,17 @@ internal static class IntrinsicSizing
             ProgressRing ring => new Size(ring.Size, ring.Size),
             StatCard => new Size(180, 100),
             AdaptiveNavigation => new Size(240, 56),
-            Switch => new Size(44, 24),
-            Checkbox => new Size(160, 24),
-            RadioButton => new Size(160, 24),
+            Switch @switch => new Size(
+                44 + (string.IsNullOrEmpty(@switch.Label)
+                    ? 0
+                    : @switch.Label.Length * 8 + 12),
+                24),
+            Checkbox checkbox => new Size(
+                Math.Max(160, checkbox.Label.Length * 8 + 40),
+                24),
+            RadioButton radio => new Size(
+                Math.Max(160, radio.Label.Length * 8 + 40),
+                24),
             Alert => new Size(200, 40),
             Divider divider => new Size(
                 double.IsFinite(constraints.MaxWidth)

@@ -43,6 +43,7 @@ public static partial class LayoutEngine
             : double.PositiveInfinity;
         var childLayouts = new LayoutNode[grid.Children.Count];
         var rowHeights = new double[(grid.Children.Count + columns - 1) / columns];
+        var naturalCellWidth = 0d;
 
         for (var index = 0; index < grid.Children.Count; index++)
         {
@@ -50,16 +51,24 @@ public static partial class LayoutEngine
                 grid.Children[index],
                 new Constraints(0, cellWidth, 0, double.PositiveInfinity),
                 Offset.Zero);
+            naturalCellWidth = Math.Max(naturalCellWidth, measured.Bounds.Width);
             rowHeights[index / columns] = Math.Max(
                 rowHeights[index / columns],
                 measured.Bounds.Height);
+        }
+
+        if (!double.IsFinite(cellWidth))
+        {
+            // Never pass infinite cell width to children: visible text would
+            // take infinite bounds and escape the grid (ADR-0005/0006).
+            cellWidth = Math.Max(180, naturalCellWidth);
         }
 
         var contentHeight = rowHeights.Sum() + Math.Max(0, rowHeights.Length - 1) * spacing;
         var size = constraints.Constrain(new Size(
             double.IsFinite(availableWidth)
                 ? availableWidth + insets.Left + insets.Right
-                : columns * 180 + (columns - 1) * spacing + insets.Left + insets.Right,
+                : columns * cellWidth + (columns - 1) * spacing + insets.Left + insets.Right,
             contentHeight + insets.Top + insets.Bottom));
         size = ApplyFill(grid, constraints, size);
 
@@ -79,6 +88,46 @@ public static partial class LayoutEngine
             grid,
             new Rect(origin.X, origin.Y, size.Width, size.Height),
             childLayouts);
+    }
+
+    private static LayoutNode LayoutScrollable(
+        Widget widget,
+        Constraints constraints,
+        Offset origin,
+        EdgeInsets insets)
+    {
+        var contentMaxWidth = double.IsFinite(constraints.MaxWidth)
+            ? Math.Max(0, constraints.MaxWidth - insets.Left - insets.Right)
+            : double.PositiveInfinity;
+        var children = widget.GetChildren();
+        var nodes = new LayoutNode[children.Count];
+        var y = insets.Top;
+        var maxWidth = 0d;
+
+        for (var index = 0; index < children.Count; index++)
+        {
+            var node = LayoutWidget(
+                children[index],
+                new Constraints(0, contentMaxWidth, 0, double.PositiveInfinity),
+                new Offset(insets.Left, y));
+            nodes[index] = node;
+            y += node.Bounds.Height + 12;
+            maxWidth = Math.Max(maxWidth, node.Bounds.Width);
+        }
+
+        var contentHeight = Math.Max(
+            constraints.MinHeight,
+            (children.Count == 0 ? 0 : y - 12) + insets.Bottom);
+        var size = constraints.Constrain(new Size(
+            double.IsFinite(contentMaxWidth)
+                ? contentMaxWidth + insets.Left + insets.Right
+                : maxWidth + insets.Left + insets.Right,
+            contentHeight));
+        size = ApplyFill(widget, constraints, size);
+        return new LayoutNode(
+            widget,
+            new Rect(origin.X, origin.Y, size.Width, size.Height),
+            nodes);
     }
 
     private static LayoutNode LayoutListTile(

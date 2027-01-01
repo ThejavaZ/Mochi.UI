@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cached text, buttons and text fields now refresh their colors when the
   runtime theme changes in either direction.
 - Default text no longer remains white after switching from dark to light mode.
+- AppBar leading and action widgets now render safely during rebuilds.
+- ScrollView/ListView children now receive layout and render inside their
+  scrollable canvas.
+- Adaptive navigation rails size themselves for their longest label.
+- Alert and tooltip surfaces now use theme-aware foreground/background colors.
+- Grid children receive finite widths even when the parent is unbounded.
+- Labeled switches, checkboxes and radio buttons reserve enough intrinsic width.
 
 ## [0.1.9] - 2026-12-29
 

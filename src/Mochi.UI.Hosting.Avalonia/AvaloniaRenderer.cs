@@ -66,6 +66,8 @@ internal sealed partial class AvaloniaRenderer
     {
         AControls.Control native = element.Widget switch
         {
+            Text text when text.Typography?.Selectable == true =>
+                new AControls.SelectableTextBlock(),
             Text => new AControls.TextBlock(),
             AnimatedContent => CreateAnimatedContent(element),
             AnimatedWidget => CreateAnimatedWidget(element),
@@ -282,7 +284,8 @@ internal sealed partial class AvaloniaRenderer
             ScrollView or ListView => new AControls.ScrollViewer
             {
                 VerticalScrollBarVisibility = APrimitives.ScrollBarVisibility.Auto,
-                Content = CreatePanel(Orientation.Vertical)
+                HorizontalScrollBarVisibility = APrimitives.ScrollBarVisibility.Disabled,
+                Content = new AControls.Canvas()
             },
             Dialog => new AControls.Border
             {
@@ -295,8 +298,14 @@ internal sealed partial class AvaloniaRenderer
             Alert => new AControls.Border
             {
                 Padding = new Thickness(12),
-                Background = Brushes.LightYellow,
-                Child = new AControls.TextBlock()
+                Background = Brush(_theme.Surface),
+                BorderBrush = Brush(_theme.Border),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Child = new AControls.TextBlock
+                {
+                    Foreground = Brush(_theme.Text)
+                }
             },
             Snackbar => new AControls.Border
             {
@@ -310,7 +319,10 @@ internal sealed partial class AvaloniaRenderer
             Tooltip => new AControls.Border
             {
                 Padding = new Thickness(8),
-                Background = Brush(new UiColor(235, 238, 243)),
+                Background = Brush(_theme.Surface),
+                BorderBrush = Brush(_theme.Border),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
                 Child = CreatePanel(Orientation.Vertical)
             },
             BottomSheet => new AControls.Border
@@ -419,6 +431,7 @@ internal sealed partial class AvaloniaRenderer
             root is AControls.Border errorBoundaryBorder)
         {
             UpdateErrorBoundary(errorBoundary, element, errorBoundaryBorder);
+            ApplyWidgetStyle(element.Widget, root);
             UpdateModifier(root, element.Widget.Layout);
             return;
         }
@@ -427,6 +440,7 @@ internal sealed partial class AvaloniaRenderer
             root is AControls.Border animatedWidgetBorder)
         {
             UpdateAnimatedWidget(animatedWidget, element, animatedWidgetBorder);
+            ApplyWidgetStyle(element.Widget, root);
             UpdateModifier(root, element.Widget.Layout);
             return;
         }
@@ -435,13 +449,13 @@ internal sealed partial class AvaloniaRenderer
             root is AControls.Border animatedBorder)
         {
             UpdateAnimatedContent(animated, element, animatedBorder);
+            ApplyWidgetStyle(element.Widget, root);
             UpdateModifier(root, element.Widget.Layout);
             return;
         }
 
         var native = ContentControl(root);
         RefreshThemeBrushes(element.Widget, root);
-        ApplyWidgetStyle(element.Widget, root);
 
         switch (element.Widget)
         {
@@ -757,6 +771,7 @@ internal sealed partial class AvaloniaRenderer
                 break;
         }
 
+        ApplyWidgetStyle(element.Widget, root);
         UpdateModifier(root, element.Widget.Layout);
     }
 
@@ -837,10 +852,23 @@ internal sealed partial class AvaloniaRenderer
         Element element,
         AControls.DockPanel dockPanel)
     {
+        foreach (var child in dockPanel.Children.OfType<AControls.Panel>())
+        {
+            child.Children.Clear();
+        }
+
         dockPanel.Children.Clear();
 
-        // Leading (back button) - dock left
-        if (appBar.ShowBackButton)
+        var childIndex = 0;
+
+        // Leading widget or default back button - dock left
+        if (appBar.Leading is not null && childIndex < element.Children.Count)
+        {
+            var leading = Render(element.Children[childIndex++]);
+            AControls.DockPanel.SetDock(leading, AControls.Dock.Left);
+            dockPanel.Children.Add(leading);
+        }
+        else if (appBar.ShowBackButton)
         {
             var back = CreateBackButton(appBar);
             AControls.DockPanel.SetDock(back, AControls.Dock.Left);
@@ -858,13 +886,11 @@ internal sealed partial class AvaloniaRenderer
                 Margin = new Thickness(8, 0)
             };
 
-            foreach (var action in appBar.Actions)
+            foreach (var _ in appBar.Actions)
             {
-                var actionElement = element.Children.FirstOrDefault(
-                    c => c.Widget == action);
-                if (actionElement is not null)
+                if (childIndex < element.Children.Count)
                 {
-                    actionsPanel.Children.Add(Render(actionElement));
+                    actionsPanel.Children.Add(Render(element.Children[childIndex++]));
                 }
             }
 
@@ -981,9 +1007,11 @@ internal sealed partial class AvaloniaRenderer
         var child = element.Children[0];
         var control = Create(child);
         _controls[child] = control;
+        var canvas = new AControls.Canvas();
+        canvas.Children.Add(control);
         return new AControls.Border
         {
-            Child = control
+            Child = canvas
         };
     }
 
@@ -992,19 +1020,20 @@ internal sealed partial class AvaloniaRenderer
         Element element,
         AControls.Border container)
     {
-        if (boundary.HasError && boundary.Fallback is not null)
+        var desired = Render(element.Children[0]);
+        if (container.Child is not AControls.Canvas canvas)
         {
-            var fallbackControl = Create(element.Children[0]);
-            _controls[element.Children[0]] = fallbackControl;
-            container.Child = fallbackControl;
+            canvas = new AControls.Canvas();
+            container.Child = canvas;
         }
-        else
+
+        if (canvas.Children.Count == 0)
         {
-            var childControl = Render(element.Children[0]);
-            if (!ReferenceEquals(container.Child, childControl))
-            {
-                container.Child = childControl;
-            }
+            canvas.Children.Add(desired);
+        }
+        else if (!ReferenceEquals(canvas.Children[0], desired))
+        {
+            canvas.Children[0] = desired;
         }
     }
 
@@ -1137,7 +1166,7 @@ internal sealed partial class AvaloniaRenderer
     {
         switch (widget)
         {
-            case Card or Drawer or Dialog or BottomSheet
+            case Card or Drawer or Dialog or BottomSheet or Alert or Tooltip
                 when native is AControls.Border border:
                 border.Background = Brush(_theme.Surface);
                 border.BorderBrush = Brush(_theme.Border);

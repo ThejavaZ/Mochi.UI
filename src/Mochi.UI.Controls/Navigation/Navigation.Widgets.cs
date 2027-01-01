@@ -33,6 +33,10 @@ public sealed record AppBar(string Title) : Widget
 
     /// <summary>Creates a copy with a back button.</summary>
     public AppBar WithBackButton(Action onBack) => this with { ShowBackButton = true, OnBack = onBack };
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<Widget> GetChildren() =>
+        new Widget?[] { Leading }.Concat(Actions).OfType<Widget>().ToArray();
 }
 
 /// <summary>

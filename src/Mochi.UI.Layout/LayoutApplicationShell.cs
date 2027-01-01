@@ -32,7 +32,13 @@ public static partial class LayoutEngine
         var topHeight = scaffold.TopBar is null ? 0 : 56;
         var desktopRail = scaffold.BottomBar is AdaptiveNavigation adaptive &&
                           width >= adaptive.Breakpoint;
-        var railWidth = desktopRail ? 88 : 0;
+        var railWidth = desktopRail
+            ? Math.Clamp(
+                (scaffold.BottomBar as AdaptiveNavigation)!.EffectiveNavigationItems
+                    .Max(item => item.Label.Length) * 8 + 48,
+                88,
+                220)
+            : 0;
         var bottomHeight = scaffold.BottomBar is null || desktopRail ? 0 : 56;
         var bodyHeight = Math.Max(0, height - topHeight - bottomHeight);
         var bodyWidth = Math.Max(0, width - railWidth);

@@ -47,12 +47,18 @@ internal sealed partial class AvaloniaRenderer
             }
         }
 
-        if (ResolveStyleColor(style.Foreground, style.ForegroundRole) is { } foreground)
+        var textHasOwnForeground = widget is Text text &&
+            (text.TextColor is not null ||
+             text.Typography?.Foreground is not null ||
+             text.Typography?.ForegroundRole is not null);
+
+        if (ResolveStyleColor(style.Foreground, style.ForegroundRole) is { } foreground &&
+            !textHasOwnForeground)
         {
             switch (control)
             {
-                case AControls.TextBlock text:
-                    text.Foreground = Brush(foreground);
+                case AControls.TextBlock styledText:
+                    styledText.Foreground = Brush(foreground);
                     break;
                 case AControls.Button button:
                     button.Foreground = Brush(foreground);

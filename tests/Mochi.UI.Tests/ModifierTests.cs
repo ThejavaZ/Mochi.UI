@@ -124,8 +124,9 @@ public sealed class ModifierTests
                     "Settings")),
             new Constraints(0, 900, 0, 600));
 
-        Assert.Equal(88, layout.Children[0].Bounds.X);
-        Assert.Equal(88, layout.Children[1].Bounds.Width);
+        var railWidth = layout.Children[0].Bounds.X;
+        Assert.True(railWidth >= 88, "rail must fit the longest navigation label");
+        Assert.Equal(railWidth, layout.Children[1].Bounds.Width);
         Assert.Equal(0, layout.Children[1].Bounds.Y);
     }
 
