@@ -17,6 +17,11 @@ public static partial class CliCommands
         rootCommand.AddExtraCommands();
         rootCommand.AddAssetCommands();
         AddServiceCommand(rootCommand);
+        AddExtendedGenerator(rootCommand, "make:request", "Generate a request DTO and validator", ["mreq"], GeneratorKind.Request);
+        AddExtendedGenerator(rootCommand, "make:enum", "Generate a C# enum", ["me"], GeneratorKind.Enum);
+        AddExtendedGenerator(rootCommand, "make:config", "Generate configuration options", ["mcfg"], GeneratorKind.Config);
+        AddUpdateCommand(rootCommand);
+        AddRoutesCommand(rootCommand);
         return rootCommand;
     }
 
@@ -45,6 +50,33 @@ public static partial class CliCommands
     private static string? FindSolution()
     {
         return ProjectLocator.FindSolution(Directory.GetCurrentDirectory());
+    }
+
+    internal static string? ResolveProject(string? projectOption)
+    {
+        if (string.IsNullOrWhiteSpace(projectOption))
+        {
+            return FindProject();
+        }
+
+        var path = Path.GetFullPath(projectOption);
+        if (!File.Exists(path))
+        {
+            ConsoleRenderer.Error($"Project not found: {projectOption}");
+            return null;
+        }
+
+        return path;
+    }
+
+    internal static Option<string> AddProjectOption(Command command)
+    {
+        var option = new Option<string>("--project", ["-p"])
+        {
+            Description = "Path to the .csproj file (defaults to current directory)"
+        };
+        command.Options.Add(option);
+        return option;
     }
 
     private static bool RunCommand(string command, string args, out string output)
@@ -107,13 +139,97 @@ public static partial class CliCommands
         {
             Description = "Destination folder relative to the project root"
         };
+        var dryRunOption = new Option<bool>("--dry-run")
+        {
+            Description = "Show the target path without writing files"
+        };
+        var projectOption = AddProjectOption(command);
         command.Options.Add(outputOption);
+        command.Options.Add(dryRunOption);
 
-        command.SetAction(parseResult => GeneratorService.Generate(
-            kind,
-            parseResult.GetValue(nameArg)!,
-            parseResult.GetValue(outputOption),
-            Directory.GetCurrentDirectory()));
+        command.SetAction(parseResult =>
+        {
+            var project = ResolveProject(parseResult.GetValue(projectOption));
+            if (project is null)
+            {
+                return GeneratorService.Failure;
+            }
+
+            return GeneratorService.Generate(
+                kind,
+                parseResult.GetValue(nameArg)!,
+                parseResult.GetValue(outputOption),
+                Path.GetDirectoryName(project)!,
+                parseResult.GetValue(dryRunOption));
+        });
+
+        root.Subcommands.Add(command);
+    }
+
+    private static void AddExtendedGenerator(
+        RootCommand root,
+        string name,
+        string description,
+        string[] aliases,
+        GeneratorKind kind)
+    {
+        var command = new Command(name, description);
+        foreach (var alias in aliases)
+        {
+            command.Aliases.Add(alias);
+        }
+
+        var nameArg = new Argument<string>("name");
+        command.Arguments.Add(nameArg);
+        var outputOption = new Option<string>("--output", ["-o"])
+        {
+            Description = "Destination folder relative to the project root"
+        };
+        var dryRunOption = new Option<bool>("--dry-run")
+        {
+            Description = "Show the target path without writing files"
+        };
+        var projectOption = AddProjectOption(command);
+        command.Options.Add(outputOption);
+        command.Options.Add(dryRunOption);
+
+        Option<string>? valuesOption = null;
+        Option<bool>? flagsOption = null;
+        if (kind == GeneratorKind.Enum)
+        {
+            valuesOption = new Option<string>("--values")
+            {
+                Description = "Comma-separated enum members"
+            };
+            flagsOption = new Option<bool>("--flags")
+            {
+                Description = "Generate a [Flags] enum with power-of-two values"
+            };
+            command.Options.Add(valuesOption);
+            command.Options.Add(flagsOption);
+        }
+
+        command.SetAction(parseResult =>
+        {
+            var project = ResolveProject(parseResult.GetValue(projectOption));
+            if (project is null)
+            {
+                return GeneratorService.Failure;
+            }
+
+            var values = valuesOption is null ? null : parseResult.GetValue(valuesOption);
+            var flags = flagsOption is not null && parseResult.GetValue(flagsOption);
+            return GeneratorService.Generate(
+                kind,
+                parseResult.GetValue(nameArg)!,
+                parseResult.GetValue(outputOption),
+                Path.GetDirectoryName(project)!,
+                parseResult.GetValue(dryRunOption),
+                string.IsNullOrWhiteSpace(values)
+                    ? null
+                    : values.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
+                flags);
+        });
 
         root.Subcommands.Add(command);
     }
@@ -132,13 +248,35 @@ public static partial class CliCommands
         {
             Description = "Also generate an interface for the service"
         };
+        var dryRunOption = new Option<bool>("--dry-run")
+        {
+            Description = "Show the target path without writing files"
+        };
+        var projectOption = AddProjectOption(command);
         command.Options.Add(outputOption);
         command.Options.Add(interfaceOption);
-        command.SetAction(parseResult => ServiceGenerator.Generate(
-            parseResult.GetValue(nameArg)!,
-            parseResult.GetValue(outputOption),
-            parseResult.GetValue(interfaceOption),
-            Directory.GetCurrentDirectory()));
+        command.Options.Add(dryRunOption);
+        command.SetAction(parseResult =>
+        {
+            var project = ResolveProject(parseResult.GetValue(projectOption));
+            if (project is null)
+            {
+                return GeneratorService.Failure;
+            }
+
+            return ServiceGenerator.Generate(
+                parseResult.GetValue(nameArg)!,
+                parseResult.GetValue(outputOption),
+                parseResult.GetValue(interfaceOption),
+                Path.GetDirectoryName(project)!,
+                parseResult.GetValue(dryRunOption));
+        });
         root.Subcommands.Add(command);
     }
+
+    private static void AddUpdateCommand(RootCommand root) =>
+        root.Subcommands.Add(UpdateCommand.Create(ResolveProject, AddProjectOption, RunCommand, RunProcess));
+
+    private static void AddRoutesCommand(RootCommand root) =>
+        root.Subcommands.Add(RoutesCommand.Create(ResolveProject, AddProjectOption));
 }

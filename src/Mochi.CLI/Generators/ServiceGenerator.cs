@@ -7,7 +7,8 @@ public static class ServiceGenerator
         string name,
         string? output,
         bool withInterface,
-        string workingDirectory)
+        string workingDirectory,
+        bool dryRun = false)
     {
         if (!ProjectNameValidator.IsValidCSharpIdentifier(name))
         {
@@ -54,6 +55,20 @@ public static class ServiceGenerator
             return GeneratorService.Failure;
         }
 
+        var relativeService = Path.GetRelativePath(projectDir, servicePath).Replace('\\', '/');
+        if (dryRun)
+        {
+            ConsoleRenderer.Line($"  Would create {relativeService}", ConsoleColor.Cyan);
+            if (withInterface)
+            {
+                ConsoleRenderer.Line(
+                    $"  Would create {Path.GetRelativePath(projectDir, interfacePath).Replace('\\', '/')}",
+                    ConsoleColor.Cyan);
+            }
+
+            return GeneratorService.Success;
+        }
+
         Directory.CreateDirectory(dir);
         if (withInterface)
         {
@@ -64,8 +79,7 @@ public static class ServiceGenerator
             servicePath,
             ProjectTemplates.NamedServiceTemplate(name, ns, withInterface));
 
-        ConsoleRenderer.Success(
-            $"Created {Path.GetRelativePath(projectDir, servicePath).Replace('\\', '/')}");
+        ConsoleRenderer.Success($"Created {relativeService}");
         ConsoleRenderer.Hint(
             "Register explicitly with Component.Services.AddSingleton(new " +
             $"{name}(httpClient));");

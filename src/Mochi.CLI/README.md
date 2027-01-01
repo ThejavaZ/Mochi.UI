@@ -187,12 +187,28 @@ mochi make:resource Strings
 
 Creates `Assets/Localization/Strings.resx`.
 
-### Inspection
+#### mochi make:request / make:enum / make:config
 
 ```bash
+mochi make:request CreateStudentRequest
+mochi make:enum Shift --values Morning,Afternoon --flags
+mochi make:config ApiOptions
+```
+
+### Inspection and maintenance
+
+```bash
+mochi routes   # list registered navigation routes
 mochi assets   # validate asset files and references
 mochi info     # show project, solution, packages, assets and services
+mochi update   # align Mochi.UI.* packages to the current CLI version
+mochi update --dry-run   # preview changes
+mochi update --tool      # also update the global Mochi.CLI tool
+mochi update --all       # explicit opt-in: update all outdated NuGet packages
 ```
+
+Project-scoped commands accept `-p, --project`, and generators accept
+`--dry-run`.
 
 ---
 

@@ -122,11 +122,16 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 | `mochi make:component <name>` | `mco` | Generate component (`-o, --output`) |
 | `mochi make:viewmodel <name>` | `make:vm`, `mvm` | Generate ViewModel (`-o, --output`) |
 | `mochi make:model <name>` | `mm` | Generate plain domain/UI model (`-o, --output`) |
+| `mochi make:request <name>` | `mreq` | Generate request DTO and validator |
+| `mochi make:enum <name>` | `me` | Generate enum (`--values`, `--flags`) |
+| `mochi make:config <name>` | `mcfg` | Generate configuration options |
 | `mochi make:service <name>` | `ms` | Generate API/service (`-o, --output`, `--interface`) |
 | `mochi make:resource <name>` | `mr`, `make:strings` | Generate `.resx` localization resource (`-o, --output`) |
 | `mochi make:all <name>` | | Generate Page + ViewModel + Model |
+| `mochi routes` | | List registered navigation routes |
 | `mochi assets` | | Validate asset tree and references |
 | `mochi info` | | Show project, solution, packages, assets and services |
+| `mochi update` | | Align Mochi.UI packages to CLI version (`--dry-run`, `--tool`, `--all`) |
 | `mochi analyze` | | Code analysis (`--layout` checks layout hazards) |
 | `mochi format` | | Format code |
 | `mochi publish` | | Pack Mochi.UI packages (publishing runs in GitHub Actions) |
@@ -237,7 +242,7 @@ Platform              Windowing, Input, DPI, Clipboard
 dotnet test Mochi.slnx
 ```
 
-**230 tests** covering widgets, typography, form state, runtime hooks and
+**232 tests** covering widgets, typography, form state, runtime hooks and
 lifecycle, layout containment, navigation, MVVM, animations, accessibility,
 reactive themes, assets and CLI end-to-end flows.
 

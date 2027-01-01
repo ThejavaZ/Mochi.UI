@@ -31,25 +31,29 @@ public static class AssetCommands
         {
             Description = "Destination folder relative to the project root"
         };
+        var dryRunOption = new Option<bool>("--dry-run")
+        {
+            Description = "Show target path without writing files"
+        };
+        var projectOption = CliCommands.AddProjectOption(command);
         command.Options.Add(outputOption);
+        command.Options.Add(dryRunOption);
         command.SetAction(parseResult =>
         {
             var name = parseResult.GetValue(nameArg)!;
             var output = parseResult.GetValue(outputOption);
+            var projectOptionValue = CliCommands.ResolveProject(parseResult.GetValue(projectOption));
+            if (projectOptionValue is null)
+            {
+                return GeneratorService.Failure;
+            }
             if (!ProjectNameValidator.IsValidCSharpIdentifier(name))
             {
                 ConsoleRenderer.Error($"'{name}' is not a valid resource name.");
                 return GeneratorService.Failure;
             }
 
-            var project = ProjectLocator.FindProject(Directory.GetCurrentDirectory());
-            if (project is null)
-            {
-                ConsoleRenderer.Error("No .csproj found. Run this inside a Mochi project.");
-                return GeneratorService.Failure;
-            }
-
-            var projectDir = Path.GetDirectoryName(project)!;
+            var projectDir = Path.GetDirectoryName(projectOptionValue)!;
             var relativeFolder = string.IsNullOrWhiteSpace(output)
                 ? "Assets/Localization"
                 : output.Replace('\\', '/').Trim('/', ' ', '.');
@@ -76,6 +80,12 @@ public static class AssetCommands
                 return GeneratorService.Failure;
             }
 
+            if (parseResult.GetValue(dryRunOption))
+            {
+                ConsoleRenderer.Line($"  Would create {relativeFile}", ConsoleColor.Cyan);
+                return GeneratorService.Success;
+            }
+
             Directory.CreateDirectory(dir);
             File.WriteAllText(file, ProjectTemplates.ResourceTemplate() + "\n");
             ConsoleRenderer.Success($"Created {relativeFile}");
@@ -88,7 +98,14 @@ public static class AssetCommands
     private static Command AssetsCommand()
     {
         var command = new Command("assets", "Validate application assets and references");
-        command.SetAction(_ => ValidateAssets(Directory.GetCurrentDirectory()));
+        var projectOption = CliCommands.AddProjectOption(command);
+        command.SetAction(parseResult =>
+        {
+            var project = CliCommands.ResolveProject(parseResult.GetValue(projectOption));
+            return project is null
+                ? GeneratorService.Failure
+                : ValidateAssets(Path.GetDirectoryName(project)!);
+        });
         return command;
     }
 
@@ -177,7 +194,14 @@ public static class AssetCommands
     private static Command InfoCommand()
     {
         var command = new Command("info", "Show project, solution and asset information");
-        command.SetAction(_ => ShowInfo(Directory.GetCurrentDirectory()));
+        var projectOption = CliCommands.AddProjectOption(command);
+        command.SetAction(parseResult =>
+        {
+            var project = CliCommands.ResolveProject(parseResult.GetValue(projectOption));
+            return project is null
+                ? GeneratorService.Failure
+                : ShowInfo(Path.GetDirectoryName(project)!);
+        });
         return command;
     }
 

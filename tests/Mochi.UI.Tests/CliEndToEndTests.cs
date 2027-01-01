@@ -164,6 +164,44 @@ public sealed class CliEndToEndTests : IDisposable
     }
 
     [Fact]
+    public async Task update_and_frontend_generators_work_with_project_options()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+        Assert.Equal(0, await root.Parse(["new", "ToolApp"]).InvokeAsync());
+        var project = Path.Combine(_root, "ToolApp", "ToolApp.csproj");
+        Directory.SetCurrentDirectory(_root);
+
+        var csproj = File.ReadAllText(project);
+        File.WriteAllText(project, csproj.Replace("Version=\"0.1.9\"", "Version=\"0.1.8\""));
+        Assert.Equal(0, await root.Parse(["update", "-p", project, "--dry-run"]).InvokeAsync());
+        Assert.Contains("Version=\"0.1.8\"", File.ReadAllText(project));
+        Assert.Equal(0, await root.Parse(["update", "-p", project]).InvokeAsync());
+        Assert.Contains($"Version=\"{VersionResolver.Current}\"", File.ReadAllText(project));
+
+        var dir = Path.GetDirectoryName(project)!;
+        Assert.Equal(0, await root.Parse(["mreq", "CreateStudentRequest", "-p", project]).InvokeAsync());
+        Assert.Contains(
+            "Mochi.UI.MVVM.Validator",
+            File.ReadAllText(Path.Combine(dir, "Models", "CreateStudentRequest.cs")));
+
+        Assert.Equal(
+            0,
+            await root.Parse(["me", "Shift", "--values", "Morning,Afternoon", "--flags", "-p", project])
+                .InvokeAsync());
+        Assert.Contains(
+            "[System.Flags]",
+            File.ReadAllText(Path.Combine(dir, "Models", "Shift.cs")));
+
+        Assert.Equal(0, await root.Parse(["mcfg", "ApiOptions", "-p", project]).InvokeAsync());
+        Assert.True(File.Exists(Path.Combine(dir, "Configuration", "ApiOptions.cs")));
+
+        Assert.Equal(0, await root.Parse(["routes", "-p", project]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["make:page", "DryRunPage", "-p", project, "--dry-run"]).InvokeAsync());
+        Assert.False(File.Exists(Path.Combine(dir, "Pages", "DryRunPage.cs")));
+    }
+
+    [Fact]
     public async Task new_can_create_or_join_a_solution()
     {
         Directory.SetCurrentDirectory(_root);

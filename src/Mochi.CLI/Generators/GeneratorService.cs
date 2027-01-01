@@ -5,7 +5,10 @@ public enum GeneratorKind
     Component,
     Page,
     ViewModel,
-    Model
+    Model,
+    Request,
+    Enum,
+    Config
 }
 
 /// <summary>
@@ -26,7 +29,10 @@ public static class GeneratorService
         GeneratorKind kind,
         string name,
         string? output,
-        string workingDirectory)
+        string workingDirectory,
+        bool dryRun = false,
+        string[]? enumValues = null,
+        bool flags = false)
     {
         if (!ProjectNameValidator.IsValidCSharpIdentifier(name))
         {
@@ -45,7 +51,7 @@ public static class GeneratorService
 
         var projectDir = Path.GetDirectoryName(project)!;
         var projectName = Path.GetFileNameWithoutExtension(project);
-        var (defaultFolder, template) = Resolve(kind);
+        var (defaultFolder, template) = Resolve(kind, enumValues, flags);
 
         var relativeFolder = string.IsNullOrWhiteSpace(output)
             ? defaultFolder
@@ -74,6 +80,13 @@ public static class GeneratorService
         }
 
         var ns = BuildNamespace(projectName, relativeFolder);
+        var relativePath = RelativeTo(projectDir, filePath);
+        if (dryRun)
+        {
+            ConsoleRenderer.Line($"  Would create {relativePath}", ConsoleColor.Cyan);
+            return Success;
+        }
+
         Directory.CreateDirectory(dir);
         File.WriteAllText(filePath, template(name, ns));
 
@@ -82,19 +95,28 @@ public static class GeneratorService
             RouteRegistry.RegisterPage(projectDir, ns, name);
         }
 
-        var relativePath = RelativeTo(projectDir, filePath);
         ConsoleRenderer.Success($"Created {relativePath}");
         ConsoleRenderer.Hint(TipFor(kind, name));
         return Success;
     }
 
     private static (string DefaultFolder, Func<string, string, string> Template) Resolve(
-        GeneratorKind kind) => kind switch
+        GeneratorKind kind,
+        string[]? enumValues,
+        bool flags) => kind switch
     {
         GeneratorKind.Component => ("Components", ProjectTemplates.ComponentTemplate),
         GeneratorKind.Page => ("Pages", ProjectTemplates.PageTemplate),
         GeneratorKind.ViewModel => ("ViewModels", ProjectTemplates.ViewModelTemplate),
         GeneratorKind.Model => ("Models", ProjectTemplates.ModelTemplate),
+        GeneratorKind.Request => ("Models", ProjectTemplates.RequestTemplate),
+        GeneratorKind.Config => ("Configuration", ProjectTemplates.ConfigTemplate),
+        GeneratorKind.Enum => ("Models", (name, ns) =>
+            ProjectTemplates.EnumTemplate(
+                name,
+                ns,
+                enumValues is { Length: > 0 } ? enumValues : ["None", "First", "Second"],
+                flags)),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
@@ -105,6 +127,9 @@ public static class GeneratorService
         GeneratorKind.ViewModel =>
             "Uses [ObservableProperty] source generator (requires Mochi.UI.MVVM).",
         GeneratorKind.Model => "Plain domain/UI model with no persistence dependencies.",
+        GeneratorKind.Request => "Use with FormController and the generated Validator.",
+        GeneratorKind.Enum => "Typed enum for state, options and DTOs.",
+        GeneratorKind.Config => "Register explicitly with Component.Services.AddSingleton(...).",
         _ => string.Empty
     };
 

@@ -102,9 +102,10 @@ public static partial class CliCommands
 
     // ── mochi run ──────────────────────────────────────────────────
     var runCommand = new Command("run", "Run the current Mochi project");
-    runCommand.SetAction(_ =>
+    var runProjectOption = AddProjectOption(runCommand);
+    runCommand.SetAction(parseResult =>
     {
-        var project = FindProject();
+        var project = ResolveProject(parseResult.GetValue(runProjectOption));
         if (project is null)
         {
             Console.Error.WriteLine("  No .csproj found. Run 'mochi create' first.");
@@ -297,12 +298,13 @@ public static partial class CliCommands
     var buildConfigOption = new Option<string>(
         "--configuration", ["-c"]);
     buildConfigOption.DefaultValueFactory = _ => "Debug";
+    var buildProjectOption = AddProjectOption(buildCommand);
     buildCommand.Options.Add(buildConfigOption);
 
     buildCommand.SetAction(parseResult =>
     {
         var config = parseResult.GetValue(buildConfigOption) ?? "Debug";
-        var project = FindProject();
+        var project = ResolveProject(parseResult.GetValue(buildProjectOption));
         if (project is null)
         {
             Console.Error.WriteLine("  No .csproj found. Run 'mochi create' first.");
@@ -316,9 +318,13 @@ public static partial class CliCommands
 
     // ── mochi test ─────────────────────────────────────────────────
     var testCommand = new Command("test", "Run tests in the current solution");
-    testCommand.SetAction(_ =>
+    var testProjectOption = AddProjectOption(testCommand);
+    testCommand.SetAction(parseResult =>
     {
-        var solution = FindSolution();
+        var explicitProject = parseResult.GetValue(testProjectOption);
+        var solution = explicitProject is null
+            ? FindSolution()
+            : ProjectLocator.FindSolution(Path.GetDirectoryName(Path.GetFullPath(explicitProject))!);
         if (solution is null)
         {
             Console.Error.WriteLine("  No solution found.");

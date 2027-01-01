@@ -22,10 +22,11 @@ public static class ExtraCommands
                 ("Project", ["new", "create", "run", "dev", "build", "test", "clean"]),
                 ("Generate", [
                     "make:page", "make:component", "make:viewmodel", "make:model",
+                    "make:request", "make:enum", "make:config",
                     "make:service", "make:resource", "make:all"
                 ]),
-                ("Inspect", ["doctor", "analyze", "tree", "assets", "info", "version"]),
-                ("Maintenance", ["add", "remove", "format", "publish"])
+                ("Inspect", ["doctor", "analyze", "routes", "tree", "assets", "info", "version"]),
+                ("Maintenance", ["add", "remove", "update", "format", "publish"])
             };
 
             Console.WriteLine();
@@ -101,19 +102,32 @@ public static class ExtraCommands
         {
             Description = "Destination folder relative to the project root"
         };
+        var dryRunOption = new Option<bool>("--dry-run")
+        {
+            Description = "Show target paths without writing files"
+        };
+        var projectOption = CliCommands.AddProjectOption(command);
         command.Options.Add(outputOption);
+        command.Options.Add(dryRunOption);
 
         command.SetAction(parseResult =>
         {
             var name = parseResult.GetValue(nameArg)!;
             var output = parseResult.GetValue(outputOption);
-            var dir = Directory.GetCurrentDirectory();
+            var dryRun = parseResult.GetValue(dryRunOption);
+            var project = CliCommands.ResolveProject(parseResult.GetValue(projectOption));
+            if (project is null)
+            {
+                return GeneratorService.Failure;
+            }
+
+            var dir = Path.GetDirectoryName(project)!;
 
             var results = new[]
             {
-                GeneratorService.Generate(GeneratorKind.Page, $"{name}Page", output, dir),
-                GeneratorService.Generate(GeneratorKind.ViewModel, $"{name}ViewModel", output, dir),
-                GeneratorService.Generate(GeneratorKind.Model, name, output, dir)
+                GeneratorService.Generate(GeneratorKind.Page, $"{name}Page", output, dir, dryRun),
+                GeneratorService.Generate(GeneratorKind.ViewModel, $"{name}ViewModel", output, dir, dryRun),
+                GeneratorService.Generate(GeneratorKind.Model, name, output, dir, dryRun)
             };
 
             return results.Any(r => r != GeneratorService.Success)

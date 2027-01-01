@@ -94,6 +94,59 @@ public static class ProjectTemplates
                 """
             : ServiceTemplate(name, ns);
 
+    public static string RequestTemplate(string name, string ns) => $$"""
+    namespace {{ns}};
+
+    /// <summary>Request payload for {{name}}.</summary>
+    public sealed record {{name}}
+    {
+        public string Title { get; init; } = "";
+    }
+
+    /// <summary>Validation rules for {{name}}.</summary>
+    public sealed class {{name}}Validator : Mochi.UI.MVVM.Validator
+    {
+        public {{name}}Validator()
+        {
+            Required(nameof({{name}}.Title));
+        }
+    }
+    """;
+
+    public static string EnumTemplate(
+        string name,
+        string ns,
+        string[] values,
+        bool flags) => $$"""
+    namespace {{ns}};
+    {{(flags ? "\n[System.Flags]" : "")}}
+    public enum {{name}}
+    {
+    {{string.Join(",\n", values.Select((value, index) =>
+        $"    {SanitizeEnumMember(value)} = {(flags ? 1 << index : index + 1)}"))}}
+    }
+    """;
+
+    public static string ConfigTemplate(string name, string ns) => $$"""
+    namespace {{ns}};
+
+    /// <summary>Application configuration for {{name}}.</summary>
+    public sealed class {{name}}
+    {
+        public bool IsEnabled { get; init; } = true;
+    }
+    """;
+
+    private static string SanitizeEnumMember(string value)
+    {
+        var chars = value.Where((c, i) =>
+            char.IsLetterOrDigit(c) || c == '_' || (i > 0 && c == '-')).ToArray();
+        var text = new string(chars).Replace('-', '_');
+        return text.Length > 0 && (char.IsLetter(text[0]) || text[0] == '_')
+            ? text
+            : "Value";
+    }
+
     public static string ResourceTemplate() =>
         """
         <?xml version="1.0" encoding="utf-8"?>

@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `assets` and `info` (ADR-0017).
 - CLI `new`/`create` support `-o, --output`; all `make:*` generators support
   `-o, --output` (ADR-0018).
+- CLI `update`, `make:request`, `make:enum`, `make:config`, `routes`,
+  `-p/--project` and `--dry-run` on generators (ADR-0018).
 
 ### Fixed
 - Cached text, buttons and text fields now refresh their colors when the
