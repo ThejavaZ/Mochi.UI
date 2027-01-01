@@ -107,7 +107,7 @@ public static partial class CliCommands
     rootCommand.Subcommands.Add(formatCommand);
 
     // ── mochi publish ──────────────────────────────────────────────
-    var publishCommand = new Command("publish", "Pack and publish to NuGet");
+    var publishCommand = new Command("publish", "Pack Mochi.UI packages (publishing runs in GitHub Actions)");
     var publishDryRunOption = new Option<bool>("--dry-run");
     publishCommand.Options.Add(publishDryRunOption);
 

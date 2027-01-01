@@ -20,8 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spacing, line height, font families and decorations.
 - Application `Assets/` convention with `AssetResolver`, font registration and
   asset copying to output (ADR-0016).
-- CLI commands `make:service` (`ms`), `make:resource` (`mr`), `assets` and
-  `info` (ADR-0017).
+- CLI commands `make:service` (`ms`), `make:resource` (`mr`, `make:strings`),
+  `assets` and `info` (ADR-0017).
+- CLI `new`/`create` support `-o, --output`; all `make:*` generators support
+  `-o, --output` (ADR-0018).
 
 ### Fixed
 - Cached text, buttons and text fields now refresh their colors when the

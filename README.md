@@ -110,7 +110,7 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 
 | Command | Alias | Description |
 |---------|-------|-------------|
-| `mochi new <name>` | `create` | Create project (`--template`, `--theme`, `--namespace`, `--no-readme`, `--sln`, `--solution`) |
+| `mochi new <name>` | `create` | Create project (`-o`, `--template`, `--theme`, `--namespace`, `--no-readme`, `--sln`, `--solution`) |
 | `mochi run` | | Run project |
 | `mochi dev` | | Run with hot reload |
 | `mochi build` | | Build project |
@@ -123,13 +123,13 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 | `mochi make:viewmodel <name>` | `make:vm`, `mvm` | Generate ViewModel (`-o, --output`) |
 | `mochi make:model <name>` | `mm` | Generate plain domain/UI model (`-o, --output`) |
 | `mochi make:service <name>` | `ms` | Generate API/service (`-o, --output`, `--interface`) |
-| `mochi make:resource <name>` | `mr` | Generate `.resx` localization resource |
+| `mochi make:resource <name>` | `mr`, `make:strings` | Generate `.resx` localization resource (`-o, --output`) |
 | `mochi make:all <name>` | | Generate Page + ViewModel + Model |
 | `mochi assets` | | Validate asset tree and references |
 | `mochi info` | | Show project, solution, packages, assets and services |
 | `mochi analyze` | | Code analysis (`--layout` checks layout hazards) |
 | `mochi format` | | Format code |
-| `mochi publish` | | Pack for NuGet |
+| `mochi publish` | | Pack Mochi.UI packages (publishing runs in GitHub Actions) |
 | `mochi doctor` | | Diagnose environment (incl. mixed package versions) |
 | `mochi version` | | Show version |
 | `mochi list` | | List available commands |

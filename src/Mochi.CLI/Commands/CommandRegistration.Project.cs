@@ -82,17 +82,21 @@ public static partial class CliCommands
     createTemplateOption.DefaultValueFactory = _ => "counter";
     createCommand.Options.Add(createTemplateOption);
     AddProjectOptions(createCommand, out var createTheme, out var createNamespace, out var createNoReadme);
+    AddOutputOption(createCommand, out var createOutput);
 
     createCommand.SetAction(parseResult =>
     {
         var name = parseResult.GetValue(createNameArg)!;
         var template = parseResult.GetValue(createTemplateOption) ?? "counter";
-        CreateProject(
+        return CreateProject(
             name,
             template,
             parseResult.GetValue(createTheme) ?? "system",
             parseResult.GetValue(createNamespace),
-            parseResult.GetValue(createNoReadme));
+            parseResult.GetValue(createNoReadme),
+            createSolution: false,
+            solutionPath: null,
+            output: parseResult.GetValue(createOutput));
     });
     rootCommand.Subcommands.Add(createCommand);
 
@@ -337,6 +341,7 @@ public static partial class CliCommands
     newTemplateOption.DefaultValueFactory = _ => "counter";
     newCommand.Options.Add(newTemplateOption);
     AddProjectOptions(newCommand, out var newTheme, out var newNamespace, out var newNoReadme);
+    AddOutputOption(newCommand, out var newOutput);
     var newSlnOption = new Option<bool>("--sln")
     {
         Description = "Create a solution beside the project and add the project"
@@ -368,7 +373,8 @@ public static partial class CliCommands
             parseResult.GetValue(newNamespace),
             parseResult.GetValue(newNoReadme),
             createSolution,
-            solution);
+            solution,
+            parseResult.GetValue(newOutput));
     });
     rootCommand.Subcommands.Add(newCommand);
     }
@@ -396,14 +402,24 @@ public static partial class CliCommands
         command.Options.Add(noReadme);
     }
 
+    private static void AddOutputOption(Command command, out Option<string> output)
+    {
+        output = new Option<string>("--output", ["-o"])
+        {
+            Description = "Parent directory for the generated project"
+        };
+        command.Options.Add(output);
+    }
+
     private static int CreateProject(
         string name,
         string template,
-    string theme,
-    string? customNamespace,
-    bool noReadme,
-    bool createSolution = false,
-    string? solutionPath = null)
+        string theme,
+        string? customNamespace,
+        bool noReadme,
+        bool createSolution = false,
+        string? solutionPath = null,
+        string? output = null)
     {
         var themes = new[] { "light", "dark", "system" };
         if (!themes.Contains(theme, StringComparer.OrdinalIgnoreCase))
@@ -424,7 +440,11 @@ public static partial class CliCommands
         CliLogo.Print(CliVersion());
         ConsoleRenderer.Line($"  Creating {name} from template '{template}'...", ConsoleColor.Gray);
 
-        var dir = Path.Combine(Directory.GetCurrentDirectory(), name);
+        var parent = string.IsNullOrWhiteSpace(output)
+            ? Directory.GetCurrentDirectory()
+            : Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), output));
+        Directory.CreateDirectory(parent);
+        var dir = Path.Combine(parent, name);
         if (Directory.Exists(dir))
         {
             ConsoleRenderer.Line($"  ✗ Directory '{name}' already exists.", ConsoleColor.Red);
@@ -570,7 +590,7 @@ public static partial class CliCommands
         {
             if (!SolutionWorkflow.CreateAndAdd(
                 name,
-                Directory.GetCurrentDirectory(),
+                parent,
                 Path.Combine(dir, $"{name}.csproj")))
             {
                 return 1;

@@ -141,6 +141,29 @@ public sealed class CliEndToEndTests : IDisposable
     }
 
     [Fact]
+    public async Task new_supports_output_directory_and_resource_options()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+
+        Assert.Equal(
+            0,
+            await root.Parse(["new", "NestedApp", "-o", "apps/client", "--sln"]).InvokeAsync());
+        Assert.True(File.Exists(Path.Combine(_root, "apps", "client", "NestedApp", "NestedApp.csproj")));
+        Assert.True(File.Exists(Path.Combine(_root, "apps", "client", "NestedApp.slnx")));
+        Assert.Contains(
+            "NestedApp/NestedApp.csproj",
+            File.ReadAllText(Path.Combine(_root, "apps", "client", "NestedApp.slnx")));
+
+        Directory.SetCurrentDirectory(Path.Combine(_root, "apps", "client", "NestedApp"));
+        Assert.Equal(
+            0,
+            await root.Parse(["make:strings", "Labels", "-o", "Assets/Localization/Ui"]).InvokeAsync());
+        Assert.True(File.Exists(
+            Path.Combine(_root, "apps", "client", "NestedApp", "Assets", "Localization", "Ui", "Labels.resx")));
+    }
+
+    [Fact]
     public async Task new_can_create_or_join_a_solution()
     {
         Directory.SetCurrentDirectory(_root);

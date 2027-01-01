@@ -24,11 +24,18 @@ public static class AssetCommands
     {
         var command = new Command("make:resource", "Create a localization resource file");
         command.Aliases.Add("mr");
+        command.Aliases.Add("make:strings");
         var nameArg = new Argument<string>("name");
         command.Arguments.Add(nameArg);
+        var outputOption = new Option<string>("--output", ["-o"])
+        {
+            Description = "Destination folder relative to the project root"
+        };
+        command.Options.Add(outputOption);
         command.SetAction(parseResult =>
         {
             var name = parseResult.GetValue(nameArg)!;
+            var output = parseResult.GetValue(outputOption);
             if (!ProjectNameValidator.IsValidCSharpIdentifier(name))
             {
                 ConsoleRenderer.Error($"'{name}' is not a valid resource name.");
@@ -43,17 +50,35 @@ public static class AssetCommands
             }
 
             var projectDir = Path.GetDirectoryName(project)!;
-            var dir = Path.Combine(projectDir, "Assets", "Localization");
+            var relativeFolder = string.IsNullOrWhiteSpace(output)
+                ? "Assets/Localization"
+                : output.Replace('\\', '/').Trim('/', ' ', '.');
+            if (Path.IsPathRooted(relativeFolder))
+            {
+                ConsoleRenderer.Error("Output path must be relative to the project root.");
+                return GeneratorService.Failure;
+            }
+
+            var dir = Path.GetFullPath(Path.Combine(projectDir, relativeFolder));
+            if (!dir.StartsWith(Path.GetFullPath(projectDir) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(dir, Path.GetFullPath(projectDir), StringComparison.OrdinalIgnoreCase))
+            {
+                ConsoleRenderer.Error("Output path must stay inside the project directory.");
+                return GeneratorService.Failure;
+            }
+
             var file = Path.Combine(dir, $"{name}.resx");
+            var relativeFile = Path.GetRelativePath(projectDir, file).Replace('\\', '/');
             if (File.Exists(file))
             {
-                ConsoleRenderer.Error($"Resource already exists: Assets/Localization/{name}.resx");
+                ConsoleRenderer.Error($"Resource already exists: {relativeFile}");
                 return GeneratorService.Failure;
             }
 
             Directory.CreateDirectory(dir);
             File.WriteAllText(file, ProjectTemplates.ResourceTemplate() + "\n");
-            ConsoleRenderer.Success($"Created Assets/Localization/{name}.resx");
+            ConsoleRenderer.Success($"Created {relativeFile}");
             ConsoleRenderer.Hint("Add strings with <data name=\"Key\"><value>Text</value></data>.");
             return GeneratorService.Success;
         });
