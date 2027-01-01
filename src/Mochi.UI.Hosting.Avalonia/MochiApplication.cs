@@ -19,6 +19,8 @@ namespace Mochi.UI.Hosting.Avalonia;
 
 public static class MochiApplication
 {
+    public static IMochiApplicationHost? Current { get; internal set; }
+
     public static MochiApplicationBuilder Create() => new();
 
     public static void Run<TComponent>() where TComponent : Component, new()
@@ -42,6 +44,16 @@ public static class MochiApplication
                 windowOptions))
             .UsePlatformDetect()
             .LogToTrace();
+}
+
+public interface IMochiApplicationHost
+{
+    void Reload();
+    void Exit();
+    void Restart();
+    void Minimize();
+    void Restore();
+    void Activate();
 }
 
 public sealed class MochiApplicationBuilder
@@ -148,6 +160,7 @@ internal sealed class ApplicationFontCollection(Uri key) :
 }
 
 internal sealed class AvaloniaApp<TComponent> : Application
+    , IMochiApplicationHost
     where TComponent : Component, new()
 {
     private TComponent _component = null!;
@@ -163,6 +176,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
 
     public AvaloniaApp(ThemeData theme, WindowOptions windowOptions)
     {
+        MochiApplication.Current = this;
         _renderer = new AvaloniaRenderer(theme);
         _windowOptions = windowOptions;
         ThemeManager.Current.SystemThemeProvider =
@@ -174,14 +188,16 @@ internal sealed class AvaloniaApp<TComponent> : Application
         // Start hot reload server if enabled via environment variable
         if (Environment.GetEnvironmentVariable("MOCHI_HOT_RELOAD") == "1")
         {
-            _hotReloadServer = new HotReloadServer(5173, () =>
+            var port = int.TryParse(
+                Environment.GetEnvironmentVariable("MOCHI_HOT_RELOAD_PORT"),
+                out var configuredPort)
+                ? configuredPort
+                : 5173;
+            _hotReloadServer = new HotReloadServer(port, () =>
             {
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (_component.IsMounted)
-                    {
-                        ScheduleRebuild();
-                    }
+                    MochiApplication.Current?.Reload();
                 });
             });
             _hotReloadServer.Start();
@@ -228,6 +244,7 @@ internal sealed class AvaloniaApp<TComponent> : Application
             _hotReloadServer?.Stop();
             _elementTree.Unmount();
             _component.Unmount();
+            MochiApplication.Current = null;
         };
         _window.SizeChanged += (_, _) => ScheduleRebuild();
         _window.KeyDown += (_, args) =>
@@ -332,9 +349,40 @@ internal sealed class AvaloniaApp<TComponent> : Application
             _window.Content = _renderer.Render(
                 _elementTree.Root!,
                 new Mochi.UI.Core.Size(_window.Width, _window.Height));
+            if (_window.Content is AControls.Control root)
+            {
+                root.InvalidateMeasure();
+                root.InvalidateArrange();
+                root.InvalidateVisual();
+            }
             DebugLayoutIfRequested((AControls.Control)_window.Content!);
         }
     }
+
+    public void Reload() => Dispatcher.UIThread.Post(ScheduleRebuild);
+
+    public void Exit() => Dispatcher.UIThread.Post(() =>
+    {
+        _component.Destroy();
+        _window.Close();
+    });
+
+    public void Restart()
+    {
+        Reload();
+    }
+
+    public void Minimize() => Dispatcher.UIThread.Post(() =>
+        _window.WindowState = WindowState.Minimized);
+
+    public void Restore() => Dispatcher.UIThread.Post(() =>
+        _window.WindowState = WindowState.Normal);
+
+    public void Activate() => Dispatcher.UIThread.Post(() =>
+    {
+        _window.Show();
+        _window.Activate();
+    });
 
     /// <summary>
     /// Dumps the native control tree (positions/sizes) when the
