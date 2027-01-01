@@ -78,6 +78,8 @@ mochi run
 - **Application Shell** — Scaffold, AppBar, FAB, navigation.
 - **Accessibility** — Focus management, screen reader support, focus traps.
 - **Error Boundaries** — Isolate widget failures.
+- **Assets and Resources** — Images, icons, fonts, themes and `.resx` localization.
+- **Services** — API/integration service generators and explicit DI registry.
 - **CLI** — `mochi` command-line tool with solution-aware project creation.
 - **No XAML** — Everything in pure C#.
 
@@ -120,7 +122,11 @@ See [MVVM Guide](docs/guides/mvvm.md) for manual approach and full details.
 | `mochi make:component <name>` | `mco` | Generate component (`-o, --output`) |
 | `mochi make:viewmodel <name>` | `make:vm`, `mvm` | Generate ViewModel (`-o, --output`) |
 | `mochi make:model <name>` | `mm` | Generate plain domain/UI model (`-o, --output`) |
+| `mochi make:service <name>` | `ms` | Generate API/service (`-o, --output`, `--interface`) |
+| `mochi make:resource <name>` | `mr` | Generate `.resx` localization resource |
 | `mochi make:all <name>` | | Generate Page + ViewModel + Model |
+| `mochi assets` | | Validate asset tree and references |
+| `mochi info` | | Show project, solution, packages, assets and services |
 | `mochi analyze` | | Code analysis (`--layout` checks layout hazards) |
 | `mochi format` | | Format code |
 | `mochi publish` | | Pack for NuGet |
@@ -231,9 +237,9 @@ Platform              Windowing, Input, DPI, Clipboard
 dotnet test Mochi.slnx
 ```
 
-**225 tests** covering widgets, form state, runtime hooks and lifecycle, layout
-containment, navigation, MVVM, animations, accessibility, reactive themes and
-CLI end-to-end flows.
+**230 tests** covering widgets, typography, form state, runtime hooks and
+lifecycle, layout containment, navigation, MVVM, animations, accessibility,
+reactive themes, assets and CLI end-to-end flows.
 
 ## Roadmap
 

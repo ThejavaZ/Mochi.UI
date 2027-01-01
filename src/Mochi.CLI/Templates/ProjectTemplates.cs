@@ -58,6 +58,61 @@ public static class ProjectTemplates
     public sealed record {{name}};
     """;
 
+    public static string ServiceTemplate(string name, string ns) => $$"""
+    namespace {{ns}};
+
+    /// <summary>Application service for {{name}}.</summary>
+    public sealed class {{name}}
+    {
+        private readonly HttpClient _httpClient;
+
+        public {{name}}(HttpClient httpClient)
+        {
+            _httpClient = httpClient;
+        }
+    }
+    """;
+
+    public static string ServiceInterfaceTemplate(string name, string ns) => $$"""
+    namespace {{ns}};
+
+    public interface I{{name}}
+    {
+    }
+    """;
+
+    public static string NamedServiceTemplate(string name, string ns, bool withInterface) =>
+        withInterface
+            ? $$"""
+                namespace {{ns}};
+
+                /// <summary>Application service for {{name}}.</summary>
+                public sealed class {{name}}(HttpClient httpClient) : I{{name}}
+                {
+                    private readonly HttpClient _httpClient = httpClient;
+                }
+                """
+            : ServiceTemplate(name, ns);
+
+    public static string ResourceTemplate() =>
+        """
+        <?xml version="1.0" encoding="utf-8"?>
+        <root>
+          <resheader name="resmimetype">
+            <value>text/microsoft-resx</value>
+          </resheader>
+          <resheader name="version">
+            <value>2.0</value>
+          </resheader>
+          <resheader name="reader">
+            <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+          </resheader>
+          <resheader name="writer">
+            <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+          </resheader>
+        </root>
+        """;
+
     public static string BootstrapTemplate(
         string projectName,
         string ns,

@@ -452,6 +452,9 @@ public static partial class CliCommands
                 <PackageReference Include="Mochi.UI.Hosting.Avalonia" Version="{{CliVersion()}}" />
                 <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
               </ItemGroup>
+              <ItemGroup>
+                <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+              </ItemGroup>
             </Project>
             """;
         File.WriteAllText(Path.Combine(dir, $"{name}.csproj"), csproj);
@@ -505,6 +508,15 @@ public static partial class CliCommands
         Directory.CreateDirectory(Path.Combine(dir, "Components"));
         Directory.CreateDirectory(Path.Combine(dir, "ViewModels"));
         Directory.CreateDirectory(Path.Combine(dir, "Models"));
+        Directory.CreateDirectory(Path.Combine(dir, "Services"));
+        foreach (var folder in new[] { "Images", "Icons", "Fonts", "Themes", "Localization" })
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "Assets", folder));
+        }
+
+        File.WriteAllText(
+            Path.Combine(dir, "Assets", "Localization", "Strings.resx"),
+            ProjectTemplates.ResourceTemplate() + "\n");
 
         if (!noReadme)
         {
@@ -537,7 +549,9 @@ public static partial class CliCommands
         }
         ConsoleRenderer.Line("      ├── Components/", ConsoleColor.Gray);
         ConsoleRenderer.Line("      ├── ViewModels/", ConsoleColor.Gray);
-        ConsoleRenderer.Line("      └── Models/", ConsoleColor.Gray);
+        ConsoleRenderer.Line("      ├── Models/", ConsoleColor.Gray);
+        ConsoleRenderer.Line("      ├── Services/", ConsoleColor.Gray);
+        ConsoleRenderer.Line("      └── Assets/", ConsoleColor.Gray);
         Console.WriteLine();
         ConsoleRenderer.Line("  Next steps:", ConsoleColor.Cyan);
         ConsoleRenderer.Line($"      cd {name}", ConsoleColor.White);

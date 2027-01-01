@@ -165,6 +165,35 @@ mochi make:viewmodel LoginViewModel
 
 Creates `ViewModels/LoginViewModel.cs`.
 
+#### mochi make:service
+
+Generate an API or application service:
+
+```bash
+mochi make:service ApiService
+mochi make:service AuthService --output Services/Auth --interface
+```
+
+Creates `Services/ApiService.cs`. Registration is explicit via
+`Component.Services`.
+
+#### mochi make:resource
+
+Create a localization resource:
+
+```bash
+mochi make:resource Strings
+```
+
+Creates `Assets/Localization/Strings.resx`.
+
+### Inspection
+
+```bash
+mochi assets   # validate asset files and references
+mochi info     # show project, solution, packages, assets and services
+```
+
 ---
 
 ### Quality

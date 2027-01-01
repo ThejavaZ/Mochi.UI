@@ -15,12 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive documentation (Getting Started, Architecture, API Reference)
 - Security policy
 
+### Added
+- `TextStyle` for reusable typography, internal alignment, transforms, letter
+  spacing, line height, font families and decorations.
+- Application `Assets/` convention with `AssetResolver`, font registration and
+  asset copying to output (ADR-0016).
+- CLI commands `make:service` (`ms`), `make:resource` (`mr`), `assets` and
+  `info` (ADR-0017).
+
 ### Fixed
 - Cached text, buttons and text fields now refresh their colors when the
   runtime theme changes in either direction.
 - Default text no longer remains white after switching from dark to light mode.
-- Text now supports reusable typography styles, internal alignment, transforms,
-  letter spacing, line height, font families and decorations.
 
 ## [0.1.9] - 2026-12-29
 

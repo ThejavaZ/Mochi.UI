@@ -47,6 +47,7 @@ public static class MochiApplication
 public sealed class MochiApplicationBuilder
 {
     private readonly WindowOptions _windowOptions = new();
+    private readonly List<string> _fonts = [];
 
     public MochiApplicationBuilder UseTheme(ThemeData theme)
     {
@@ -71,8 +72,73 @@ public sealed class MochiApplicationBuilder
         return this;
     }
 
-    public void Run<TComponent>() where TComponent : Component, new() =>
+    /// <summary>Registers an application font from an asset path.</summary>
+    public MochiApplicationBuilder UseFont(string assetPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(assetPath);
+        _fonts.Add(assetPath);
+        return this;
+    }
+
+    public void Run<TComponent>() where TComponent : Component, new()
+    {
+        ConfigureAssetResolver();
+        foreach (var font in _fonts)
+        {
+            ApplicationAssets.RegisterFont(font);
+        }
+
         MochiApplication.Run<TComponent>(ThemeManager.Current.Resolved, _windowOptions);
+    }
+
+    private static void ConfigureAssetResolver()
+    {
+        var baseDirectory = AppContext.BaseDirectory;
+        AssetResolver.Configure(assetPath =>
+        {
+            var candidate = Path.GetFullPath(Path.Combine(baseDirectory, assetPath));
+            if (!candidate.StartsWith(
+                    Path.GetFullPath(baseDirectory) + Path.DirectorySeparatorChar,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return File.Exists(candidate) ? candidate : assetPath;
+        });
+    }
+}
+
+internal static class ApplicationAssets
+{
+    public static void RegisterFont(string assetPath)
+    {
+        var path = AssetResolver.Resolve(assetPath);
+        if (path is null || !File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            var uri = new Uri(path);
+            var collection = new ApplicationFontCollection(uri);
+            if (collection.TryAddFontSource(new Uri(path)))
+            {
+                global::Avalonia.Media.FontManager.Current.AddFontCollection(collection);
+            }
+        }
+        catch (Exception)
+        {
+            // A missing or invalid font must not prevent the app from starting.
+        }
+    }
+}
+
+internal sealed class ApplicationFontCollection(Uri key) :
+    global::Avalonia.Media.Fonts.FontCollectionBase
+{
+    public override Uri Key { get; } = key;
 }
 
 internal sealed class AvaloniaApp<TComponent> : Application

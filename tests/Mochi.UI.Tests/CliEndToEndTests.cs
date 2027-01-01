@@ -41,11 +41,14 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.True(File.Exists(Path.Combine(appDir, "README.md")));
         Assert.True(File.Exists(Path.Combine(appDir, "MainWindow.cs")));
         Assert.True(File.Exists(Path.Combine(appDir, RouteRegistry.FileName)));
+        Assert.True(File.Exists(Path.Combine(appDir, "Assets", "Localization", "Strings.resx")));
+        Assert.True(Directory.Exists(Path.Combine(appDir, "Services")));
         Assert.True(File.Exists(Path.Combine(appDir, "Pages", "CounterPage.cs")));
         Assert.True(File.Exists(Path.Combine(appDir, "Pages", "SettingsPage.cs")));
 
         var csproj = File.ReadAllText(Path.Combine(appDir, "E2EApp.csproj"));
         Assert.Contains($"Version=\"{VersionResolver.Current}\"", csproj);
+        Assert.Contains("Assets\\**\\*", csproj);
         Assert.Contains(".UseTheme(ThemeMode.System)", File.ReadAllText(Path.Combine(appDir, "Program.cs")));
         Assert.Contains("namespace E2EApp;", File.ReadAllText(Path.Combine(appDir, "MainWindow.cs")));
         Assert.Contains("namespace E2EApp.Pages;", File.ReadAllText(Path.Combine(appDir, "Pages", "CounterPage.cs")));
@@ -99,6 +102,42 @@ public sealed class CliEndToEndTests : IDisposable
         Assert.Equal(0, await root.Parse(["list"]).InvokeAsync());
         Assert.Equal(0, await root.Parse(["tree"]).InvokeAsync());
         Assert.Equal(0, await root.Parse(["analyze", "--layout"]).InvokeAsync());
+    }
+
+    [Fact]
+    public async Task service_resource_and_asset_commands_work_end_to_end()
+    {
+        Directory.SetCurrentDirectory(_root);
+        var root = CliCommands.Create();
+        Assert.Equal(0, await root.Parse(["new", "AssetsApp"]).InvokeAsync());
+
+        var appDir = Path.Combine(_root, "AssetsApp");
+        Directory.SetCurrentDirectory(appDir);
+
+        Assert.Equal(0, await root.Parse(["ms", "ApiService"]).InvokeAsync());
+        Assert.True(File.Exists(Path.Combine(appDir, "Services", "ApiService.cs")));
+        Assert.Contains(
+            "HttpClient",
+            File.ReadAllText(Path.Combine(appDir, "Services", "ApiService.cs")));
+
+        Assert.Equal(
+            0,
+            await root.Parse(["make:service", "AuthService", "--interface"]).InvokeAsync());
+        Assert.True(File.Exists(Path.Combine(appDir, "Services", "IAuthService.cs")));
+
+        Assert.NotEqual(0, await root.Parse(["ms", "ApiService"]).InvokeAsync());
+
+        Assert.Equal(0, await root.Parse(["mr", "Messages"]).InvokeAsync());
+        Assert.True(File.Exists(
+            Path.Combine(appDir, "Assets", "Localization", "Messages.resx")));
+
+        Assert.Equal(0, await root.Parse(["assets"]).InvokeAsync());
+        Assert.Equal(0, await root.Parse(["info"]).InvokeAsync());
+
+        File.WriteAllText(
+            Path.Combine(appDir, "MissingRef.cs"),
+            """using static Mochi.UI.Controls.Widgets; class MissingRef { void Build() { var x = Image("Assets/Images/missing.png"); } }""");
+        Assert.NotEqual(0, await root.Parse(["assets"]).InvokeAsync());
     }
 
     [Fact]

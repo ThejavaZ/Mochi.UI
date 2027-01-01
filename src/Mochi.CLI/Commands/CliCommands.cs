@@ -15,6 +15,8 @@ public static partial class CliCommands
         RegisterMaintenanceCommands(rootCommand);
         RegisterDiagnosticsCommands(rootCommand);
         rootCommand.AddExtraCommands();
+        rootCommand.AddAssetCommands();
+        AddServiceCommand(rootCommand);
         return rootCommand;
     }
 
@@ -113,6 +115,30 @@ public static partial class CliCommands
             parseResult.GetValue(outputOption),
             Directory.GetCurrentDirectory()));
 
+        root.Subcommands.Add(command);
+    }
+
+    private static void AddServiceCommand(RootCommand root)
+    {
+        var command = new Command("make:service", "Generate an API or application service");
+        command.Aliases.Add("ms");
+        var nameArg = new Argument<string>("name");
+        command.Arguments.Add(nameArg);
+        var outputOption = new Option<string>("--output", ["-o"])
+        {
+            Description = "Destination folder relative to the project root"
+        };
+        var interfaceOption = new Option<bool>("--interface")
+        {
+            Description = "Also generate an interface for the service"
+        };
+        command.Options.Add(outputOption);
+        command.Options.Add(interfaceOption);
+        command.SetAction(parseResult => ServiceGenerator.Generate(
+            parseResult.GetValue(nameArg)!,
+            parseResult.GetValue(outputOption),
+            parseResult.GetValue(interfaceOption),
+            Directory.GetCurrentDirectory()));
         root.Subcommands.Add(command);
     }
 }

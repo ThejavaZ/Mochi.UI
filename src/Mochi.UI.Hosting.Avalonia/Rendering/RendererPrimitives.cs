@@ -118,8 +118,20 @@ internal sealed partial class AvaloniaRenderer
     {
         try
         {
-            return File.Exists(source)
-                ? new Bitmap(source)
+            var resolved = AssetResolver.Resolve(source);
+            if (string.IsNullOrWhiteSpace(resolved))
+            {
+                return null;
+            }
+
+            if (File.Exists(resolved))
+            {
+                return new Bitmap(resolved);
+            }
+
+            var uri = new Uri(resolved, UriKind.RelativeOrAbsolute);
+            return uri.IsAbsoluteUri && uri.IsFile
+                ? new Bitmap(uri.AbsoluteUri)
                 : null;
         }
         catch (Exception)

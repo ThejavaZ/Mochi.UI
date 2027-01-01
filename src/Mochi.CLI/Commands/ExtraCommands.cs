@@ -22,9 +22,9 @@ public static class ExtraCommands
                 ("Project", ["new", "create", "run", "dev", "build", "test", "clean"]),
                 ("Generate", [
                     "make:page", "make:component", "make:viewmodel", "make:model",
-                    "make:all"
+                    "make:service", "make:resource", "make:all"
                 ]),
-                ("Inspect", ["doctor", "analyze", "tree", "version"]),
+                ("Inspect", ["doctor", "analyze", "tree", "assets", "info", "version"]),
                 ("Maintenance", ["add", "remove", "format", "publish"])
             };
 
